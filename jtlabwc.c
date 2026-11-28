@@ -2354,24 +2354,6 @@ static struct mouse_combos {
 		.event = "Click",
 		.action = "ToggleOmnipresent",
 	}, {
-		.context = "Maximize",
-		.button = "Right",
-		.event = "Click",
-		.action = "ToggleMaximize",
-		.attributes[0] = {
-			.name = "direction",
-			.value = "horizontal",
-		},
-	}, {
-		.context = "Maximize",
-		.button = "Middle",
-		.event = "Click",
-		.action = "ToggleMaximize",
-		.attributes[0] = {
-			.name = "direction",
-			.value = "vertical",
-		},
-	}, {
 		.context = "WindowMenu",
 		.button = "Left",
 		.event = "Click",
@@ -20452,10 +20434,17 @@ LABWC_src_menu_menu_c_init_windowmenu(void)
 {
 	struct menu *menu = LABWC_src_menu_menu_c_menu_create(NULL, "client-menu", "");
 	struct menuitem *item;
+	struct action *action;
 	item = LABWC_src_menu_menu_c_item_create(menu, "Minimize", false);
 	LABWC_src_menu_menu_c_item_add_action(item, "Iconify");
 	item = LABWC_src_menu_menu_c_item_create(menu, "Maximize", false);
 	LABWC_src_menu_menu_c_item_add_action(item, "ToggleMaximize");
+	item = LABWC_src_menu_menu_c_item_create(menu, "Clip to top", false);
+	action = LABWC_src_menu_menu_c_item_add_action(item, "Maximize");
+	LABWC_src_action_c_action_arg_add_int(action, "direction", VIEW_AXIS_VERTICAL);
+	item = LABWC_src_menu_menu_c_item_create(menu, "Clip to side", false);
+	action = LABWC_src_menu_menu_c_item_add_action(item, "Maximize");
+	LABWC_src_action_c_action_arg_add_int(action, "direction", VIEW_AXIS_HORIZONTAL);
 	item = LABWC_src_menu_menu_c_item_create(menu, "Fullscreen", false);
 	LABWC_src_menu_menu_c_item_add_action(item, "ToggleFullscreen");
 	LABWC_src_menu_menu_c_separator_create(menu, NULL);
