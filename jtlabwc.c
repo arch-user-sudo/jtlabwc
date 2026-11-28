@@ -12314,17 +12314,19 @@ ssd_get_resizing_type(const struct ssd *ssd, struct wlr_cursor *cursor)
 	}
 	return LAB_NODE_NONE;
 }
-/* SSD rounding is bottom-only: the titlebar already covers the top corners.
- * The clip radius is the inner edge of the border arc, i.e. the theme radius
- * minus the border thickness.  Using the raw radius pushed the client edge
- * one pixel into the border. */
+/* SSD rounding is bottom-only: full SSD has a titlebar over the top corners,
+ * while border-only SSD intentionally keeps the top square.  Both still draw
+ * rounded bottom border arcs, so the client surface must be clipped behind
+ * them.  The clip radius is the inner edge of the border arc, i.e. the theme
+ * radius minus the border thickness.  Using the raw radius pushed the client
+ * edge one pixel into the border. */
 static int
 ssd_client_round_radius(struct ssd *ssd)
 {
 	struct view *view = ssd->view;
 	if (view->type != LAB_XDG_SHELL_VIEW
-			|| view->ssd_mode != LAB_SSD_MODE_FULL
-			|| !view_titlebar_visible(view)
+			|| (view->ssd_mode != LAB_SSD_MODE_FULL
+				&& view->ssd_mode != LAB_SSD_MODE_BORDER)
 			|| view->fullscreen
 			|| view->maximized == VIEW_AXIS_BOTH
 			|| ssd_should_be_squared(ssd)) {
