@@ -407,7 +407,6 @@ struct rcxml {
 	struct wl_list mousebinds;
 	struct wl_list libinput_categories;
 	int unsnap_threshold;
-	int unmaximize_threshold;
 	int snap_edge_range_inner;
 	int snap_edge_range_outer;
 	int snap_edge_corner_range;
@@ -1018,13 +1017,6 @@ enum ssd_preference {
 	LAB_SSD_PREF_CLIENT,
 	LAB_SSD_PREF_SERVER,
 };
-enum view_axis {
-	VIEW_AXIS_NONE = 0,
-	VIEW_AXIS_HORIZONTAL = (1 << 0),
-	VIEW_AXIS_VERTICAL = (1 << 1),
-	VIEW_AXIS_BOTH = (VIEW_AXIS_HORIZONTAL | VIEW_AXIS_VERTICAL),
-	VIEW_AXIS_INVALID = (1 << 2),
-};
 enum view_wants_focus {
 	VIEW_WANTS_FOCUS_NEVER = 0,
 	VIEW_WANTS_FOCUS_ALWAYS,
@@ -1058,7 +1050,7 @@ struct view_impl {
 	void (*set_activated)(struct view *view, bool activated);
 	void (*set_fullscreen)(struct view *view, bool fullscreen);
 	void (*notify_tiled)(struct view *view);
-	void (*maximize)(struct view *view, enum view_axis maximized);
+	void (*maximize)(struct view *view, bool maximized);
 	void (*minimize)(struct view *view, bool minimize);
 	struct view *(*get_parent)(struct view *self);
 	struct view *(*get_root)(struct view *self);
@@ -1097,7 +1089,7 @@ struct view {
 	enum ssd_preference ssd_preference;
 	bool minimized;
 	bool was_minimized_by_show_desktop_action;
-	enum view_axis maximized;
+	bool maximized;
 	bool fullscreen;
 	bool tearing_hint;
 	enum lab_tristate force_tearing;
@@ -1162,7 +1154,7 @@ struct view_query {
 	enum lab_window_type window_type;
 	char *sandbox_engine;
 	char *sandbox_app_id;
-	enum view_axis maximized;
+	enum lab_tristate maximized;
 	enum lab_tristate iconified;
 	enum lab_tristate focused;
 	enum lab_tristate omnipresent;
@@ -1230,11 +1222,11 @@ bool view_compute_position_by_policy(struct view *view, struct wlr_box *geom,
 void view_place_by_policy(struct view *view, bool allow_cursor,
 	enum lab_placement_policy policy);
 void view_constrain_size_to_that_of_usable_area(struct view *view);
-void view_set_maximized(struct view *view, enum view_axis maximized);
+void view_set_maximized(struct view *view, bool maximized);
 void view_set_untiled(struct view *view);
-void view_maximize(struct view *view, enum view_axis axis);
+void view_maximize(struct view *view, bool maximized);
 void view_set_fullscreen(struct view *view, bool fullscreen);
-void view_toggle_maximize(struct view *view, enum view_axis axis);
+void view_toggle_maximize(struct view *view);
 bool view_wants_decorations(struct view *view);
 void view_toggle_decorations(struct view *view);
 void view_set_layer(struct view *view, enum view_layer layer);
@@ -1274,7 +1266,6 @@ void view_on_output_destroy(struct view *view);
 void view_update_visibility(struct view *view);
 void view_init(struct view *view);
 void view_destroy(struct view *view);
-enum view_axis view_axis_parse(const char *direction);
 enum lab_placement_policy view_placement_parse(const char *policy);
 struct wlr_xdg_surface *xdg_surface_from_view(struct view *view);
 bool view_matches_criteria(struct view *view, enum lab_view_criteria criteria);
@@ -2641,18 +2632,6 @@ action_arg_from_xml_node(struct action *action, const char *nodename, const char
 			goto cleanup;
 		}
 		break;
-	case ACTION_TYPE_TOGGLE_MAXIMIZE:
-	case ACTION_TYPE_MAXIMIZE:
-	case ACTION_TYPE_UNMAXIMIZE:
-		if (!strcmp(argument, "direction")) {
-			enum view_axis axis = view_axis_parse(content);
-			if (axis == VIEW_AXIS_NONE || axis == VIEW_AXIS_INVALID) {
-			} else {
-				LABWC_src_action_c_action_arg_add_int(action, argument, axis);
-			}
-			goto cleanup;
-		}
-		break;
 	case ACTION_TYPE_SET_DECORATIONS:
 		if (!strcmp(argument, "decorations")) {
 			enum lab_ssd_mode mode = ssd_mode_parse(content);
@@ -3113,7 +3092,7 @@ LABWC_src_action_c_run_action(struct view *view, struct action *action,
 		if (view) {
 			enum lab_edge edge = LABWC_src_action_c_action_get_int(action, "direction", 0);
 			if (action->type == ACTION_TYPE_TOGGLE_SNAP_TO_EDGE
-					&& view->maximized == VIEW_AXIS_NONE
+					&& !view->maximized
 					&& !view->fullscreen
 					&& view_is_tiled(view)
 					&& view->tiled == edge) {
@@ -3147,23 +3126,17 @@ LABWC_src_action_c_run_action(struct view *view, struct action *action,
 		break;
 	case ACTION_TYPE_TOGGLE_MAXIMIZE:
 		if (view) {
-			enum view_axis axis = LABWC_src_action_c_action_get_int(action,
-				"direction", VIEW_AXIS_BOTH);
-			view_toggle_maximize(view, axis);
+			view_toggle_maximize(view);
 		}
 		break;
 	case ACTION_TYPE_MAXIMIZE:
 		if (view) {
-			enum view_axis axis = LABWC_src_action_c_action_get_int(action,
-				"direction", VIEW_AXIS_BOTH);
-			view_maximize(view, axis);
+			view_maximize(view, true);
 		}
 		break;
 	case ACTION_TYPE_UNMAXIMIZE:
 		if (view) {
-			enum view_axis axis = LABWC_src_action_c_action_get_int(action,
-				"direction", VIEW_AXIS_BOTH);
-			view_maximize(view, view->maximized & ~axis);
+			view_maximize(view, false);
 		}
 		break;
 	case ACTION_TYPE_TOGGLE_FULLSCREEN:
@@ -3350,7 +3323,7 @@ LABWC_src_action_c_run_action(struct view *view, struct action *action,
 		struct region *region = regions_from_name(region_name, output);
 		if (region) {
 			if (action->type == ACTION_TYPE_TOGGLE_SNAP_TO_REGION
-					&& view->maximized == VIEW_AXIS_NONE
+					&& !view->maximized
 					&& !view->fullscreen
 					&& view_is_tiled(view)
 					&& view->tiled_region == region) {
@@ -3365,7 +3338,7 @@ LABWC_src_action_c_run_action(struct view *view, struct action *action,
 	}
 	case ACTION_TYPE_UNSNAP:
 		if (view && !view->fullscreen && !view_is_floating(view)) {
-			view_maximize(view, VIEW_AXIS_NONE);
+			view_maximize(view, false);
 			view_set_untiled(view);
 			view_apply_natural_geometry(view);
 		}
@@ -5820,7 +5793,7 @@ LABWC_src_input_cursor_c_process_cursor_move(uint32_t time)
 			.height = view->natural_geometry.height,
 		};
 		interactive_anchor_to_cursor(&new_geo);
-		view_set_maximized(view, VIEW_AXIS_NONE);
+		view_set_maximized(view, false);
 		view_set_untiled(view);
 		view_move_resize(view, new_geo);
 		x = new_geo.x;
@@ -10019,22 +9992,10 @@ resistance_unsnap_apply(struct view *view, int *x, int *y)
 	}
 	int dx = *x - view->current.x;
 	int dy = *y - view->current.y;
-	if (view->maximized == VIEW_AXIS_HORIZONTAL) {
-		if (abs(dx) < rc.unmaximize_threshold) {
-			*x = view->current.x;
-			return false;
-		}
-	} else if (view->maximized == VIEW_AXIS_VERTICAL) {
-		if (abs(dy) < rc.unmaximize_threshold) {
-			*y = view->current.y;
-			return false;
-		}
-	} else {
-		if (dx * dx + dy * dy < rc.unsnap_threshold * rc.unsnap_threshold) {
-			*x = view->current.x;
-			*y = view->current.y;
-			return false;
-		}
+	if (dx * dx + dy * dy < rc.unsnap_threshold * rc.unsnap_threshold) {
+		*x = view->current.x;
+		*y = view->current.y;
+		return false;
 	}
 	return true;
 }
@@ -11703,7 +11664,7 @@ ssd_border_create(struct ssd *ssd)
 	wlr_scene_node_set_enabled(&ssd->border.corner_right->node, rounded);
 	jtlabwc_buffer_set_no_input(ssd->border.corner_left);
 	jtlabwc_buffer_set_no_input(ssd->border.corner_right);
-	if (view->maximized == VIEW_AXIS_BOTH) {
+	if (view->maximized) {
 		wlr_scene_node_set_enabled(&ssd->border.tree->node, false);
 		wlr_scene_node_set_enabled(&ssd->border.corner_tree->node, false);
 	}
@@ -11717,7 +11678,7 @@ ssd_border_update(struct ssd *ssd)
 	assert(ssd);
 	assert(ssd->border.tree);
 	struct view *view = ssd->view;
-	if (view->maximized == VIEW_AXIS_BOTH
+	if (view->maximized
 			&& ssd->border.tree->node.enabled) {
 		wlr_scene_node_set_enabled(&ssd->border.tree->node, false);
 		if (ssd->border.corner_tree) {
@@ -11725,7 +11686,7 @@ ssd_border_update(struct ssd *ssd)
 		}
 		ssd->margin = ssd_thickness(ssd->view);
 	}
-	if (view->maximized == VIEW_AXIS_BOTH) {
+	if (view->maximized) {
 		return;
 	} else if (!ssd->border.tree->node.enabled) {
 		wlr_scene_node_set_enabled(&ssd->border.tree->node, true);
@@ -11842,7 +11803,7 @@ ssd_extents_create(struct ssd *ssd)
 	int border_width = MAX(0, MAX(rc.resize_minimum_area, theme->border_width));
 	ssd->extents.tree = lab_wlr_scene_tree_create(ssd->tree);
 	struct wlr_scene_tree *parent = ssd->extents.tree;
-	if (view->fullscreen || view->maximized == VIEW_AXIS_BOTH) {
+	if (view->fullscreen || view->maximized) {
 		wlr_scene_node_set_enabled(&parent->node, false);
 	}
 	wlr_scene_node_set_position(&parent->node,
@@ -11885,7 +11846,7 @@ void
 ssd_extents_update(struct ssd *ssd)
 {
 	struct view *view = ssd->view;
-	if (view->fullscreen || view->maximized == VIEW_AXIS_BOTH) {
+	if (view->fullscreen || view->maximized) {
 		wlr_scene_node_set_enabled(&ssd->extents.tree->node, false);
 		return;
 	}
@@ -12042,7 +12003,7 @@ ssd_titlebar_create(struct ssd *ssd)
 			ssd->titlebar.tree, imgs, x, y, view);
 	}
 	LABWC_src_ssd_ssd_titlebar_c_update_visible_buttons(ssd);
-	bool maximized = view->maximized == VIEW_AXIS_BOTH;
+	bool maximized = view->maximized;
 	bool squared = ssd_should_be_squared(ssd);
 	if (maximized) {
 		LABWC_src_ssd_ssd_titlebar_c_set_alt_button_icon(ssd, LAB_NODE_BUTTON_MAXIMIZE, true);
@@ -12156,7 +12117,7 @@ ssd_titlebar_update(struct ssd *ssd)
 	int width = view->current.width;
 	int corner_width = ssd_get_corner_width();
 	struct theme *theme = rc.theme;
-	bool maximized = view->maximized == VIEW_AXIS_BOTH;
+	bool maximized = view->maximized;
 	bool squared = ssd_should_be_squared(ssd);
 	if (ssd->state.was_maximized != maximized
 			|| ssd->state.was_squared != squared) {
@@ -12230,7 +12191,7 @@ ssd_should_be_squared(struct ssd *ssd)
 	int corner_width = ssd_get_corner_width();
 	return (view_is_tiled_and_notify_tiled(view)
 			|| view->current.width < corner_width * 2)
-		&& view->maximized != VIEW_AXIS_BOTH;
+		&& !view->maximized;
 }
 struct border
 ssd_thickness(struct view *view)
@@ -12240,7 +12201,7 @@ ssd_thickness(struct view *view)
 		return (struct border){ 0 };
 	}
 	struct theme *theme = rc.theme;
-	if (view->maximized == VIEW_AXIS_BOTH) {
+	if (view->maximized) {
 		struct border thickness = { 0 };
 		if (view_titlebar_visible(view)) {
 			thickness.top += theme->titlebar_height;
@@ -12328,7 +12289,7 @@ ssd_client_round_radius(struct ssd *ssd)
 			|| (view->ssd_mode != LAB_SSD_MODE_FULL
 				&& view->ssd_mode != LAB_SSD_MODE_BORDER)
 			|| view->fullscreen
-			|| view->maximized == VIEW_AXIS_BOTH
+			|| view->maximized
 			|| ssd_should_be_squared(ssd)) {
 		return 0;
 	}
@@ -12397,7 +12358,7 @@ ssd_update_geometry(struct ssd *ssd)
 	bool update_area = eff_width != cached.width || eff_height != cached.height;
 	bool update_extents = update_area
 		|| current.x != cached.x || current.y != cached.y;
-	bool maximized = view->maximized == VIEW_AXIS_BOTH;
+	bool maximized = view->maximized;
 	bool squared = ssd_should_be_squared(ssd);
 	bool state_changed = ssd->state.was_maximized != maximized
 		|| ssd->state.was_squared != squared
@@ -13726,7 +13687,7 @@ jtlabwc_view_border_update(struct view *view)
 	int thickness = rc.theme->border_width;
 	/* Match SSD: maximized, snap-tiled and too-narrow windows lose their
 	 * rounded corners. */
-	bool square = view->maximized == VIEW_AXIS_BOTH
+	bool square = view->maximized
 		|| view_is_tiled_and_notify_tiled(view)
 		|| width < ssd_get_corner_width() * 2;
 	int radius = square ? 0
@@ -13886,7 +13847,7 @@ jtlabwc_border_anim_step(struct jtlabwc_border_anim *anim)
 			|| !anim->view || !anim->view->scene_tree) {
 		return false;
 	}
-	if (anim->view->fullscreen || anim->view->maximized == VIEW_AXIS_BOTH
+	if (anim->view->fullscreen || anim->view->maximized
 			|| !anim->frame_tree || !anim->frame_tree->node.enabled) {
 		jtlabwc_border_anim_stop(anim);
 		return false;
@@ -14085,7 +14046,7 @@ jtlabwc_border_anim_start(struct jtlabwc_border_anim *anim)
 			|| !anim->frame_tree
 			|| !anim->view || !anim->view->scene_tree || !rc.theme
 			|| anim->view->fullscreen
-			|| anim->view->maximized == VIEW_AXIS_BOTH
+			|| anim->view->maximized
 			|| !anim->frame_tree->node.enabled) {
 		return;
 	}
@@ -14171,7 +14132,7 @@ jtlabwc_border_refresh(struct view *view)
 		&& frame && frame->node.enabled
 		&& view->scene_tree && view->scene_tree->node.enabled
 		&& view->mapped && !view->minimized && !view->fullscreen
-		&& view->maximized != VIEW_AXIS_BOTH
+		&& !view->maximized
 		&& view->current.width > 0
 		&& view_effective_height(view, false) > 0;
 
@@ -15464,7 +15425,7 @@ view_matches_query(struct view *view, struct view_query *query)
 			return false;
 		}
 	}
-	if (query->maximized != VIEW_AXIS_INVALID && view->maximized != query->maximized) {
+	if (!LABWC_src_view_c_query_tristate_match(query->maximized, view->maximized)) {
 		return false;
 	}
 	if (!LABWC_src_view_c_query_tristate_match(query->iconified, view->minimized)) {
@@ -15797,7 +15758,7 @@ void
 view_resize_relative(struct view *view, int left, int right, int top, int bottom)
 {
 	assert(view);
-	if (view->fullscreen || view->maximized != VIEW_AXIS_NONE) {
+	if (view->fullscreen || view->maximized) {
 		return;
 	}
 	struct wlr_box newgeo = view->pending;
@@ -15815,7 +15776,7 @@ view_move_relative(struct view *view, int x, int y)
 	if (view->fullscreen) {
 		return;
 	}
-	view_maximize(view, VIEW_AXIS_NONE);
+	view_maximize(view, false);
 	if (view_is_tiled(view)) {
 		view_set_untiled(view);
 		view_move_resize(view, view->natural_geometry);
@@ -16021,17 +15982,13 @@ void
 view_store_natural_geometry(struct view *view)
 {
 	assert(view);
-	if (view->fullscreen || view_is_tiled(view)) {
+	if (view->fullscreen || view->maximized || view_is_tiled(view)) {
 		return;
 	}
-	if (!(view->maximized & VIEW_AXIS_HORIZONTAL)) {
-		view->natural_geometry.x = view->pending.x;
-		view->natural_geometry.width = view->pending.width;
-	}
-	if (!(view->maximized & VIEW_AXIS_VERTICAL)) {
-		view->natural_geometry.y = view->pending.y;
-		view->natural_geometry.height = view->pending.height;
-	}
+	view->natural_geometry.x = view->pending.x;
+	view->natural_geometry.y = view->pending.y;
+	view->natural_geometry.width = view->pending.width;
+	view->natural_geometry.height = view->pending.height;
 }
 int
 view_effective_height(struct view *view, bool use_pending)
@@ -16117,7 +16074,7 @@ view_place_by_policy(struct view *view, bool allow_cursor,
 		enum lab_placement_policy policy)
 {
 	view_set_fullscreen(view, false);
-	view_maximize(view, VIEW_AXIS_NONE);
+	view_maximize(view, false);
 	if (view_is_tiled(view)) {
 		view_set_untiled(view);
 		view_move_resize(view, view->natural_geometry);
@@ -16261,30 +16218,16 @@ static void
 LABWC_src_view_c_view_apply_maximized_geometry(struct view *view)
 {
 	assert(view);
-	assert(view->maximized != VIEW_AXIS_NONE);
+	assert(view->maximized);
 	struct output *output = view->output;
 	assert(output_is_usable(output));
 	struct wlr_box box = output_usable_area_in_layout_coords(output);
-	struct wlr_box natural = view->natural_geometry;
-	if (view->maximized != VIEW_AXIS_BOTH
-			&& !box_intersects(&box, &natural)) {
-		view_compute_centered_position(view, NULL,
-			natural.width, natural.height,
-			&natural.x, &natural.y);
-	}
 	if (view->ssd_mode) {
 		struct border border = ssd_thickness(view);
 		box.x += border.left;
 		box.y += border.top;
 		box.width -= border.right + border.left;
 		box.height -= border.top + border.bottom;
-	}
-	if (view->maximized == VIEW_AXIS_VERTICAL) {
-		box.x = natural.x;
-		box.width = natural.width;
-	} else if (view->maximized == VIEW_AXIS_HORIZONTAL) {
-		box.y = natural.y;
-		box.height = natural.height;
 	}
 	view_move_resize(view, box);
 }
@@ -16298,7 +16241,7 @@ LABWC_src_view_c_view_apply_special_geometry(struct view *view)
 	}
 	if (view->fullscreen) {
 		LABWC_src_view_c_view_apply_fullscreen_geometry(view);
-	} else if (view->maximized != VIEW_AXIS_NONE) {
+	} else if (view->maximized) {
 		LABWC_src_view_c_view_apply_maximized_geometry(view);
 	} else if (view->tiled) {
 		LABWC_src_view_c_view_apply_tiled_geometry(view);
@@ -16309,7 +16252,7 @@ LABWC_src_view_c_view_apply_special_geometry(struct view *view)
 	}
 }
 void
-view_set_maximized(struct view *view, enum view_axis maximized)
+view_set_maximized(struct view *view, bool maximized)
 {
 	assert(view);
 	if (view->maximized == maximized) {
@@ -16349,7 +16292,7 @@ bool
 view_is_floating(struct view *view)
 {
 	assert(view);
-	return !(view->fullscreen || (view->maximized != VIEW_AXIS_NONE)
+	return !(view->fullscreen || (view->maximized)
 		|| view_is_tiled(view));
 }
 static void
@@ -16376,13 +16319,10 @@ LABWC_src_view_c_in_interactive_move(struct view *view)
 		&& server.grabbed_view == view);
 }
 void
-view_maximize(struct view *view, enum view_axis axis)
+view_maximize(struct view *view, bool maximized)
 {
 	assert(view);
-	if (view->maximized == axis) {
-		return;
-	}
-	if (view->fullscreen) {
+	if (view->maximized == maximized || view->fullscreen) {
 		return;
 	}
 	bool store_natural_geometry = !LABWC_src_view_c_in_interactive_move(view);
@@ -16390,11 +16330,7 @@ view_maximize(struct view *view, enum view_axis axis)
 	if (store_natural_geometry) {
 		view_store_natural_geometry(view);
 	}
-	if ((axis == VIEW_AXIS_HORIZONTAL || axis == VIEW_AXIS_VERTICAL)
-			&& wlr_box_empty(&view->natural_geometry)) {
-		view->natural_geometry = view_get_fallback_natural_geometry(view);
-	}
-	view_set_maximized(view, axis);
+	view_set_maximized(view, maximized);
 	if (view_is_floating(view)) {
 		view_apply_natural_geometry(view);
 	} else {
@@ -16402,21 +16338,10 @@ view_maximize(struct view *view, enum view_axis axis)
 	}
 }
 void
-view_toggle_maximize(struct view *view, enum view_axis axis)
+view_toggle_maximize(struct view *view)
 {
 	assert(view);
-	switch (axis) {
-	case VIEW_AXIS_HORIZONTAL:
-	case VIEW_AXIS_VERTICAL:
-		view_maximize(view, view->maximized ^ axis);
-		break;
-	case VIEW_AXIS_BOTH:
-		view_maximize(view, (view->maximized == VIEW_AXIS_BOTH) ?
-			VIEW_AXIS_NONE : VIEW_AXIS_BOTH);
-		break;
-	default:
-		break;
-	}
+	view_maximize(view, !view->maximized);
 }
 bool
 view_wants_decorations(struct view *view)
@@ -16526,7 +16451,7 @@ LABWC_src_view_c_undecorate(struct view *view)
 bool
 view_titlebar_visible(struct view *view)
 {
-	if (view->maximized == VIEW_AXIS_BOTH
+	if (view->maximized
 			&& rc.hide_maximized_window_titlebar) {
 		return false;
 	}
@@ -16705,7 +16630,7 @@ view_move_to_edge(struct view *view, enum lab_edge direction)
 		view_move(view, view->pending.x + dx, view->pending.y + dy);
 		return;
 	}
-	if (view->maximized != VIEW_AXIS_NONE) {
+	if (view->maximized) {
 		return;
 	}
 	struct output *output =
@@ -16756,7 +16681,7 @@ void
 view_grow_to_edge(struct view *view, enum lab_edge direction)
 {
 	assert(view);
-	if (view->fullscreen || view->maximized != VIEW_AXIS_NONE) {
+	if (view->fullscreen || view->maximized) {
 		return;
 	}
 	if (!output_is_usable(view->output)) {
@@ -16770,7 +16695,7 @@ void
 view_shrink_to_edge(struct view *view, enum lab_edge direction)
 {
 	assert(view);
-	if (view->fullscreen || view->maximized != VIEW_AXIS_NONE) {
+	if (view->fullscreen || view->maximized) {
 		return;
 	}
 	if (!output_is_usable(view->output)) {
@@ -16779,24 +16704,6 @@ view_shrink_to_edge(struct view *view, enum lab_edge direction)
 	struct wlr_box geo = view->pending;
 	snap_shrink_to_next_edge(view, direction, &geo);
 	view_move_resize(view, geo);
-}
-enum view_axis
-view_axis_parse(const char *direction)
-{
-	if (!direction) {
-		return VIEW_AXIS_INVALID;
-	}
-	if (!strcasecmp(direction, "horizontal")) {
-		return VIEW_AXIS_HORIZONTAL;
-	} else if (!strcasecmp(direction, "vertical")) {
-		return VIEW_AXIS_VERTICAL;
-	} else if (!strcasecmp(direction, "both")) {
-		return VIEW_AXIS_BOTH;
-	} else if (!strcasecmp(direction, "none")) {
-		return VIEW_AXIS_NONE;
-	} else {
-		return VIEW_AXIS_INVALID;
-	}
 }
 enum lab_placement_policy
 view_placement_parse(const char *policy)
@@ -16828,7 +16735,7 @@ view_snap_to_edge(struct view *view, enum lab_edge edge,
 		return;
 	}
 	bool store_natural_geometry = !LABWC_src_view_c_in_interactive_move(view);
-	if (lab_edge_is_cardinal(edge) && view->maximized == VIEW_AXIS_NONE
+	if (lab_edge_is_cardinal(edge) && !view->maximized
 			&& view->tiled != LAB_EDGE_CENTER) {
 		enum lab_edge invert_edge = lab_edge_invert(edge);
 		enum lab_edge parallel_mask = edge | invert_edge;
@@ -16848,8 +16755,8 @@ view_snap_to_edge(struct view *view, enum lab_edge edge,
 			edge = view->tiled | edge;
 		}
 	}
-	if (view->maximized != VIEW_AXIS_NONE) {
-		view_maximize(view, VIEW_AXIS_NONE);
+	if (view->maximized) {
+		view_maximize(view, false);
 	} else if (store_natural_geometry) {
 		view_store_natural_geometry(view);
 	}
@@ -16871,8 +16778,8 @@ view_snap_to_region(struct view *view, struct region *region)
 		return;
 	}
 	bool store_natural_geometry = !LABWC_src_view_c_in_interactive_move(view);
-	if (view->maximized != VIEW_AXIS_NONE) {
-		view_maximize(view, VIEW_AXIS_NONE);
+	if (view->maximized) {
+		view_maximize(view, false);
 	} else if (store_natural_geometry) {
 		view_store_natural_geometry(view);
 	}
@@ -16894,7 +16801,7 @@ view_move_to_output(struct view *view, struct output *output)
 				  false, rc.placement_policy);
 	} else if (view->fullscreen) {
 		LABWC_src_view_c_view_apply_fullscreen_geometry(view);
-	} else if (view->maximized != VIEW_AXIS_NONE) {
+	} else if (view->maximized) {
 		LABWC_src_view_c_view_apply_maximized_geometry(view);
 	} else if (view->tiled) {
 		LABWC_src_view_c_view_apply_tiled_geometry(view);
@@ -17221,7 +17128,7 @@ LABWC_src_window_rules_c_view_matches_rule(struct window_rule *rule, struct view
 		.window_type = rule->window_type,
 		.sandbox_engine = rule->sandbox_engine,
 		.sandbox_app_id = rule->sandbox_app_id,
-		.maximized = VIEW_AXIS_INVALID,
+		.maximized = LAB_STATE_UNSPECIFIED,
 		.decoration = LAB_SSD_MODE_INVALID,
 	};
 	if (rule->match_once && LABWC_src_window_rules_c_other_instances_exist(view, &query)) {
@@ -17967,14 +17874,8 @@ LABWC_src_xwayland_c_handle_associate(struct wl_listener *listener, void *data)
 			view_set_ssd_mode(view, LAB_SSD_MODE_NONE);
 		}
 	}
-	enum view_axis axis = VIEW_AXIS_NONE;
-	if (xsurface->maximized_horz) {
-		axis |= VIEW_AXIS_HORIZONTAL;
-	}
-	if (xsurface->maximized_vert) {
-		axis |= VIEW_AXIS_VERTICAL;
-	}
-	view_maximize(view, axis);
+	bool maximized = xsurface->maximized_horz || xsurface->maximized_vert;
+	view_maximize(view, maximized);
 	if (window_rules_get_property(view, "allowAlwaysOnTop") == LAB_PROP_TRUE) {
 		view_set_layer(view, xsurface->above
 		? VIEW_LAYER_ALWAYS_ON_TOP : VIEW_LAYER_NORMAL);
@@ -18091,14 +17992,8 @@ LABWC_src_xwayland_c_handle_request_maximize(struct wl_listener *listener, void 
 	if (!view->mapped) {
 		LABWC_src_xwayland_c_ensure_initial_geometry_and_output(view);
 	}
-	enum view_axis maximize = VIEW_AXIS_NONE;
-	if (surf->maximized_vert) {
-		maximize |= VIEW_AXIS_VERTICAL;
-	}
-	if (surf->maximized_horz) {
-		maximize |= VIEW_AXIS_HORIZONTAL;
-	}
-	view_maximize(view, maximize);
+	bool maximized = surf->maximized_vert || surf->maximized_horz;
+	view_maximize(view, maximized);
 }
 static void
 LABWC_src_xwayland_c_handle_request_fullscreen(struct wl_listener *listener, void *data)
@@ -18253,10 +18148,10 @@ LABWC_src_xwayland_c_handle_unmap(struct wl_listener *listener, void *data)
 	}
 }
 static void
-LABWC_src_xwayland_c_xwayland_view_maximize(struct view *view, enum view_axis maximized)
+LABWC_src_xwayland_c_xwayland_view_maximize(struct view *view, bool maximized)
 {
 	wlr_xwayland_surface_set_maximized(LABWC_src_xwayland_c_xwayland_surface_from_view(view),
-		maximized & VIEW_AXIS_HORIZONTAL, maximized & VIEW_AXIS_VERTICAL);
+		maximized, maximized);
 }
 static void
 LABWC_src_xwayland_c_xwayland_view_minimize(struct view *view, bool minimized)
@@ -18912,7 +18807,7 @@ LABWC_src_xdg_c_handle_commit(struct wl_listener *listener, void *data)
 			LABWC_src_xdg_c_set_fullscreen_from_request(view, &toplevel->requested);
 		}
 		if (toplevel->requested.maximized) {
-			view_maximize(view, VIEW_AXIS_BOTH);
+			view_maximize(view, true);
 		}
 		return;
 	}
@@ -19057,8 +18952,7 @@ LABWC_src_xdg_c_handle_request_maximize(struct wl_listener *listener, void *data
 	if (!toplevel->base->initialized) {
 		return;
 	}
-	bool maximized = toplevel->requested.maximized;
-	view_maximize(view, maximized ? VIEW_AXIS_BOTH : VIEW_AXIS_NONE);
+	view_maximize(view, toplevel->requested.maximized);
 }
 static void
 LABWC_src_xdg_c_handle_request_fullscreen(struct wl_listener *listener, void *data)
@@ -19145,13 +19039,13 @@ LABWC_src_xdg_c_xdg_toplevel_view_close(struct view *view)
 	wlr_xdg_toplevel_send_close(LABWC_src_xdg_c_xdg_toplevel_from_view(view));
 }
 static void
-LABWC_src_xdg_c_xdg_toplevel_view_maximize(struct view *view, enum view_axis maximized)
+LABWC_src_xdg_c_xdg_toplevel_view_maximize(struct view *view, bool maximized)
 {
 	if (!LABWC_src_xdg_c_xdg_toplevel_from_view(view)->base->initialized) {
 		return;
 	}
 	uint32_t serial = wlr_xdg_toplevel_set_maximized(
-		LABWC_src_xdg_c_xdg_toplevel_from_view(view), maximized == VIEW_AXIS_BOTH);
+		LABWC_src_xdg_c_xdg_toplevel_from_view(view), maximized);
 	if (serial > 0) {
 		LABWC_src_xdg_c_set_pending_configure_serial(view, serial);
 	}
@@ -19509,8 +19403,7 @@ LABWC_src_foreign_toplevel_wlr_foreign_c_handle_request_maximize(struct wl_liste
 	struct wlr_foreign_toplevel *wlr_toplevel =
 		wl_container_of(listener, wlr_toplevel, on.request_maximize);
 	struct wlr_foreign_toplevel_handle_v1_maximized_event *event = data;
-	view_maximize(wlr_toplevel->view,
-		event->maximized ? VIEW_AXIS_BOTH : VIEW_AXIS_NONE);
+	view_maximize(wlr_toplevel->view, event->maximized);
 }
 static void
 LABWC_src_foreign_toplevel_wlr_foreign_c_handle_request_fullscreen(struct wl_listener *listener, void *data)
@@ -19596,7 +19489,7 @@ LABWC_src_foreign_toplevel_wlr_foreign_c_handle_maximized(struct wl_listener *li
 		wl_container_of(listener, wlr_toplevel, on_view.maximized);
 	assert(wlr_toplevel->handle);
 	wlr_foreign_toplevel_handle_v1_set_maximized(wlr_toplevel->handle,
-		wlr_toplevel->view->maximized == VIEW_AXIS_BOTH);
+		wlr_toplevel->view->maximized);
 }
 static void
 LABWC_src_foreign_toplevel_wlr_foreign_c_handle_minimized(struct wl_listener *listener, void *data)
@@ -20436,17 +20329,10 @@ LABWC_src_menu_menu_c_init_windowmenu(void)
 {
 	struct menu *menu = LABWC_src_menu_menu_c_menu_create(NULL, "client-menu", "");
 	struct menuitem *item;
-	struct action *action;
 	item = LABWC_src_menu_menu_c_item_create(menu, "Minimize", false);
 	LABWC_src_menu_menu_c_item_add_action(item, "Iconify");
 	item = LABWC_src_menu_menu_c_item_create(menu, "Maximize", false);
 	LABWC_src_menu_menu_c_item_add_action(item, "ToggleMaximize");
-	item = LABWC_src_menu_menu_c_item_create(menu, "Clip to top", false);
-	action = LABWC_src_menu_menu_c_item_add_action(item, "Maximize");
-	LABWC_src_action_c_action_arg_add_int(action, "direction", VIEW_AXIS_VERTICAL);
-	item = LABWC_src_menu_menu_c_item_create(menu, "Clip to side", false);
-	action = LABWC_src_menu_menu_c_item_add_action(item, "Maximize");
-	LABWC_src_action_c_action_arg_add_int(action, "direction", VIEW_AXIS_HORIZONTAL);
 	item = LABWC_src_menu_menu_c_item_create(menu, "Fullscreen", false);
 	LABWC_src_menu_menu_c_item_add_action(item, "ToggleFullscreen");
 	LABWC_src_menu_menu_c_separator_create(menu, NULL);
@@ -20844,14 +20730,7 @@ interactive_begin(struct view *view, enum input_mode mode, enum lab_edge edges)
 		if (edges != LAB_EDGE_NONE) {
 			server.resize_edges = edges;
 		}
-		enum view_axis maximized = view->maximized;
-		if (server.resize_edges & LAB_EDGES_LEFT_RIGHT) {
-			maximized &= (unsigned int)(~VIEW_AXIS_HORIZONTAL);
-		}
-		if (server.resize_edges & LAB_EDGES_TOP_BOTTOM) {
-			maximized &= (unsigned int)(~VIEW_AXIS_VERTICAL);
-		}
-		view_set_maximized(view, maximized);
+		view_set_maximized(view, false);
 		view_set_untiled(view);
 		cursor_shape = cursor_get_from_edge(server.resize_edges);
 		break;
@@ -20864,7 +20743,7 @@ interactive_begin(struct view *view, enum input_mode mode, enum lab_edge edges)
 			&& rc.unsnap_threshold <= 0) {
 		struct wlr_box natural_geo = view->natural_geometry;
 		interactive_anchor_to_cursor(&natural_geo);
-		view_set_maximized(view, VIEW_AXIS_NONE);
+		view_set_maximized(view, false);
 		view_set_untiled(view);
 		view_move_resize(view, natural_geo);
 	}
@@ -20956,7 +20835,7 @@ LABWC_src_interactive_c_snap_to_edge(struct view *view)
 	enum lab_edge edge = edge1 | edge2;
 	view_set_output(view, output);
 	if (edge == LAB_EDGE_TOP && rc.snap_top_maximize) {
-		view_maximize(view, VIEW_AXIS_BOTH);
+		view_maximize(view, true);
 	} else {
 		view_snap_to_edge(view, edge,   false,
 			  false);
@@ -21389,7 +21268,6 @@ LABWC_src_config_rcxml_c_init_defaults(void)
 	rc.repeat_rate = 45;
 	rc.repeat_delay = 250;
 	rc.unsnap_threshold = 20;
-	rc.unmaximize_threshold = 150;
 	rc.snap_edge_range_inner = 10;
 	rc.snap_edge_range_outer = 10;
 	rc.snap_edge_corner_range = 50;
