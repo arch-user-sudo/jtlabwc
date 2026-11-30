@@ -15511,7 +15511,11 @@ jtlabwc_client_pos_save(struct view *view)
 	if (!view || !view->app_id || !*view->app_id) {
 		return;
 	}
-	if (!view->been_mapped || view->fullscreen || view->maximized || view_is_tiled(view)) {
+	if (!view->been_mapped || !view->mapped
+			|| view->fullscreen || view->maximized || view_is_tiled(view)) {
+		return;
+	}
+	if (view->current.width <= 0 || view->current.height <= 0) {
 		return;
 	}
 	jtlabwc_client_pos_dir(dir, sizeof(dir));
