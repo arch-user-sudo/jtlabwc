@@ -192,13 +192,6 @@ char *xstrdup(const char *str);
 #define zfree(ptr) do { \
 	free(ptr); (ptr) = NULL; \
 } while (0)
-enum lab_placement_policy {
-	LAB_PLACE_INVALID = 0,
-	LAB_PLACE_CENTER,
-	LAB_PLACE_CURSOR,
-	LAB_PLACE_AUTOMATIC,
-	LAB_PLACE_CASCADE,
-};
 enum lab_ssd_mode {
 	LAB_SSD_MODE_NONE = 0,
 	LAB_SSD_MODE_BORDER,
@@ -378,7 +371,6 @@ struct rcxml {
 	uint32_t allowed_interfaces;
 	bool xwayland_persistence;
 	bool primary_selection;
-	enum lab_placement_policy placement_policy;
 	int placement_cascade_offset_x;
 	int placement_cascade_offset_y;
 	bool focus_follow_mouse;
@@ -858,10 +850,6 @@ void handle_output_power_manager_set_mode(struct wl_listener *listener,
 	void *data);
 struct server;
 struct wlr_output;
-void output_virtual_add(const char *output_name,
-		struct wlr_output **store_wlr_output);
-void output_virtual_remove(const char *output_name);
-void output_virtual_update_fallback(void);
 struct seat;
 struct view;
 struct server;
@@ -1217,10 +1205,9 @@ struct wlr_box view_get_fallback_natural_geometry(struct view *view);
 void view_store_natural_geometry(struct view *view);
 void view_apply_natural_geometry(struct view *view);
 int view_effective_height(struct view *view, bool use_pending);
-bool view_compute_position_by_policy(struct view *view, struct wlr_box *geom,
-	bool allow_cursor, enum lab_placement_policy policy);
-void view_place_by_policy(struct view *view, bool allow_cursor,
-	enum lab_placement_policy policy);
+bool view_compute_cascaded_position(struct view *view, struct wlr_box *geom,
+	const struct wlr_box *origin);
+void view_place_cascaded(struct view *view);
 void view_constrain_size_to_that_of_usable_area(struct view *view);
 void view_set_maximized(struct view *view, bool maximized);
 void view_set_untiled(struct view *view);
@@ -1244,7 +1231,6 @@ void view_toggle_fullscreen(struct view *view);
 void view_save_last_placement(struct view *view);
 void view_adjust_for_layout_change(struct view *view);
 void view_move_to_edge(struct view *view, enum lab_edge direction);
-void view_grow_to_edge(struct view *view, enum lab_edge direction);
 void view_shrink_to_edge(struct view *view, enum lab_edge direction);
 void view_snap_to_edge(struct view *view, enum lab_edge direction,
 	bool across_outputs, bool combine);
@@ -1266,7 +1252,6 @@ void view_on_output_destroy(struct view *view);
 void view_update_visibility(struct view *view);
 void view_init(struct view *view);
 void view_destroy(struct view *view);
-enum lab_placement_policy view_placement_parse(const char *policy);
 struct wlr_xdg_surface *xdg_surface_from_view(struct view *view);
 bool view_matches_criteria(struct view *view, enum lab_view_criteria criteria);
 struct seat;
@@ -1714,7 +1699,6 @@ struct output;
 void output_state_init(struct output *output);
 bool output_state_commit(struct output *output);
 struct view;
-bool placement_find_best(struct view *view, struct wlr_box *geometry);
 struct server;
 struct view;
 void resize_indicator_show(struct view *view);
@@ -1777,8 +1761,6 @@ struct view;
 struct wlr_box;
 void snap_move_to_edge(struct view *view,
 	enum lab_edge direction, int *dx, int *dy);
-void snap_grow_to_next_edge(struct view *view,
-	enum lab_edge direction, struct wlr_box *geo);
 void snap_shrink_to_next_edge(struct view *view,
 	enum lab_edge direction, struct wlr_box *geo);
 void snap_invalidate_edge_cache(struct view *view);
@@ -2441,7 +2423,6 @@ struct LABWC_src_action_c_action_arg_list {
 	X(MOVE_TO_EDGE, "MoveToEdge") \
 	X(TOGGLE_SNAP_TO_EDGE, "ToggleSnapToEdge") \
 	X(SNAP_TO_EDGE, "SnapToEdge") \
-	X(GROW_TO_EDGE, "GrowToEdge") \
 	X(SHRINK_TO_EDGE, "ShrinkToEdge") \
 	X(SHOW_MENU, "ShowMenu") \
 	X(TOGGLE_MAXIMIZE, "ToggleMaximize") \
@@ -2463,7 +2444,6 @@ struct LABWC_src_action_c_action_arg_list {
 	X(RESIZE_RELATIVE, "ResizeRelative") \
 	X(MOVETO, "MoveTo") \
 	X(RESIZETO, "ResizeTo") \
-	X(MOVETO_CURSOR, "MoveToCursor") \
 	X(MOVE_RELATIVE, "MoveRelative") \
 	X(SEND_TO_DESKTOP, "SendToDesktop") \
 	X(GO_TO_DESKTOP, "GoToDesktop") \
@@ -2476,15 +2456,11 @@ struct LABWC_src_action_c_action_arg_list {
 	X(FIT_TO_OUTPUT, "FitToOutput") \
 	X(IF, "If") \
 	X(FOR_EACH, "ForEach") \
-	X(VIRTUAL_OUTPUT_ADD, "VirtualOutputAdd") \
-	X(VIRTUAL_OUTPUT_REMOVE, "VirtualOutputRemove") \
-	X(AUTO_PLACE, "AutoPlace") \
 	X(TOGGLE_TEARING, "ToggleTearing") \
 	X(ENABLE_SCROLL_WHEEL_EMULATION, "EnableScrollWheelEmulation") \
 	X(DISABLE_SCROLL_WHEEL_EMULATION, "DisableScrollWheelEmulation") \
 	X(TOGGLE_SCROLL_WHEEL_EMULATION, "ToggleScrollWheelEmulation") \
 	X(TOGGLE_SHOW_DESKTOP, "ToggleShowDesktop") \
-	X(WARP_CURSOR, "WarpCursor") \
 	X(HIDE_CURSOR, "HideCursor") \
 	X(DEBUG_TOGGLE_KEY_STATE_INDICATOR, "DebugToggleKeyStateIndicator")
 enum action_type {
@@ -2595,7 +2571,6 @@ action_arg_from_xml_node(struct action *action, const char *nodename, const char
 	case ACTION_TYPE_MOVE_TO_EDGE:
 	case ACTION_TYPE_TOGGLE_SNAP_TO_EDGE:
 	case ACTION_TYPE_SNAP_TO_EDGE:
-	case ACTION_TYPE_GROW_TO_EDGE:
 	case ACTION_TYPE_SHRINK_TO_EDGE:
 		if (!strcmp(argument, "direction")) {
 			bool tiled = (action->type == ACTION_TYPE_TOGGLE_SNAP_TO_EDGE
@@ -2725,30 +2700,6 @@ action_arg_from_xml_node(struct action *action, const char *nodename, const char
 			goto cleanup;
 		}
 		break;
-	case ACTION_TYPE_VIRTUAL_OUTPUT_ADD:
-	case ACTION_TYPE_VIRTUAL_OUTPUT_REMOVE:
-		if (!strcmp(argument, "output_name")) {
-			action_arg_add_str(action, argument, content);
-			goto cleanup;
-		}
-		break;
-	case ACTION_TYPE_AUTO_PLACE:
-		if (!strcmp(argument, "policy")) {
-			enum lab_placement_policy policy =
-				view_placement_parse(content);
-			if (policy == LAB_PLACE_INVALID) {
-			} else {
-				LABWC_src_action_c_action_arg_add_int(action, argument, policy);
-			}
-			goto cleanup;
-		}
-		break;
-	case ACTION_TYPE_WARP_CURSOR:
-		if (!strcmp(argument, "to") || !strcmp(argument, "x") || !strcmp(argument, "y")) {
-			action_arg_add_str(action, argument, content);
-			goto cleanup;
-		}
-		break;
 	}
 cleanup:
 	free(argument);
@@ -2826,7 +2777,6 @@ action_is_valid(struct action *action)
 	case ACTION_TYPE_MOVE_TO_EDGE:
 	case ACTION_TYPE_TOGGLE_SNAP_TO_EDGE:
 	case ACTION_TYPE_SNAP_TO_EDGE:
-	case ACTION_TYPE_GROW_TO_EDGE:
 	case ACTION_TYPE_SHRINK_TO_EDGE:
 		arg_name = "direction";
 		arg_type = LAB_ACTION_ARG_INT;
@@ -3010,38 +2960,7 @@ LABWC_src_action_c_get_target_output(struct output *output, struct action *actio
 	}
 	return target;
 }
-static void
-LABWC_src_action_c_warp_cursor(struct view *view, const char *to, const char *x, const char *y)
-{
-	struct output *output = output_nearest_to_cursor();
-	struct wlr_box target_area = {0};
-	int goto_x;
-	int goto_y;
-	if (!strcasecmp(to, "output") && output) {
-		target_area = output_usable_area_in_layout_coords(output);
-	} else if (!strcasecmp(to, "window") && view) {
-		target_area = view->current;
-	} else {
-	}
-	if (!strcasecmp(x, "center")) {
-		goto_x = target_area.x + target_area.width / 2;
-	} else {
-		int offset_x = atoi(x);
-		goto_x = offset_x >= 0 ?
-			target_area.x + offset_x :
-			target_area.x + target_area.width + offset_x;
-	}
-	if (!strcasecmp(y, "center")) {
-		goto_y = target_area.y + target_area.height / 2;
-	} else {
-		int offset_y = atoi(y);
-		goto_y = offset_y >= 0 ?
-			target_area.y + offset_y :
-			target_area.y + target_area.height + offset_y;
-	}
-	wlr_cursor_warp(server.seat.cursor, NULL, goto_x, goto_y);
-	cursor_update_focus();
-}
+
 static bool jtlab_preview_cycling;
 
 static void
@@ -3103,12 +3022,6 @@ LABWC_src_action_c_run_action(struct view *view, struct action *action,
 			bool combine = LABWC_src_action_c_action_get_bool(action, "combine", false);
 			view_snap_to_edge(view, edge,   true,
 				combine);
-		}
-		break;
-	case ACTION_TYPE_GROW_TO_EDGE:
-		if (view) {
-			enum lab_edge edge = LABWC_src_action_c_action_get_int(action, "direction", 0);
-			view_grow_to_edge(view, edge);
 		}
 		break;
 	case ACTION_TYPE_SHRINK_TO_EDGE:
@@ -3253,12 +3166,6 @@ LABWC_src_action_c_run_action(struct view *view, struct action *action,
 			view_move_relative(view, x, y);
 		}
 		break;
-	case ACTION_TYPE_MOVETO_CURSOR:
-		if (view) {
-			view_place_by_policy(view,   true,
-				LAB_PLACE_CURSOR);
-		}
-		break;
 	case ACTION_TYPE_SEND_TO_DESKTOP:
 		if (!view) {
 			break;
@@ -3398,27 +3305,6 @@ LABWC_src_action_c_run_action(struct view *view, struct action *action,
 		}
 		break;
 	}
-	case ACTION_TYPE_VIRTUAL_OUTPUT_ADD: {
-		const char *output_name =
-			action_get_str(action, "output_name", NULL);
-		output_virtual_add(output_name,
-				  NULL);
-		break;
-	}
-	case ACTION_TYPE_VIRTUAL_OUTPUT_REMOVE: {
-		const char *output_name =
-			action_get_str(action, "output_name", NULL);
-		output_virtual_remove(output_name);
-		break;
-	}
-	case ACTION_TYPE_AUTO_PLACE:
-		if (view) {
-			enum lab_placement_policy policy =
-				LABWC_src_action_c_action_get_int(action, "policy", LAB_PLACE_AUTOMATIC);
-			view_place_by_policy(view,
-				  true, policy);
-		}
-		break;
 	case ACTION_TYPE_TOGGLE_TEARING:
 		if (view) {
 			switch (view->force_tearing) {
@@ -3449,13 +3335,6 @@ LABWC_src_action_c_run_action(struct view *view, struct action *action,
 	case ACTION_TYPE_TOGGLE_SHOW_DESKTOP:
 		show_desktop_toggle();
 		break;
-	case ACTION_TYPE_WARP_CURSOR: {
-		const char *to = action_get_str(action, "to", "output");
-		const char *x = action_get_str(action, "x", "center");
-		const char *y = action_get_str(action, "y", "center");
-		LABWC_src_action_c_warp_cursor(view, to, x, y);
-		break;
-	}
 	case ACTION_TYPE_HIDE_CURSOR:
 		cursor_set_visible(&server.seat, false);
 		break;
@@ -5402,23 +5281,8 @@ desktop_focus_output(struct output *output)
 	}
 	struct view *view;
 	for_each_view(view, &server.views, LAB_VIEW_CRITERIA_CURRENT_WORKSPACE) {
-		if (view->outputs & output->id_bit) {
-			desktop_focus_view(view,   false);
-			wlr_cursor_warp(server.seat.cursor, NULL,
-				view->current.x + view->current.width / 2,
-				view->current.y + view->current.height / 2);
-			cursor_update_focus();
-			return;
-		}
 	}
-	struct wlr_box layout_box;
-	wlr_output_layout_get_box(server.output_layout,
-		output->wlr_output, &layout_box);
-	wlr_cursor_warp(server.seat.cursor, NULL,
-		layout_box.x + output->usable_area.x + output->usable_area.width / 2,
-		layout_box.y + output->usable_area.y + output->usable_area.height / 2);
-	cursor_update_focus();
-}
+	}
 void
 desktop_update_top_layer_visibility(void)
 {
@@ -6096,23 +5960,7 @@ cursor_update_focus(void)
 		updating_focus = false;
 	}
 }
-static void
-LABWC_src_input_cursor_c_warp_cursor_to_constraint_hint(struct seat *seat,
-		struct wlr_pointer_constraint_v1 *constraint)
-{
-	if (!server.active_view) {
-		return;
-	}
-	if (constraint->current.committed
-			& WLR_POINTER_CONSTRAINT_V1_STATE_CURSOR_HINT) {
-		double sx = constraint->current.cursor_hint.x;
-		double sy = constraint->current.cursor_hint.y;
-		wlr_cursor_warp(seat->cursor, NULL,
-			server.active_view->current.x + sx,
-			server.active_view->current.y + sy);
-		wlr_seat_pointer_warp(seat->wlr_seat, sx, sy);
-	}
-}
+
 static void
 LABWC_src_input_cursor_c_handle_constraint_commit(struct wl_listener *listener, void *data)
 {
@@ -6130,7 +5978,6 @@ LABWC_src_input_cursor_c_handle_constraint_destroy(struct wl_listener *listener,
 	struct seat *seat = constraint->seat;
 	wl_list_remove(&constraint->destroy.link);
 	if (seat->current_constraint == wlr_constraint) {
-		LABWC_src_input_cursor_c_warp_cursor_to_constraint_hint(seat, wlr_constraint);
 		if (seat->constraint_commit.link.next) {
 			wl_list_remove(&seat->constraint_commit.link);
 		}
@@ -6163,11 +6010,7 @@ constrain_cursor(struct wlr_pointer_constraint_v1
 	}
 	wl_list_remove(&seat->constraint_commit.link);
 	if (seat->current_constraint) {
-		if (!constraint) {
-			LABWC_src_input_cursor_c_warp_cursor_to_constraint_hint(seat, seat->current_constraint);
-		}
-		wlr_pointer_constraint_v1_send_deactivated(
-			seat->current_constraint);
+		wlr_pointer_constraint_v1_send_deactivated(seat->current_constraint);
 	}
 	seat->current_constraint = constraint;
 	if (!constraint) {
@@ -8681,73 +8524,6 @@ output_state_commit(struct output *output)
 	}
 	return committed;
 }
-static struct wlr_output *LABWC_src_output_virtual_c_fallback_output = NULL;
-void
-output_virtual_add(const char *output_name,
-		struct wlr_output **store_wlr_output)
-{
-	if (output_name) {
-		struct output *output;
-		wl_list_for_each(output, &server.outputs, link) {
-			if (wlr_output_is_headless(output->wlr_output) &&
-					!strcmp(output->wlr_output->name, output_name)) {
-				return;
-			}
-		}
-	}
-	wl_list_remove(&server.new_output.link);
-	struct wlr_output *wlr_output = wlr_headless_add_output(
-		server.headless.backend, 1920, 1080);
-	if (!wlr_output) {
-		goto restore_handler;
-	}
-	if (output_name) {
-		wlr_output_set_name(wlr_output, output_name);
-	}
-	if (store_wlr_output) {
-		*store_wlr_output = wlr_output;
-	}
-	if (server.new_output.notify) {
-		server.new_output.notify(&server.new_output, wlr_output);
-	}
-restore_handler:
-	wl_signal_add(&server.backend->events.new_output, &server.new_output);
-}
-void
-output_virtual_remove(const char *output_name)
-{
-	struct output *output;
-	wl_list_for_each(output, &server.outputs, link) {
-		if (!wlr_output_is_headless(output->wlr_output)
-				|| output->wlr_output == LABWC_src_output_virtual_c_fallback_output) {
-			continue;
-		}
-		if (output_name) {
-			if (!strcmp(output->wlr_output->name, output_name)) {
-				wlr_output_destroy(output->wlr_output);
-				return;
-			}
-		} else {
-			wlr_output_destroy(output->wlr_output);
-			return;
-		}
-	}
-}
-void
-output_virtual_update_fallback(void)
-{
-	struct wl_list *layout_outputs = &server.output_layout->outputs;
-	const char *fallback_output_name = getenv("LABWC_FALLBACK_OUTPUT");
-	if (!LABWC_src_output_virtual_c_fallback_output && wl_list_empty(layout_outputs)
-			&& !string_null_or_empty(fallback_output_name)) {
-		output_virtual_add(fallback_output_name, &LABWC_src_output_virtual_c_fallback_output);
-	} else if (LABWC_src_output_virtual_c_fallback_output && (wl_list_length(layout_outputs) > 1
-			|| string_null_or_empty(fallback_output_name))) {
-		struct wlr_output *wlr_output = LABWC_src_output_virtual_c_fallback_output;
-		LABWC_src_output_virtual_c_fallback_output = NULL;
-		wlr_output_destroy(wlr_output);
-	}
-}
 #if WLR_HAS_DRM_BACKEND
 #else
 	#define wlr_output_is_drm(output) (false)
@@ -9231,9 +9007,6 @@ LABWC_src_output_c_do_output_layout_change(void)
 static void
 LABWC_src_output_c_handle_output_layout_change(struct wl_listener *listener, void *data)
 {
-	server.pending_output_layout_change++;
-	output_virtual_update_fallback();
-	server.pending_output_layout_change--;
 	LABWC_src_output_c_do_output_layout_change();
 }
 static void
@@ -9552,277 +9325,6 @@ overlay_finish(struct seat *seat)
 		wl_event_source_remove(seat->overlay.timer);
 	}
 	seat->overlay = (struct overlay){0};
-}
-#define overlap_bitmap_index(bmp, i, j) \
-	(bmp)->grid[(i) * ((bmp)->nr_cols - 1) + (j)]
-struct LABWC_src_placement_c_overlap_bitmap {
-	int nr_rows;
-	int nr_cols;
-	int *rows;
-	int *cols;
-	int *grid;
-};
-static int
-LABWC_src_placement_c_compare_ints(const void *a, const void *b)
-{
-	return *(const int *)a - *(const int *)b;
-}
-static void
-LABWC_src_placement_c_destroy_bitmap(struct LABWC_src_placement_c_overlap_bitmap *bmp)
-{
-	assert(bmp);
-	zfree(bmp->rows);
-	zfree(bmp->cols);
-	zfree(bmp->grid);
-	bmp->nr_rows = 0;
-	bmp->nr_cols = 0;
-}
-static int
-LABWC_src_placement_c_count_views(struct view *view)
-{
-	assert(view);
-	struct output *output = view->output;
-	if (!output_is_usable(output)) {
-		return 0;
-	}
-	int nviews = 0;
-	struct view *v;
-	for_each_view(v, &server.views, LAB_VIEW_CRITERIA_CURRENT_WORKSPACE) {
-		if (v == view || v->output != output) {
-			continue;
-		}
-		nviews++;
-	}
-	return nviews;
-}
-static int
-LABWC_src_placement_c_order_grid(int *edges, int nedges)
-{
-	qsort(edges, (size_t)nedges, sizeof(int), LABWC_src_placement_c_compare_ints);
-	int i = 0;
-	int j = 0;
-	while (j < nedges) {
-		int last = edges[j++];
-		edges[i++] = last;
-		while (j < nedges && edges[j] == last) {
-			++j;
-		}
-	}
-	return i;
-}
-static void
-LABWC_src_placement_c_build_grid(struct LABWC_src_placement_c_overlap_bitmap *bmp, struct view *view)
-{
-	assert(bmp);
-	assert(view);
-	LABWC_src_placement_c_destroy_bitmap(bmp);
-	struct output *output = view->output;
-	if (!output_is_usable(output)) {
-		return;
-	}
-	int nviews = LABWC_src_placement_c_count_views(view);
-	if (nviews < 1) {
-		return;
-	}
-	int max_rc = 2 * nviews + 2;
-	bmp->rows = xzalloc((size_t)max_rc * sizeof(int));
-	bmp->cols = xzalloc((size_t)max_rc * sizeof(int));
-	if (!bmp->rows || !bmp->cols) {
-		LABWC_src_placement_c_destroy_bitmap(bmp);
-		return;
-	}
-	struct wlr_box usable = output_usable_area_in_layout_coords(output);
-	int usable_right = usable.x + usable.width;
-	int usable_bottom = usable.y + usable.height;
-	bmp->cols[0] = usable.x;
-	bmp->rows[0] = usable.y;
-	bmp->cols[1] = usable_right;
-	bmp->rows[1] = usable_bottom;
-	int nr_rows = 2;
-	int nr_cols = 2;
-	struct view *v;
-	for_each_view(v, &server.views, LAB_VIEW_CRITERIA_CURRENT_WORKSPACE) {
-		if (v == view || v->output != output) {
-			continue;
-		}
-		struct border margin = ssd_get_margin(v->ssd);
-		int x = v->pending.x - margin.left;
-		int y = v->pending.y - margin.top;
-		if (x > usable.x && x < usable_right) {
-			assert(nr_cols < max_rc);
-			bmp->cols[nr_cols++] = x;
-		}
-		if (y > usable.y && y < usable_bottom) {
-			assert(nr_rows < max_rc);
-			bmp->rows[nr_rows++] = y;
-		}
-		x = v->pending.x + margin.right + v->pending.width;
-		y = v->pending.y + margin.bottom
-			+ view_effective_height(v,   true);
-		if (x > usable.x && x < usable_right) {
-			assert(nr_cols < max_rc);
-			bmp->cols[nr_cols++] = x;
-		}
-		if (y > usable.y && y < usable_bottom) {
-			assert(nr_rows < max_rc);
-			bmp->rows[nr_rows++] = y;
-		}
-	}
-	bmp->nr_rows = LABWC_src_placement_c_order_grid(bmp->rows, nr_rows);
-	bmp->nr_cols = LABWC_src_placement_c_order_grid(bmp->cols, nr_cols);
-	int grid_size = (bmp->nr_rows - 1) * (bmp->nr_cols - 1);
-	bmp->grid = xzalloc((size_t)grid_size * sizeof(int));
-	if (!bmp->grid) {
-		LABWC_src_placement_c_destroy_bitmap(bmp);
-		return;
-	}
-}
-static int
-LABWC_src_placement_c_find_interval(int *edges, int nedges, double val)
-{
-	int l = 0;
-	int r = nedges;
-	while (l < r) {
-		int m = (l + r) / 2;
-		if (edges[m] > val) {
-			r = m;
-		} else {
-			l = m + 1;
-		}
-	}
-	return r - 1;
-}
-static void
-LABWC_src_placement_c_build_overlap(struct LABWC_src_placement_c_overlap_bitmap *bmp, struct view *view)
-{
-	assert(bmp);
-	assert(view);
-	if (bmp->nr_rows < 1 || bmp->nr_cols < 1) {
-		return;
-	}
-	struct output *output = view->output;
-	if (!output_is_usable(output)) {
-		return;
-	}
-	struct view *v;
-	for_each_view(v, &server.views, LAB_VIEW_CRITERIA_CURRENT_WORKSPACE) {
-		if (v == view || v->output != output) {
-			continue;
-		}
-		struct border margin = ssd_get_margin(v->ssd);
-		int lx = v->pending.x - margin.left;
-		int ly = v->pending.y - margin.top;
-		int hx = v->pending.x + margin.right + v->pending.width;
-		int hy = v->pending.y + margin.bottom
-			+ view_effective_height(v,   true);
-		int fc = LABWC_src_placement_c_find_interval(bmp->cols, bmp->nr_cols, lx + 0.5);
-		int fr = LABWC_src_placement_c_find_interval(bmp->rows, bmp->nr_rows, ly + 0.5);
-		fc = MAX(fc, 0);
-		fr = MAX(fr, 0);
-		int lc = LABWC_src_placement_c_find_interval(bmp->cols, bmp->nr_cols, hx - 0.5);
-		int lr = LABWC_src_placement_c_find_interval(bmp->rows, bmp->nr_rows, hy - 0.5);
-		lc = MIN(bmp->nr_cols - 1, lc + 1);
-		lr = MIN(bmp->nr_rows - 1, lr + 1);
-		for (int i = fr; i < lr; ++i) {
-			for (int j = fc; j < lc; ++j) {
-				overlap_bitmap_index(bmp, i, j) += 1;
-			}
-		}
-	}
-}
-static int
-LABWC_src_placement_c_compute_overlap(struct LABWC_src_placement_c_overlap_bitmap *bmp, int i, int j,
-		int width, int height, bool right, bool down, bool *single)
-{
-	int nri = bmp->nr_rows - 1;
-	int nci = bmp->nr_cols - 1;
-	int i_incr = down ? 1 : -1;
-	int j_incr = right ? 1 : -1;
-	int overlap = 0;
-	int count = 0;
-	for (int ii = i; ii >= 0 && ii < nri && height > 0; ii += i_incr) {
-		int rh = bmp->rows[ii + 1] - bmp->rows[ii];
-		int mh = MAX(0, MIN(height, rh));
-		height -= rh;
-		int ww = width;
-		for (int jj = j; jj >= 0 && jj < nci && ww > 0; jj += j_incr) {
-			int cw = bmp->cols[jj + 1] - bmp->cols[jj];
-			int mw = MAX(0, MIN(ww, cw));
-			overlap += overlap_bitmap_index(bmp, ii, jj) * mh * mw;
-			count++;
-			ww -= cw;
-		}
-		if (ww > 0) {
-			overlap = INT_MAX;
-			break;
-		}
-	}
-	if (height > 0) {
-		overlap = INT_MAX;
-	}
-	if (single) {
-		*single = (count == 1);
-	}
-	return overlap;
-}
-bool
-placement_find_best(struct view *view, struct wlr_box *geometry)
-{
-	assert(view);
-	struct border margin = ssd_get_margin(view->ssd);
-	struct output *output = view->output;
-	if (!output_is_usable(output)) {
-		return false;
-	}
-	struct wlr_box usable = output_usable_area_in_layout_coords(output);
-	geometry->x = usable.x + margin.left + rc.gap;
-	geometry->y = usable.y + margin.top + rc.gap;
-	struct LABWC_src_placement_c_overlap_bitmap bmp = { 0 };
-	LABWC_src_placement_c_build_grid(&bmp, view);
-	LABWC_src_placement_c_build_overlap(&bmp, view);
-	int height = geometry->height + margin.top + margin.bottom + 2 * rc.gap;
-	int width = geometry->width + margin.left + margin.right + 2 * rc.gap;
-	int offset_x = margin.left + rc.gap;
-	int offset_y = margin.top + rc.gap;
-	int min_overlap = INT_MAX;
-	int nri = bmp.nr_rows - 1;
-	int nci = bmp.nr_cols - 1;
-	for (int i = 0; i < nri; ++i) {
-		for (int j = 0; j < nci; ++j) {
-			for (int ii = 0; ii < 4; ++ii) {
-				bool rt = (ii & 0x1) == 0;
-				bool dn = (ii & 0x2) == 0;
-				bool single = false;
-				int overlap = LABWC_src_placement_c_compute_overlap(&bmp, i, j,
-					width, height, rt, dn, &single);
-				if (overlap >= min_overlap) {
-					continue;
-				}
-				min_overlap = overlap;
-				if (rt) {
-					geometry->x = bmp.cols[j] + offset_x;
-				} else {
-					geometry->x =
-						bmp.cols[j + 1] - width + offset_x;
-				}
-				if (dn) {
-					geometry->y = bmp.rows[i] + offset_y;
-				} else {
-					geometry->y =
-						bmp.rows[i + 1] - height + offset_y;
-				}
-				if (min_overlap <= 0) {
-					goto final_placement;
-				}
-				if (single) {
-					break;
-				}
-			}
-		}
-	}
-final_placement:
-	LABWC_src_placement_c_destroy_bitmap(&bmp);
-	return true;
 }
 #undef overlap_bitmap_index
 bool
@@ -10939,7 +10441,6 @@ server_start(void)
 	if (!wlr_backend_start(server.backend)) {
 		exit(EXIT_FAILURE);
 	}
-	output_virtual_update_fallback();
 	if (setenv("WAYLAND_DISPLAY", socket, true) < 0) {
 	} else {
 	}
@@ -11407,49 +10908,6 @@ snap_move_to_edge(struct view *view, enum lab_edge direction,
 	}
 	*dx = target.x - view->pending.x;
 	*dy = target.y - view->pending.y;
-}
-void
-snap_grow_to_next_edge(struct view *view,
-		enum lab_edge direction, struct wlr_box *geo)
-{
-	assert(view);
-	*geo = view->pending;
-	struct output *output = view->output;
-	if (!output_is_usable(output)) {
-		return;
-	}
-	struct border ssd = ssd_thickness(view);
-	struct wlr_box usable = output_usable_area_in_layout_coords(output);
-	switch (direction) {
-	case LAB_EDGE_LEFT:
-		geo->x = usable.x + ssd.left + rc.gap;
-		geo->width = view->pending.x + view->pending.width - geo->x;
-		break;
-	case LAB_EDGE_RIGHT:
-		geo->width = usable.x + usable.width
-			- rc.gap - ssd.right - view->pending.x;
-		break;
-	case LAB_EDGE_TOP:
-		geo->y = usable.y + ssd.top + rc.gap;
-		geo->height = view->pending.y + view->pending.height - geo->y;
-		break;
-	case LAB_EDGE_BOTTOM:
-		geo->height = usable.y + usable.height
-			- rc.gap - ssd.bottom - view->pending.y;
-		break;
-	default:
-		return;
-	}
-	if (geo->width < view->pending.width ||
-			geo->height < view->pending.height) {
-		*geo = view->pending;
-		return;
-	}
-	if (geo->width == view->pending.width &&
-			geo->height == view->pending.height) {
-		*geo = view->pending;
-		return;
-	}
 }
 void
 snap_shrink_to_next_edge(struct view *view,
@@ -15726,6 +15184,89 @@ view_move(struct view *view, int x, int y)
 		.height = view->pending.height
 	});
 }
+static void
+jtlabwc_client_pos_dir(char *buf, size_t len)
+{
+	const char *cache = getenv("XDG_CACHE_HOME");
+	if (cache && *cache) {
+		snprintf(buf, len, "%s/jt/jtlabwc/Client", cache);
+	} else {
+		const char *home = getenv("HOME");
+		snprintf(buf, len, "%s/.cache/jt/jtlabwc/Client", home ? home : "");
+	}
+}
+
+static void
+jtlabwc_client_pos_path(const char *app_id, char *buf, size_t len)
+{
+	char dir[4096], safe[256];
+	size_t j = 0;
+	jtlabwc_client_pos_dir(dir, sizeof(dir));
+	for (size_t i = 0; app_id[i] && j < sizeof(safe) - 1; i++) {
+		unsigned char c = (unsigned char)app_id[i];
+		safe[j++] = (g_ascii_isalnum(c) || c == '.' || c == '_' || c == '-') ? (char)c : '_';
+	}
+	safe[j] = '\0';
+	if (!safe[0]) {
+		snprintf(safe, sizeof(safe), "unknown");
+	}
+	snprintf(buf, len, "%s/%s.pos", dir, safe);
+}
+
+static bool
+jtlabwc_client_pos_load(const char *app_id, int *x, int *y)
+{
+	char path[4096], line[128];
+	FILE *f;
+	if (!app_id || !*app_id) {
+		return false;
+	}
+	jtlabwc_client_pos_path(app_id, path, sizeof(path));
+	f = fopen(path, "r");
+	if (!f) {
+		return false;
+	}
+	*x = 0; *y = 0;
+	bool gotx = false, goty = false;
+	while (fgets(line, sizeof(line), f)) {
+		if (sscanf(line, "x=%d", x) == 1) gotx = true;
+		else if (sscanf(line, "y=%d", y) == 1) goty = true;
+	}
+	fclose(f);
+	return gotx && goty;
+}
+
+static void
+jtlabwc_client_pos_save(struct view *view)
+{
+	char dir[4096], path[4096];
+	FILE *f;
+	if (!view || !view->app_id || !*view->app_id || !view->mapped) {
+		return;
+	}
+	if (view->fullscreen || view->maximized || view_is_tiled(view)) {
+		return;
+	}
+	if (view->current.width <= 0 || view->current.height <= 0) {
+		return;
+	}
+	/* A drop during an interactive move may still snap into a tile. */
+	if (server.input_mode == LAB_INPUT_STATE_MOVE
+			&& server.grabbed_view == view) {
+		return;
+	}
+	jtlabwc_client_pos_dir(dir, sizeof(dir));
+	g_mkdir_with_parents(dir, 0755);
+	jtlabwc_client_pos_path(view->app_id, path, sizeof(path));
+	f = fopen(path, "w");
+	if (!f) {
+		return;
+	}
+	fprintf(f, "x=%d\n", view->current.x);
+	fprintf(f, "y=%d\n", view->current.y);
+	fclose(f);
+}
+
 void
 view_moved(struct view *view)
 {
@@ -15742,6 +15283,7 @@ view_moved(struct view *view)
 	if (rc.resize_indicator && server.grabbed_view == view) {
 		resize_indicator_update(view);
 	}
+	jtlabwc_client_pos_save(view);
 }
 void
 view_move_resize(struct view *view, struct wlr_box geo)
@@ -15782,31 +15324,6 @@ view_move_relative(struct view *view, int x, int y)
 		view_move_resize(view, view->natural_geometry);
 	}
 	view_move(view, view->pending.x + x, view->pending.y + y);
-}
-static bool
-LABWC_src_view_c_view_compute_near_cursor_position(struct view *view, struct wlr_box *geom)
-{
-	assert(view);
-	struct output *pending_output = output_nearest_to_cursor();
-	struct wlr_box usable = output_usable_area_in_layout_coords(pending_output);
-	usable.x += rc.gap;
-	usable.y += rc.gap;
-	usable.width -= 2 * rc.gap;
-	usable.height -= 2 * rc.gap;
-	if (wlr_box_empty(geom) || wlr_box_empty(&usable)) {
-		return false;
-	}
-	struct border margin = ssd_thickness(view);
-	struct seat *seat = &server.seat;
-	int total_width = geom->width + margin.left + margin.right;
-	int total_height = geom->height + margin.top + margin.bottom;
-	int x = (int)seat->cursor->x - (total_width / 2);
-	int y = (int)seat->cursor->y - (total_height / 2);
-	x = MIN(x, usable.x + usable.width - total_width);
-	geom->x = MAX(x, usable.x) + margin.left;
-	y = MIN(y, usable.y + usable.height - total_height);
-	geom->y = MAX(y, usable.y) + margin.top;
-	return true;
 }
 struct view_size_hints
 view_get_size_hints(struct view *view)
@@ -15964,8 +15481,7 @@ LABWC_src_view_c_adjust_floating_geometry(struct view *view, struct wlr_box *geo
 	if (onscreen) {
 		return adjusted;
 	}
-	return view_compute_position_by_policy(view, geometry,
-		  true, rc.placement_policy);
+	return view_compute_cascaded_position(view, geometry, NULL);
 }
 struct wlr_box
 view_get_fallback_natural_geometry(struct view *view)
@@ -15974,8 +15490,7 @@ view_get_fallback_natural_geometry(struct view *view)
 		.width = VIEW_FALLBACK_WIDTH,
 		.height = VIEW_FALLBACK_HEIGHT,
 	};
-	view_compute_position_by_policy(view, &box,
-		  true, rc.placement_policy);
+	view_compute_cascaded_position(view, &box, NULL);
 	return box;
 }
 void
@@ -15996,11 +15511,15 @@ view_effective_height(struct view *view, bool use_pending)
 	assert(view);
 	return use_pending ? view->pending.height : view->current.height;
 }
-static bool
-LABWC_src_view_c_view_compute_cascaded_position(struct view *view, struct wlr_box *geom)
+bool
+view_compute_cascaded_position(struct view *view, struct wlr_box *geom,
+		const struct wlr_box *origin)
 {
 	struct wlr_box center = *geom;
-	if (!view_compute_centered_position(view, NULL, center.width,
+	if (origin) {
+		center.x = origin->x;
+		center.y = origin->y;
+	} else if (!view_compute_centered_position(view, NULL, center.width,
 			center.height, &center.x, &center.y)) {
 		return false;
 	}
@@ -16054,24 +15573,8 @@ LABWC_src_view_c_view_compute_cascaded_position(struct view *view, struct wlr_bo
 	geom->y = candidate.y + margin.top;
 	return true;
 }
-bool
-view_compute_position_by_policy(struct view *view, struct wlr_box *geom,
-		bool allow_cursor, enum lab_placement_policy policy)
-{
-	if (allow_cursor && policy == LAB_PLACE_CURSOR) {
-		return LABWC_src_view_c_view_compute_near_cursor_position(view, geom);
-	} else if (policy == LAB_PLACE_AUTOMATIC) {
-		return placement_find_best(view, geom);
-	} else if (policy == LAB_PLACE_CASCADE) {
-		return LABWC_src_view_c_view_compute_cascaded_position(view, geom);
-	} else {
-		return view_compute_centered_position(view, NULL,
-			geom->width, geom->height, &geom->x, &geom->y);
-	}
-}
 void
-view_place_by_policy(struct view *view, bool allow_cursor,
-		enum lab_placement_policy policy)
+view_place_cascaded(struct view *view)
 {
 	view_set_fullscreen(view, false);
 	view_maximize(view, false);
@@ -16080,7 +15583,7 @@ view_place_by_policy(struct view *view, bool allow_cursor,
 		view_move_resize(view, view->natural_geometry);
 	}
 	struct wlr_box geom = view->pending;
-	if (view_compute_position_by_policy(view, &geom, allow_cursor, policy)) {
+	if (view_compute_cascaded_position(view, &geom, NULL)) {
 		view_move(view, geom.x, geom.y);
 	}
 }
@@ -16677,20 +16180,7 @@ view_move_to_edge(struct view *view, enum lab_edge direction)
 	view_set_output(view, output);
 	view_move(view, destination_x, destination_y);
 }
-void
-view_grow_to_edge(struct view *view, enum lab_edge direction)
-{
-	assert(view);
-	if (view->fullscreen || view->maximized) {
-		return;
-	}
-	if (!output_is_usable(view->output)) {
-		return;
-	}
-	struct wlr_box geo;
-	snap_grow_to_next_edge(view, direction, &geo);
-	view_move_resize(view, geo);
-}
+
 void
 view_shrink_to_edge(struct view *view, enum lab_edge direction)
 {
@@ -16704,23 +16194,6 @@ view_shrink_to_edge(struct view *view, enum lab_edge direction)
 	struct wlr_box geo = view->pending;
 	snap_shrink_to_next_edge(view, direction, &geo);
 	view_move_resize(view, geo);
-}
-enum lab_placement_policy
-view_placement_parse(const char *policy)
-{
-	if (!policy) {
-		return LAB_PLACE_CENTER;
-	}
-	if (!strcasecmp(policy, "automatic")) {
-		return LAB_PLACE_AUTOMATIC;
-	} else if (!strcasecmp(policy, "cursor")) {
-		return LAB_PLACE_CURSOR;
-	} else if (!strcasecmp(policy, "center")) {
-		return LAB_PLACE_CENTER;
-	} else if (!strcasecmp(policy, "cascade")) {
-		return LAB_PLACE_CASCADE;
-	}
-	return LAB_PLACE_INVALID;
 }
 void
 view_snap_to_edge(struct view *view, enum lab_edge edge,
@@ -16797,8 +16270,7 @@ view_move_to_output(struct view *view, struct output *output)
 		struct wlr_box output_area = output_usable_area_in_layout_coords(output);
 		view->pending.x = output_area.x;
 		view->pending.y = output_area.y;
-		view_place_by_policy(view,
-				  false, rc.placement_policy);
+		view_place_cascaded(view);
 	} else if (view->fullscreen) {
 		LABWC_src_view_c_view_apply_fullscreen_geometry(view);
 	} else if (view->maximized) {
@@ -17826,8 +17298,7 @@ LABWC_src_xwayland_c_ensure_initial_geometry_and_output(struct view *view)
 	}
 	view_constrain_size_to_that_of_usable_area(view);
 	if (!has_position) {
-		view_place_by_policy(view,   true,
-			rc.placement_policy);
+		view_place_cascaded(view);
 	}
 }
 static void
@@ -18727,8 +18198,15 @@ LABWC_src_xdg_c_set_initial_position(struct view *view)
 				view->pending.width, view->pending.height,
 				&view->pending.x, &view->pending.y);
 		} else {
-			view_compute_position_by_policy(view, &view->pending,
-				  true, rc.placement_policy);
+			int cx, cy;
+			struct wlr_box origin = view->pending;
+			struct wlr_box *cached = NULL;
+			if (view->app_id && jtlabwc_client_pos_load(view->app_id, &cx, &cy)) {
+				origin.x = cx;
+				origin.y = cy;
+				cached = &origin;
+			}
+			view_compute_cascaded_position(view, &view->pending, cached);
 		}
 	}
 	view_save_last_placement(view);
@@ -20868,6 +20346,7 @@ interactive_finish(struct view *view)
 		}
 	}
 	interactive_cancel(view);
+	jtlabwc_client_pos_save(view);
 }
 void
 interactive_cancel(struct view *view)
@@ -21242,7 +20721,6 @@ LABWC_src_config_rcxml_c_init_defaults(void)
 	wl_list_init(&rc.workspace_config.workspaces);
 	wl_list_init(&rc.regions);
 	wl_list_init(&rc.window_rules);
-	rc.placement_policy = LAB_PLACE_CASCADE;
 	rc.xdg_shell_server_side_deco = true;
 	rc.ssd_keep_border = true;
 	rc.corner_radius = 8;
