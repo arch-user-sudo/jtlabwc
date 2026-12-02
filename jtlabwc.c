@@ -11374,6 +11374,7 @@ ssd_titlebar_accent_line_x(bool squared)
 	x += MAX(1, theme->titlebar_height / 16);
 	if (rc.nr_title_buttons_left > 0) {
 		x += theme->window_titlebar_padding_width
+
 			+ rc.nr_title_buttons_left
 			* (theme->window_button_width
 				+ theme->window_button_spacing);
@@ -14499,6 +14500,9 @@ jtlabwc_control_process_line(char *line)
 		jtlabwc_snap_color = (struct jtlabwc_control_color){0};
 		jtlabwc_accent_color = (struct jtlabwc_control_color){0};
 		jtlabwc_control_refresh();
+		return;
+	} else if (!strcmp(command, "show-desktop") || !strcmp(command, "showdesktop")) {
+		show_desktop_toggle();
 		return;
 	} else {
 		argument = command;
