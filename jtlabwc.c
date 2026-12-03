@@ -42,7 +42,6 @@
 #include <sys/socket.h>
 #include <sys/stat.h>
 #include <sys/un.h>
-#include "wlr/util/log.h"
 #include <linux/input-event-codes.h>
 #include <dirent.h>
 
