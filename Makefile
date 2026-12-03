@@ -21,7 +21,7 @@ ifneq ($(VULKAN),)
 PKGS += vulkan
 endif
 
-CFLAGS += $(XWAYLAND) $(FULLSCREEN_TEARING) $(shell $(PKG_CONFIG) --cflags $(PKGS)) -I. -Ibuild/proto
+CFLAGS += $(XWAYLAND) $(FULLSCREEN_TEARING) $(X11_BACKEND) $(VULKAN) $(shell $(PKG_CONFIG) --cflags $(PKGS)) -I. -Ibuild/proto
 # Paired with -ffunction-sections/-fdata-sections in config.mk: drop unreachable
 # functions and data from the final link.
 LDFLAGS += $(shell $(PKG_CONFIG) --libs $(PKGS)) -lm -Wl,--gc-sections
