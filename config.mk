@@ -5,12 +5,12 @@ CFLAGS = -O2 -march=native -mtune=native -pipe \
          -g0 -s
 
 # Uncomment to build XWayland support
-#XWAYLAND = -DXWAYLAND
+XWAYLAND = -DXWAYLAND
 
 # Uncomment to enable fullscreen tearing support.  This creates the
 # wp_tearing_control_manager_v1 protocol and allows tearing for fullscreen
 # windows.  The ToggleTearing action can override it per window.
-#FULLSCREEN_TEARING = -DFULLSCREEN_TEARING
+FULLSCREEN_TEARING = -DFULLSCREEN_TEARING
 
 # ---------------------------------------------------------------------------
 # Wlroots feature toggles.  These control what goes INTO the amalgamated
@@ -20,10 +20,10 @@ CFLAGS = -O2 -march=native -mtune=native -pipe \
 # ---------------------------------------------------------------------------
 
 # Uncomment to build the X11 backend into wlroots
-#X11_BACKEND = -DX11_BACKEND
+X11_BACKEND = -DX11_BACKEND
 
 # Uncomment to build the Vulkan renderer into wlroots
-#VULKAN = -DVULKAN
+VULKAN = -DVULKAN
 
 CC = cc
 # Strict warnings applied to the compositor code (wlroots.c suppresses them)
