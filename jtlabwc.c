@@ -1693,7 +1693,6 @@ void session_lock_update_for_layout_change(void);
 struct server;
 void session_environment_init(void);
 void session_autostart_init(void);
-void session_shutdown(void);
 struct output;
 void output_state_init(struct output *output);
 bool output_state_commit(struct output *output);
@@ -12205,7 +12204,7 @@ LABWC_src_theme_c_parse_justification(const char *str)
 static void
 LABWC_src_theme_c_theme_builtin(struct theme *theme)
 {
-	theme->border_width = 1;
+	theme->border_width = 0;
 	theme->window_titlebar_padding_height = 0;
 	theme->window_titlebar_padding_width = 0;
 	LABWC_src_theme_c_parse_hexstr("#404040", theme->window.border_color);
@@ -20960,12 +20959,7 @@ session_autostart_init(void)
 	LABWC_src_config_session_c_update_activation_env(  true);
 	LABWC_src_config_session_c_run_commands(LABWC_src_config_session_c_autostart_commands);
 }
-void
-session_shutdown(void)
-{
-	LABWC_src_config_session_c_run_commands(LABWC_src_config_session_c_autostart_commands);
-	LABWC_src_config_session_c_update_activation_env(  false);
-}
+
 #undef LAB_ENV_VAR_MAX_SIZE
 #undef wlr_backend_is_drm
 static struct wl_list LABWC_src_decorations_kde_deco_c_decorations;
@@ -21259,7 +21253,6 @@ main(int argc, char *argv[])
 	};
 	wl_event_loop_add_idle(server.wl_event_loop, LABWC_src_main_c_idle_callback, &idle_ctx);
 	wl_display_run(server.wl_display);
-	session_shutdown();
 	jtlabwc_control_finish();
 	server_finish();
 	return 0;
