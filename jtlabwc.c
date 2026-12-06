@@ -20934,7 +20934,7 @@ session_environment_init(void)
 	 * environment or set explicitly by the compositor (e.g. WAYLAND_DISPLAY,
 	 * DISPLAY for XWayland) and propagated to activation services below.
 	 */
-	setenv("XDG_CURRENT_DESKTOP", "labwc:wlroots", 0);
+	setenv("XDG_CURRENT_DESKTOP", "jtlabwc:wlroots", 0);
 	setenv("XDG_SESSION_TYPE", "wayland", 0);
 	setenv("_JAVA_AWT_WM_NONREPARENTING", "1", 0);
 }
