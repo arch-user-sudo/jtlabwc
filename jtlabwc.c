@@ -12220,7 +12220,7 @@ LABWC_src_theme_c_theme_builtin(struct theme *theme)
 	theme->window_button_height = 26;
 	theme->window_button_spacing = 0;
 	LABWC_src_theme_c_parse_hexstr("#9999991a", theme->window_button_hover_bg_color);
-	theme->window_button_hover_bg_corner_radius = 4;
+	theme->window_button_hover_bg_corner_radius = 0;
 	for (enum lab_node_type type = LAB_NODE_BUTTON_FIRST;
 			type <= LAB_NODE_BUTTON_LAST; type++) {
 		LABWC_src_theme_c_parse_hexstr("#ffffff",
@@ -20726,7 +20726,7 @@ LABWC_src_config_rcxml_c_init_defaults(void)
 	wl_list_init(&rc.window_rules);
 	rc.xdg_shell_server_side_deco = true;
 	rc.ssd_keep_border = true;
-	rc.corner_radius = 8;
+	rc.corner_radius = 0;
 #ifdef FULLSCREEN_TEARING
 	rc.allow_tearing = LAB_TEARING_FULLSCREEN_FORCED;
 #else
@@ -20945,9 +20945,6 @@ static const char * const LABWC_src_config_session_c_autostart_commands[] = {
 	"jtpolkit",
 	NULL,
 };
-static const char * const LABWC_src_config_session_c_shutdown_commands[] = {
-	NULL,
-};
 static void
 LABWC_src_config_session_c_run_commands(const char * const *commands)
 {
@@ -20966,7 +20963,7 @@ session_autostart_init(void)
 void
 session_shutdown(void)
 {
-	LABWC_src_config_session_c_run_commands(LABWC_src_config_session_c_shutdown_commands);
+	LABWC_src_config_session_c_run_commands(LABWC_src_config_session_c_autostart_commands);
 	LABWC_src_config_session_c_update_activation_env(  false);
 }
 #undef LAB_ENV_VAR_MAX_SIZE
