@@ -67,6 +67,9 @@ static void jtlabwc_border_anim_start(struct jtlabwc_border_anim *anim);
 static void jtlabwc_border_anim_stop(struct jtlabwc_border_anim *anim);
 static void jtlabwc_border_anim_finish(void);
 static void jtlabwc_border_refresh(struct view *view);
+static bool jtlabwc_border_anim_is_csd(struct jtlabwc_border_anim *anim);
+static struct wlr_scene_tree *
+jtlabwc_border_anim_csd_parent(struct jtlabwc_border_anim *anim);
 
 struct server;
 struct cursor_context;
@@ -79,9 +82,23 @@ struct jtlabwc_border_anim {
 	struct view *view;
 	struct wlr_scene_tree *frame_tree;
 	bool running;
+	bool csd;
 	bool was_live;
 	bool was_active;
 	int elapsed_ms;
+};
+
+/* Permanent rounded frame drawn around CSD XDG toplevels.  Every piece is a
+ * small no-input scene buffer so the frame never blocks CSD resize handles
+ * and never allocates a window-sized transparent buffer. */
+struct jtlabwc_view_border {
+	struct wlr_scene_tree *tree;
+	struct wlr_scene_buffer *left, *right, *top, *bottom;
+	struct wlr_scene_buffer *corner[4];
+	int frame_thickness, frame_radius;
+	float frame_color[4];
+	bool frame_valid;
+	bool active;
 };
 
 /* One bright segment laps the rounded popup border when a menu opens. */
@@ -363,6 +380,7 @@ struct rcxml {
 	int nr_title_buttons_left;
 	enum lab_node_type title_buttons_right[TITLE_BUTTONS_MAX];
 	int nr_title_buttons_right;
+	int corner_radius;
 	bool ssd_keep_border;
 	struct font font_activewindow;
 	struct font font_inactivewindow;
@@ -867,6 +885,7 @@ struct wlr_scene;
 struct wlr_scene_node;
 struct ssd *ssd_create(struct view *view, bool active);
 struct border ssd_get_margin(const struct ssd *ssd);
+int ssd_get_corner_width(void);
 void ssd_update_margin(struct ssd *ssd);
 void ssd_set_active(struct ssd *ssd, bool active);
 void ssd_update_geometry(struct ssd *ssd);
@@ -903,7 +922,8 @@ enum lab_button_state {
 	LAB_BS_DEFAULT = 0,
 	LAB_BS_HOVERED = 1 << 0,
 	LAB_BS_TOGGLED = 1 << 1,
-	LAB_BS_ALL = LAB_BS_HOVERED | LAB_BS_TOGGLED,
+	LAB_BS_ROUNDED = 1 << 2,
+	LAB_BS_ALL = LAB_BS_HOVERED | LAB_BS_TOGGLED | LAB_BS_ROUNDED,
 };
 struct theme_background {
 	enum lab_gradient gradient;
@@ -922,6 +942,7 @@ struct theme {
 	int window_button_height;
 	int window_button_spacing;
 	float window_button_hover_bg_color[4];
+	int window_button_hover_bg_corner_radius;
 	struct {
 		struct theme_background title_bg;
 		float button_colors[LAB_NODE_BUTTON_LAST + 1][4];
@@ -931,6 +952,10 @@ struct theme {
 			[LAB_NODE_BUTTON_LAST + 1][LAB_BS_ALL + 1];
 		cairo_pattern_t *titlebar_pattern;
 		struct lab_data_buffer *titlebar_fill;
+		struct lab_data_buffer *corner_top_left_normal;
+		struct lab_data_buffer *corner_top_right_normal;
+		struct lab_data_buffer *corner_bottom_left_normal;
+		struct lab_data_buffer *corner_bottom_right_normal;
 	} window;
 	int menu_item_height;
 	int menu_header_height;
@@ -1074,6 +1099,7 @@ struct view {
 	uint32_t pending_configure_serial;
 	struct wl_event_source *pending_configure_timeout;
 	struct ssd *ssd;
+	struct jtlabwc_view_border border;
 	struct jtlabwc_border_anim border_anim;
 	struct resize_indicator {
 		int width, height;
@@ -1167,6 +1193,10 @@ void view_resize_relative(struct view *view,
 void view_move_relative(struct view *view, int x, int y);
 void view_move(struct view *view, int x, int y);
 void view_moved(struct view *view);
+void jtlabwc_view_border_create(struct view *view);
+void jtlabwc_view_border_destroy(struct view *view);
+void jtlabwc_view_border_update(struct view *view);
+void jtlabwc_view_border_set_active(struct view *view, bool active);
 void view_minimize(struct view *view, bool minimized);
 bool view_compute_centered_position(struct view *view,
 	const struct wlr_box *ref, int w, int h, int *x, int *y);
@@ -1740,6 +1770,7 @@ struct ssd {
 	struct {
 		bool was_omnipresent;
 		bool was_maximized;
+		bool was_squared;
 		struct wlr_box geometry;
 	} state;
 	bool active;
@@ -1752,8 +1783,10 @@ struct ssd {
 		int height;
 		struct wlr_scene_tree *tree;
 		/* One titlebar for both focus states: active and inactive
-		 * share the same background and buttons. */
+		 * share the same background, corners and buttons. */
 		struct wlr_scene_buffer *bar;
+		struct wlr_scene_buffer *corner_left;
+		struct wlr_scene_buffer *corner_right;
 		/* The accent stripe is shown only while the window is focused. */
 		struct wlr_scene_rect *accent_line;
 		struct wl_list buttons_left;
@@ -1761,7 +1794,11 @@ struct ssd {
 	} titlebar;
 	struct ssd_border_scene {
 		struct wlr_scene_tree *tree;
+		/* Bottom corners must paint over the client surface, so they live
+		 * in a separate tree raised above it instead of inside ssd->tree. */
+		struct wlr_scene_tree *corner_tree;
 		struct wlr_scene_rect *top, *bottom, *left, *right;
+		struct wlr_scene_buffer *corner_left, *corner_right;
 	} border;
 	struct border margin;
 };
@@ -1781,6 +1818,7 @@ struct ssd_button *attach_ssd_button(struct wl_list *button_parts,
 void ssd_titlebar_create(struct ssd *ssd);
 void ssd_titlebar_update(struct ssd *ssd);
 void ssd_titlebar_destroy(struct ssd *ssd);
+bool ssd_should_be_squared(struct ssd *ssd);
 void ssd_border_create(struct ssd *ssd);
 void ssd_border_update(struct ssd *ssd);
 void ssd_border_destroy(struct ssd *ssd);
@@ -4764,6 +4802,76 @@ jtlabwc_solid_color_buffer(const float color[4])
 	cairo_surface_flush(buffer->surface);
 	cairo_destroy(cairo);
 	return buffer;
+}
+/* CSD clients put invisible resize handles outside the XDG window geometry.
+ * Clip the surface to the geometry plus a small margin: enough input reaches
+ * those handles, while shadows farther out are still hidden. */
+#define JTLABWC_CSD_RESIZE_MARGIN 8
+static void
+jtlabwc_view_set_csd_clip(struct view *view, bool enabled)
+{
+	if (!view || view->type != LAB_XDG_SHELL_VIEW || !view->content_tree) {
+		return;
+	}
+	if (!enabled) {
+		wlr_scene_subsurface_tree_set_clip(&view->content_tree->node, NULL);
+		return;
+	}
+	struct wlr_xdg_surface *xdg_surface = xdg_surface_from_view(view);
+	struct wlr_box clip = xdg_surface ? xdg_surface->geometry
+		: (struct wlr_box){0};
+	if (clip.width <= 0 || clip.height <= 0) {
+		clip = (struct wlr_box){
+			.width = view->current.width,
+			.height = view->current.height,
+		};
+	}
+	int margin = JTLABWC_CSD_RESIZE_MARGIN;
+	if (rc.theme) {
+		margin = MAX(margin, rc.theme->border_width);
+	}
+	clip.x -= margin;
+	clip.y -= margin;
+	clip.width += 2 * margin;
+	clip.height += 2 * margin;
+	wlr_scene_subsurface_tree_set_clip(&view->content_tree->node, &clip);
+}
+struct jtlabwc_round_buffer_ctx {
+	struct wlr_surface *surface;
+	int radius;
+	uint32_t corners;
+};
+static void
+jtlabwc_round_buffer_iterator(struct wlr_scene_buffer *buffer, int sx, int sy,
+		void *user_data)
+{
+	struct jtlabwc_round_buffer_ctx *ctx = user_data;
+	struct wlr_scene_surface *scene_surface =
+		wlr_scene_surface_try_from_buffer(buffer);
+	if (!scene_surface || scene_surface->surface != ctx->surface) {
+		return;
+	}
+	wlr_scene_buffer_set_rounded_corners(buffer, ctx->radius, ctx->corners);
+}
+void
+jtlabwc_view_set_client_rounding(struct view *view, int radius, uint32_t corners)
+{
+	if (!view || !view->surface) {
+		return;
+	}
+	struct jtlabwc_round_buffer_ctx ctx = {
+		.surface = view->surface,
+		.radius = radius,
+		.corners = corners,
+	};
+	if (view->content_tree) {
+		wlr_scene_node_for_each_buffer(&view->content_tree->node,
+			jtlabwc_round_buffer_iterator, &ctx);
+	}
+	if (view->capture.scene) {
+		wlr_scene_node_for_each_buffer(&view->capture.scene->tree.node,
+			jtlabwc_round_buffer_iterator, &ctx);
+	}
 }
 struct wlr_scene_tree *
 lab_wlr_scene_tree_create(struct wlr_scene_tree *parent)
@@ -10968,26 +11076,54 @@ ssd_border_create(struct ssd *ssd)
 	int width = view->current.width;
 	int height = view_effective_height(view,   false);
 	int full_width = width + 2 * theme->border_width;
+	int corner_width = ssd_get_corner_width();
 	ssd->border.tree = lab_wlr_scene_tree_create(ssd->tree);
 	wlr_scene_node_set_position(&ssd->border.tree->node, -theme->border_width, 0);
 	struct wlr_scene_tree *parent = ssd->border.tree;
 	float *color = theme->window.border_color;
+	bool rounded = !ssd->state.was_squared;
+	int side_height = rounded ? MAX(height - corner_width, 0) : height;
+	int bottom_width = rounded
+		? MAX(width - 2 * corner_width, 0) : full_width;
+	int bottom_x = rounded ? theme->border_width + corner_width : 0;
+	int corner_y = height - corner_width;
 	ssd->border.left = lab_wlr_scene_rect_create(parent,
-		theme->border_width, height, color);
+		theme->border_width, side_height, color);
 	wlr_scene_node_set_position(&ssd->border.left->node, 0, 0);
 	ssd->border.right = lab_wlr_scene_rect_create(parent,
-		theme->border_width, height, color);
+		theme->border_width, side_height, color);
 	wlr_scene_node_set_position(&ssd->border.right->node,
 		theme->border_width + width, 0);
 	ssd->border.bottom = lab_wlr_scene_rect_create(parent,
-		full_width, theme->border_width, color);
-	wlr_scene_node_set_position(&ssd->border.bottom->node, 0, height);
+		bottom_width, theme->border_width, color);
+	wlr_scene_node_set_position(&ssd->border.bottom->node,
+		bottom_x, height);
 	ssd->border.top = lab_wlr_scene_rect_create(parent,
-		full_width, theme->border_width, color);
-	wlr_scene_node_set_position(&ssd->border.top->node, 0,
+		MAX(width - 2 * corner_width, 0), theme->border_width, color);
+	wlr_scene_node_set_position(&ssd->border.top->node,
+		theme->border_width + corner_width,
 		-(ssd->titlebar.height + theme->border_width));
+	ssd->border.corner_tree = lab_wlr_scene_tree_create(view->scene_tree);
+	wlr_scene_node_set_position(&ssd->border.corner_tree->node,
+		-theme->border_width, 0);
+	wlr_scene_node_raise_to_top(&ssd->border.corner_tree->node);
+	ssd->border.corner_left = lab_wlr_scene_buffer_create(
+		ssd->border.corner_tree,
+		&theme->window.corner_bottom_left_normal->base);
+	wlr_scene_node_set_position(&ssd->border.corner_left->node,
+		0, corner_y);
+	wlr_scene_node_set_enabled(&ssd->border.corner_left->node, rounded);
+	ssd->border.corner_right = lab_wlr_scene_buffer_create(
+		ssd->border.corner_tree,
+		&theme->window.corner_bottom_right_normal->base);
+	wlr_scene_node_set_position(&ssd->border.corner_right->node,
+		theme->border_width + width - corner_width, corner_y);
+	wlr_scene_node_set_enabled(&ssd->border.corner_right->node, rounded);
+	jtlabwc_buffer_set_no_input(ssd->border.corner_left);
+	jtlabwc_buffer_set_no_input(ssd->border.corner_right);
 	if (view->maximized) {
 		wlr_scene_node_set_enabled(&ssd->border.tree->node, false);
+		wlr_scene_node_set_enabled(&ssd->border.corner_tree->node, false);
 	}
 	if (view->current.width > 0 && view->current.height > 0) {
 		ssd_border_update(ssd);
@@ -11002,20 +11138,44 @@ ssd_border_update(struct ssd *ssd)
 	if (view->maximized
 			&& ssd->border.tree->node.enabled) {
 		wlr_scene_node_set_enabled(&ssd->border.tree->node, false);
+		if (ssd->border.corner_tree) {
+			wlr_scene_node_set_enabled(&ssd->border.corner_tree->node, false);
+		}
 		ssd->margin = ssd_thickness(ssd->view);
 	}
 	if (view->maximized) {
 		return;
 	} else if (!ssd->border.tree->node.enabled) {
 		wlr_scene_node_set_enabled(&ssd->border.tree->node, true);
+		if (ssd->border.corner_tree) {
+			wlr_scene_node_set_enabled(&ssd->border.corner_tree->node, true);
+		}
 		ssd->margin = ssd_thickness(ssd->view);
 	}
 	struct theme *theme = rc.theme;
 	int width = view->current.width;
 	int height = view_effective_height(view,   false);
 	int full_width = width + 2 * theme->border_width;
-	int side_height = height + ssd->titlebar.height;
-	int side_y = -ssd->titlebar.height;
+	int corner_width = ssd_get_corner_width();
+	bool rounded = !ssd->state.was_squared;
+	int side_height = ssd->state.was_squared
+		? height + ssd->titlebar.height
+		: height;
+	if (rounded) {
+		side_height = MAX(side_height - corner_width, 0);
+	}
+	int side_y = ssd->state.was_squared
+		? -ssd->titlebar.height
+		: 0;
+	int bottom_width = rounded
+		? MAX(width - 2 * corner_width, 0) : full_width;
+	int bottom_x = rounded ? theme->border_width + corner_width : 0;
+	int top_width = ssd->titlebar.height <= 0 || ssd->state.was_squared
+		? full_width
+		: MAX(width - 2 * corner_width, 0);
+	int top_x = ssd->titlebar.height <= 0 || ssd->state.was_squared
+		? 0
+		: theme->border_width + corner_width;
 	wlr_scene_rect_set_size(ssd->border.left,
 		theme->border_width, side_height);
 	wlr_scene_node_set_position(&ssd->border.left->node,
@@ -11025,18 +11185,31 @@ ssd_border_update(struct ssd *ssd)
 	wlr_scene_node_set_position(&ssd->border.right->node,
 		theme->border_width + width, side_y);
 	wlr_scene_rect_set_size(ssd->border.bottom,
-		full_width, theme->border_width);
-	wlr_scene_node_set_position(&ssd->border.bottom->node, 0, height);
+		bottom_width, theme->border_width);
+	wlr_scene_node_set_position(&ssd->border.bottom->node,
+		bottom_x, height);
 	wlr_scene_rect_set_size(ssd->border.top,
-		full_width, theme->border_width);
-	wlr_scene_node_set_position(&ssd->border.top->node, 0,
-		-(ssd->titlebar.height + theme->border_width));
+		top_width, theme->border_width);
+	wlr_scene_node_set_position(&ssd->border.top->node,
+		top_x, -(ssd->titlebar.height + theme->border_width));
+	if (ssd->border.corner_left && ssd->border.corner_right) {
+		int corner_y = height - corner_width;
+		wlr_scene_node_set_position(&ssd->border.corner_left->node,
+			0, corner_y);
+		wlr_scene_node_set_position(&ssd->border.corner_right->node,
+			theme->border_width + width - corner_width, corner_y);
+		wlr_scene_node_set_enabled(&ssd->border.corner_left->node, rounded);
+		wlr_scene_node_set_enabled(&ssd->border.corner_right->node, rounded);
+	}
 }
 void
 ssd_border_destroy(struct ssd *ssd)
 {
 	assert(ssd);
 	assert(ssd->border.tree);
+	if (ssd->border.corner_tree) {
+		wlr_scene_node_destroy(&ssd->border.corner_tree->node);
+	}
 	wlr_scene_node_destroy(&ssd->border.tree->node);
 	ssd->border = (struct ssd_border_scene){0};
 }
@@ -11188,14 +11361,16 @@ ssd_extents_destroy(struct ssd *ssd)
 	wlr_scene_node_destroy(&ssd->extents.tree->node);
 	ssd->extents = (struct ssd_extents_scene){0};
 }
+static void LABWC_src_ssd_ssd_titlebar_c_set_squared_corners(struct ssd *ssd, bool enable);
 static void LABWC_src_ssd_ssd_titlebar_c_set_alt_button_icon(struct ssd *ssd, enum lab_node_type type, bool enable);
 static void LABWC_src_ssd_ssd_titlebar_c_update_visible_buttons(struct ssd *ssd);
 static void jtlabwc_accent_line_color(float out[4]);
 static int
-ssd_titlebar_accent_line_x(void)
+ssd_titlebar_accent_line_x(bool squared)
 {
 	struct theme *theme = rc.theme;
-	int x = MAX(1, theme->titlebar_height / 16);
+	int x = squared ? 0 : ssd_get_corner_width();
+	x += MAX(1, theme->titlebar_height / 16);
 	if (rc.nr_title_buttons_left > 0) {
 		x += theme->window_titlebar_padding_width
 
@@ -11217,14 +11392,14 @@ ssd_titlebar_accent_line_y(void)
 		- ssd_titlebar_accent_line_height()) / 2 + 1;
 }
 static void
-ssd_titlebar_accent_line_update(struct ssd *ssd)
+ssd_titlebar_accent_line_update(struct ssd *ssd, bool squared)
 {
 	struct wlr_scene_rect *accent_line = ssd->titlebar.accent_line;
 	if (!accent_line) {
 		return;
 	}
 	wlr_scene_node_set_position(&accent_line->node,
-		ssd_titlebar_accent_line_x(),
+		ssd_titlebar_accent_line_x(squared),
 		ssd_titlebar_accent_line_y());
 }
 void
@@ -11233,6 +11408,7 @@ ssd_titlebar_create(struct ssd *ssd)
 	struct view *view = ssd->view;
 	struct theme *theme = rc.theme;
 	int width = view->current.width;
+	int corner_width = ssd_get_corner_width();
 	ssd->titlebar.tree = lab_wlr_scene_tree_create(ssd->tree);
 	node_descriptor_create(&ssd->titlebar.tree->node,
 		LAB_NODE_TITLEBAR, view,   NULL);
@@ -11248,13 +11424,21 @@ ssd_titlebar_create(struct ssd *ssd)
 		wlr_scene_buffer_set_filter_mode(
 			ssd->titlebar.bar, WLR_SCALE_FILTER_NEAREST);
 	}
-	wlr_scene_node_set_position(&ssd->titlebar.bar->node, 0, 0);
-	wlr_scene_buffer_set_dest_size(ssd->titlebar.bar,
-		MAX(width, 0), theme->titlebar_height);
+	wlr_scene_node_set_position(&ssd->titlebar.bar->node,
+		corner_width, 0);
 	ssd->titlebar.accent_line = lab_wlr_scene_rect_create(
 		ssd->titlebar.tree, accent_line_width, accent_line_height,
 		accent_line_color);
-	ssd_titlebar_accent_line_update(ssd);
+	ssd->titlebar.corner_left = lab_wlr_scene_buffer_create(
+		ssd->titlebar.tree,
+		&theme->window.corner_top_left_normal->base);
+	wlr_scene_node_set_position(&ssd->titlebar.corner_left->node,
+		-rc.theme->border_width, -rc.theme->border_width);
+	ssd->titlebar.corner_right = lab_wlr_scene_buffer_create(
+		ssd->titlebar.tree,
+		&theme->window.corner_top_right_normal->base);
+	wlr_scene_node_set_position(&ssd->titlebar.corner_right->node,
+		width - corner_width, -rc.theme->border_width);
 	int x = theme->window_titlebar_padding_width;
 	int y = (theme->titlebar_height - theme->window_button_height) / 2;
 	wl_list_init(&ssd->titlebar.buttons_left);
@@ -11277,10 +11461,16 @@ ssd_titlebar_create(struct ssd *ssd)
 			ssd->titlebar.tree, imgs, x, y, view);
 	}
 	LABWC_src_ssd_ssd_titlebar_c_update_visible_buttons(ssd);
-	if (view->maximized) {
+	bool maximized = view->maximized;
+	bool squared = ssd_should_be_squared(ssd);
+	if (maximized) {
 		LABWC_src_ssd_ssd_titlebar_c_set_alt_button_icon(ssd, LAB_NODE_BUTTON_MAXIMIZE, true);
 		ssd->state.was_maximized = true;
 	}
+	if (squared) {
+		ssd->state.was_squared = true;
+	}
+	LABWC_src_ssd_ssd_titlebar_c_set_squared_corners(ssd, maximized || squared);
 	if (view->visible_on_all_workspaces) {
 		LABWC_src_ssd_ssd_titlebar_c_set_alt_button_icon(ssd, LAB_NODE_BUTTON_OMNIPRESENT, true);
 	}
@@ -11303,6 +11493,30 @@ LABWC_src_ssd_ssd_titlebar_c_update_button_state(struct ssd_button *button, enum
 		wlr_scene_node_set_enabled(&buffer->scene_buffer->node,
 			state_set == button->state_set);
 	}
+}
+static void
+LABWC_src_ssd_ssd_titlebar_c_set_squared_corners(struct ssd *ssd, bool enable)
+{
+	struct view *view = ssd->view;
+	int width = view->current.width;
+	int corner_width = ssd_get_corner_width();
+	struct theme *theme = rc.theme;
+	int x = enable ? 0 : corner_width;
+	wlr_scene_node_set_position(&ssd->titlebar.bar->node, x, 0);
+	wlr_scene_buffer_set_dest_size(ssd->titlebar.bar,
+		MAX(width - 2 * x, 0), theme->titlebar_height);
+	wlr_scene_node_set_enabled(&ssd->titlebar.corner_left->node, !enable);
+	wlr_scene_node_set_enabled(&ssd->titlebar.corner_right->node, !enable);
+	struct ssd_button *button;
+	wl_list_for_each(button, &ssd->titlebar.buttons_left, link) {
+		LABWC_src_ssd_ssd_titlebar_c_update_button_state(button, LAB_BS_ROUNDED, !enable);
+		break;
+	}
+	wl_list_for_each(button, &ssd->titlebar.buttons_right, link) {
+		LABWC_src_ssd_ssd_titlebar_c_update_button_state(button, LAB_BS_ROUNDED, !enable);
+		break;
+	}
+	ssd_titlebar_accent_line_update(ssd, enable);
 }
 static void
 LABWC_src_ssd_ssd_titlebar_c_set_alt_button_icon(struct ssd *ssd, enum lab_node_type type, bool enable)
@@ -11359,12 +11573,18 @@ ssd_titlebar_update(struct ssd *ssd)
 {
 	struct view *view = ssd->view;
 	int width = view->current.width;
+	int corner_width = ssd_get_corner_width();
 	struct theme *theme = rc.theme;
 	bool maximized = view->maximized;
-	if (ssd->state.was_maximized != maximized) {
-		LABWC_src_ssd_ssd_titlebar_c_set_alt_button_icon(ssd,
-			LAB_NODE_BUTTON_MAXIMIZE, maximized);
+	bool squared = ssd_should_be_squared(ssd);
+	if (ssd->state.was_maximized != maximized
+			|| ssd->state.was_squared != squared) {
+		LABWC_src_ssd_ssd_titlebar_c_set_squared_corners(ssd, maximized || squared);
+		if (ssd->state.was_maximized != maximized) {
+			LABWC_src_ssd_ssd_titlebar_c_set_alt_button_icon(ssd, LAB_NODE_BUTTON_MAXIMIZE, maximized);
+		}
 		ssd->state.was_maximized = maximized;
+		ssd->state.was_squared = squared;
 	}
 	if (ssd->state.was_omnipresent != view->visible_on_all_workspaces) {
 		LABWC_src_ssd_ssd_titlebar_c_set_alt_button_icon(ssd, LAB_NODE_BUTTON_OMNIPRESENT,
@@ -11377,14 +11597,18 @@ ssd_titlebar_update(struct ssd *ssd)
 	LABWC_src_ssd_ssd_titlebar_c_update_visible_buttons(ssd);
 	int y = (theme->titlebar_height - theme->window_button_height) / 2;
 	int x;
+	int bg_offset = maximized || squared ? 0 : corner_width;
 	wlr_scene_buffer_set_dest_size(ssd->titlebar.bar,
-		MAX(width, 0), theme->titlebar_height);
+		MAX(width - bg_offset * 2, 0), theme->titlebar_height);
 	x = theme->window_titlebar_padding_width;
 	struct ssd_button *button;
 	wl_list_for_each(button, &ssd->titlebar.buttons_left, link) {
 		wlr_scene_node_set_position(button->node, x, y);
 		x += theme->window_button_width + theme->window_button_spacing;
 	}
+	x = width - corner_width;
+	wlr_scene_node_set_position(&ssd->titlebar.corner_right->node,
+		x, -rc.theme->border_width);
 	x = width - theme->window_titlebar_padding_width + theme->window_button_spacing;
 	wl_list_for_each(button, &ssd->titlebar.buttons_right, link) {
 		x -= theme->window_button_width + theme->window_button_spacing;
@@ -11417,6 +11641,15 @@ ssd_update_hovered_button(struct wlr_scene_node *node)
 	if (button) {
 		LABWC_src_ssd_ssd_titlebar_c_update_button_state(button, LAB_BS_HOVERED, true);
 	}
+}
+bool
+ssd_should_be_squared(struct ssd *ssd)
+{
+	struct view *view = ssd->view;
+	int corner_width = ssd_get_corner_width();
+	return (view_is_tiled_and_notify_tiled(view)
+			|| view->current.width < corner_width * 2)
+		&& !view->maximized;
 }
 struct border
 ssd_thickness(struct view *view)
@@ -11500,6 +11733,32 @@ ssd_get_resizing_type(const struct ssd *ssd, struct wlr_cursor *cursor)
 	}
 	return LAB_NODE_NONE;
 }
+/* SSD rounding is bottom-only: full SSD has a titlebar over the top corners,
+ * while border-only SSD intentionally keeps the top square.  Both still draw
+ * rounded bottom border arcs, so the client surface must be clipped behind
+ * them.  The clip radius is the inner edge of the border arc, i.e. the theme
+ * radius minus the border thickness.  Using the raw radius pushed the client
+ * edge one pixel into the border. */
+static int
+ssd_client_round_radius(struct ssd *ssd)
+{
+	struct view *view = ssd->view;
+	if (view->type != LAB_XDG_SHELL_VIEW
+			|| (view->ssd_mode != LAB_SSD_MODE_FULL
+				&& view->ssd_mode != LAB_SSD_MODE_BORDER)
+			|| view->fullscreen
+			|| view->maximized
+			|| ssd_should_be_squared(ssd)) {
+		return 0;
+	}
+	return MAX(0, rc.corner_radius - rc.theme->border_width);
+}
+static void
+ssd_update_client_rounding(struct ssd *ssd)
+{
+	jtlabwc_view_set_client_rounding(ssd->view,
+		ssd_client_round_radius(ssd), WLR_SCENE_CORNER_BOTTOM);
+}
 struct ssd *
 ssd_create(struct view *view, bool active)
 {
@@ -11521,12 +11780,18 @@ ssd_create(struct view *view, bool active)
 	ssd_set_active(ssd, active);
 	ssd_enable_keybind_inhibit_indicator(ssd, view->inhibits_keybinds);
 	ssd->state.geometry = view->current;
+	ssd_update_client_rounding(ssd);
 	return ssd;
 }
 struct border
 ssd_get_margin(const struct ssd *ssd)
 {
 	return ssd ? ssd->margin : (struct border){ 0 };
+}
+int
+ssd_get_corner_width(void)
+{
+	return MAX(rc.corner_radius, 5);
 }
 void
 ssd_update_margin(struct ssd *ssd)
@@ -11552,7 +11817,9 @@ ssd_update_geometry(struct ssd *ssd)
 	bool update_extents = update_area
 		|| current.x != cached.x || current.y != cached.y;
 	bool maximized = view->maximized;
+	bool squared = ssd_should_be_squared(ssd);
 	bool state_changed = ssd->state.was_maximized != maximized
+		|| ssd->state.was_squared != squared
 		|| ssd->state.was_omnipresent != view->visible_on_all_workspaces;
 	ssd_set_titlebar(ssd, view_titlebar_visible(view));
 	if (update_extents) {
@@ -11565,6 +11832,7 @@ ssd_update_geometry(struct ssd *ssd)
 	if (update_extents) {
 		ssd->state.geometry = current;
 	}
+	ssd_update_client_rounding(ssd);
 }
 void
 ssd_set_titlebar(struct ssd *ssd, bool enabled)
@@ -11577,6 +11845,7 @@ ssd_set_titlebar(struct ssd *ssd, bool enabled)
 	ssd_border_update(ssd);
 	ssd_extents_update(ssd);
 	ssd->margin = ssd_thickness(ssd->view);
+	ssd_update_client_rounding(ssd);
 }
 void
 ssd_destroy(struct ssd *ssd)
@@ -11585,6 +11854,7 @@ ssd_destroy(struct ssd *ssd)
 		return;
 	}
 	struct view *view = ssd->view;
+	jtlabwc_view_set_client_rounding(view, 0, 0);
 	if (server.hovered_button && node_view_from_node(
 			server.hovered_button->node) == view) {
 		server.hovered_button = NULL;
@@ -11688,7 +11958,23 @@ struct LABWC_src_theme_c_button {
 	enum lab_node_type type;
 	uint8_t state_set;
 };
+enum LABWC_src_theme_c_rounded_corner {
+	ROUNDED_CORNER_TOP_LEFT,
+	ROUNDED_CORNER_TOP_RIGHT,
+	ROUNDED_CORNER_BOTTOM_LEFT,
+	ROUNDED_CORNER_BOTTOM_RIGHT
+};
+struct LABWC_src_theme_c_rounded_corner_ctx {
+	struct wlr_box *box;
+	double radius;
+	double line_width;
+	cairo_pattern_t *fill_pattern;
+	float *border_color;
+	enum LABWC_src_theme_c_rounded_corner corner;
+};
 #define zero_array(arr) memset(arr, 0, sizeof(arr))
+static struct lab_data_buffer *LABWC_src_theme_c_rounded_rect(struct LABWC_src_theme_c_rounded_corner_ctx *ctx);
+static const double LABWC_src_theme_c_deg = 0.017453292519943295;
 static void
 LABWC_src_theme_c_zdrop(struct lab_data_buffer **buffer)
 {
@@ -11710,8 +11996,40 @@ static void
 LABWC_src_theme_c_draw_hover_overlay_on_button(cairo_t *cairo, int w, int h)
 {
 	set_cairo_color(cairo, rc.theme->window_button_hover_bg_color);
-	cairo_rectangle(cairo, 0, 0, w, h);
+	int r = rc.theme->window_button_hover_bg_corner_radius;
+	cairo_new_sub_path(cairo);
+	cairo_arc(cairo, r, r, r, 180 * LABWC_src_theme_c_deg, 270 * LABWC_src_theme_c_deg);
+	cairo_line_to(cairo, w - r, 0);
+	cairo_arc(cairo, w - r, r, r, -90 * LABWC_src_theme_c_deg, 0 * LABWC_src_theme_c_deg);
+	cairo_line_to(cairo, w, h - r);
+	cairo_arc(cairo, w - r, h - r, r, 0 * LABWC_src_theme_c_deg, 90 * LABWC_src_theme_c_deg);
+	cairo_line_to(cairo, r, h);
+	cairo_arc(cairo, r, h - r, r, 90 * LABWC_src_theme_c_deg, 180 * LABWC_src_theme_c_deg);
+	cairo_close_path(cairo);
 	cairo_fill(cairo);
+}
+static void
+LABWC_src_theme_c_round_left_corner_button(cairo_t *cairo, int w, int h)
+{
+	double x = -rc.theme->window_titlebar_padding_width;
+	double y = -(rc.theme->titlebar_height - rc.theme->window_button_height) / 2;
+	double r = rc.corner_radius - (double)rc.theme->border_width / 2.0;
+	cairo_new_sub_path(cairo);
+	cairo_arc(cairo, x + r, y + r, r, LABWC_src_theme_c_deg * 180, LABWC_src_theme_c_deg * 270);
+	cairo_line_to(cairo, w, y);
+	cairo_line_to(cairo, w, h);
+	cairo_line_to(cairo, x, h);
+	cairo_close_path(cairo);
+	cairo_set_source_rgba(cairo, 1, 1, 1, 1);
+	cairo_set_operator(cairo, CAIRO_OPERATOR_DEST_IN);
+	cairo_fill(cairo);
+}
+static void
+LABWC_src_theme_c_round_right_corner_button(cairo_t *cairo, int w, int h)
+{
+	cairo_scale(cairo, -1, 1);
+	cairo_translate(cairo, -w, 0);
+	LABWC_src_theme_c_round_left_corner_button(cairo, w, h);
 }
 static void
 LABWC_src_theme_c_load_button(struct theme *theme, struct LABWC_src_theme_c_button *b)
@@ -11732,6 +12050,23 @@ LABWC_src_theme_c_load_button(struct theme *theme, struct LABWC_src_theme_c_butt
 			lab_img_add_modifier(*img, LABWC_src_theme_c_whiten_button);
 			lab_img_add_modifier(*img,
 				LABWC_src_theme_c_draw_hover_overlay_on_button);
+		}
+	}
+	struct lab_img **rounded_img =
+		&button_imgs[b->type][b->state_set | LAB_BS_ROUNDED];
+	if (rc.nr_title_buttons_left > 0
+			&& b->type == rc.title_buttons_left[0]) {
+		*rounded_img = lab_img_copy(*img);
+		if (*rounded_img) {
+			lab_img_add_modifier(*rounded_img, LABWC_src_theme_c_round_left_corner_button);
+		}
+	}
+	if (rc.nr_title_buttons_right > 0
+			&& b->type == rc.title_buttons_right
+				[rc.nr_title_buttons_right - 1]) {
+		*rounded_img = lab_img_copy(*img);
+		if (*rounded_img) {
+			lab_img_add_modifier(*rounded_img, LABWC_src_theme_c_round_right_corner_button);
 		}
 	}
 }
@@ -11885,6 +12220,7 @@ LABWC_src_theme_c_theme_builtin(struct theme *theme)
 	theme->window_button_height = 26;
 	theme->window_button_spacing = 0;
 	LABWC_src_theme_c_parse_hexstr("#9999991a", theme->window_button_hover_bg_color);
+	theme->window_button_hover_bg_corner_radius = 0;
 	for (enum lab_node_type type = LAB_NODE_BUTTON_FIRST;
 			type <= LAB_NODE_BUTTON_LAST; type++) {
 		LABWC_src_theme_c_parse_hexstr("#ffffff",
@@ -11932,6 +12268,149 @@ LABWC_src_theme_c_theme_builtin(struct theme *theme)
 	theme->snapping_overlay_region.border_color[0][0] = FLT_MIN;
 	zero_array(theme->snapping_overlay_edge.border_color);
 	theme->snapping_overlay_edge.border_color[0][0] = FLT_MIN;
+}
+static struct lab_data_buffer *
+LABWC_src_theme_c_rounded_rect(struct LABWC_src_theme_c_rounded_corner_ctx *ctx)
+{
+	double w = ctx->box->width;
+	double h = ctx->box->height;
+	double r = ctx->radius;
+	struct lab_data_buffer *buffer;
+	buffer = buffer_create_cairo((uint32_t)w, (uint32_t)h, 1);
+	if (!buffer) {
+		return NULL;
+	}
+	cairo_surface_t *surf = buffer->surface;
+	cairo_t *cairo = cairo_create(surf);
+	cairo_set_operator(cairo, CAIRO_OPERATOR_CLEAR);
+	cairo_paint(cairo);
+	cairo_set_operator(cairo, CAIRO_OPERATOR_SOURCE);
+
+	/* Bottom corners only contribute the border arc; the client surface
+	 * behind them stays visible. */
+	if (ctx->corner == ROUNDED_CORNER_BOTTOM_LEFT
+			|| ctx->corner == ROUNDED_CORNER_BOTTOM_RIGHT) {
+		double line_width = ctx->line_width;
+		double half_line_width = line_width / 2.0;
+		double centre_y = h - r;
+		double arc_width = MIN(line_width, r);
+		double arc_radius = r - arc_width / 2.0;
+		set_cairo_color(cairo, ctx->border_color);
+		cairo_set_line_cap(cairo, CAIRO_LINE_CAP_BUTT);
+		cairo_set_line_width(cairo, line_width);
+		if (ctx->corner == ROUNDED_CORNER_BOTTOM_LEFT) {
+			if (r > 0) {
+				cairo_move_to(cairo, half_line_width, 0);
+				cairo_line_to(cairo, half_line_width, centre_y);
+				cairo_move_to(cairo, r, h - half_line_width);
+				cairo_line_to(cairo, w, h - half_line_width);
+			} else {
+				cairo_move_to(cairo, half_line_width, 0);
+				cairo_line_to(cairo, half_line_width, h - half_line_width);
+				cairo_line_to(cairo, w, h - half_line_width);
+			}
+		} else {
+			if (r > 0) {
+				cairo_move_to(cairo, 0, h - half_line_width);
+				cairo_line_to(cairo, w - r, h - half_line_width);
+				cairo_move_to(cairo, w - half_line_width, 0);
+				cairo_line_to(cairo, w - half_line_width, centre_y);
+			} else {
+				cairo_move_to(cairo, 0, h - half_line_width);
+				cairo_line_to(cairo, w - half_line_width, h - half_line_width);
+				cairo_line_to(cairo, w - half_line_width, 0);
+			}
+		}
+		cairo_stroke(cairo);
+		if (r > 0 && arc_radius > 0) {
+			cairo_set_line_width(cairo, arc_width);
+			if (ctx->corner == ROUNDED_CORNER_BOTTOM_LEFT) {
+				cairo_move_to(cairo, arc_width / 2.0, centre_y);
+				cairo_arc_negative(cairo, r, centre_y, arc_radius,
+					180 * LABWC_src_theme_c_deg, 90 * LABWC_src_theme_c_deg);
+			} else {
+				cairo_move_to(cairo, w - r, h - half_line_width);
+				cairo_arc_negative(cairo, w - r, centre_y, arc_radius,
+					90 * LABWC_src_theme_c_deg, 0 * LABWC_src_theme_c_deg);
+			}
+			cairo_stroke(cairo);
+		}
+		cairo_surface_flush(surf);
+		cairo_destroy(cairo);
+		return buffer;
+	}
+
+	cairo_set_line_width(cairo, 0.0);
+	cairo_new_sub_path(cairo);
+	switch (ctx->corner) {
+	case ROUNDED_CORNER_TOP_LEFT:
+		cairo_arc(cairo, r, r, r, 180 * LABWC_src_theme_c_deg, 270 * LABWC_src_theme_c_deg);
+		cairo_line_to(cairo, w, 0);
+		cairo_line_to(cairo, w, h);
+		cairo_line_to(cairo, 0, h);
+		break;
+	case ROUNDED_CORNER_TOP_RIGHT:
+		cairo_arc(cairo, w - r, r, r, -90 * LABWC_src_theme_c_deg, 0 * LABWC_src_theme_c_deg);
+		cairo_line_to(cairo, w, h);
+		cairo_line_to(cairo, 0, h);
+		cairo_line_to(cairo, 0, 0);
+		break;
+	default:
+		break;
+	}
+	cairo_close_path(cairo);
+	cairo_matrix_t matrix;
+	cairo_matrix_init_translate(&matrix, 0, -ctx->line_width);
+	cairo_pattern_set_matrix(ctx->fill_pattern, &matrix);
+	cairo_set_source(cairo, ctx->fill_pattern);
+	cairo_fill_preserve(cairo);
+	cairo_stroke(cairo);
+	cairo_matrix_init_identity(&matrix);
+	cairo_pattern_set_matrix(ctx->fill_pattern, &matrix);
+	cairo_set_line_cap(cairo, CAIRO_LINE_CAP_BUTT);
+	set_cairo_color(cairo, ctx->border_color);
+	cairo_set_line_width(cairo, ctx->line_width);
+	double half_line_width = ctx->line_width / 2.0;
+	switch (ctx->corner) {
+	case ROUNDED_CORNER_TOP_LEFT:
+		cairo_move_to(cairo, half_line_width, h);
+		cairo_line_to(cairo, half_line_width, r);
+		cairo_move_to(cairo, r, half_line_width);
+		cairo_line_to(cairo, w, half_line_width);
+		break;
+	case ROUNDED_CORNER_TOP_RIGHT:
+		cairo_move_to(cairo, 0, half_line_width);
+		cairo_line_to(cairo, w - r, half_line_width);
+		cairo_move_to(cairo, w - half_line_width, r);
+		cairo_line_to(cairo, w - half_line_width, h);
+		break;
+	default:
+		break;
+	}
+	cairo_stroke(cairo);
+	if (!r) {
+		goto out;
+	}
+	double line_width = MIN(ctx->line_width, r);
+	cairo_set_line_width(cairo, line_width);
+	half_line_width = line_width / 2.0;
+	switch (ctx->corner) {
+	case ROUNDED_CORNER_TOP_LEFT:
+		cairo_move_to(cairo, half_line_width, r);
+		cairo_arc(cairo, r, r, r - half_line_width, 180 * LABWC_src_theme_c_deg, 270 * LABWC_src_theme_c_deg);
+		break;
+	case ROUNDED_CORNER_TOP_RIGHT:
+		cairo_move_to(cairo, w - r, half_line_width);
+		cairo_arc(cairo, w - r, r, r - half_line_width, -90 * LABWC_src_theme_c_deg, 0 * LABWC_src_theme_c_deg);
+		break;
+	default:
+		break;
+	}
+	cairo_stroke(cairo);
+out:
+	cairo_surface_flush(surf);
+	cairo_destroy(cairo);
+	return buffer;
 }
 static void
 LABWC_src_theme_c_add_color_stop_rgba_premult(cairo_pattern_t *pattern, float offset,
@@ -11995,6 +12474,40 @@ LABWC_src_theme_c_create_backgrounds(struct theme *theme)
 			theme->titlebar_height);
 }
 static void
+LABWC_src_theme_c_create_corners(struct theme *theme)
+{
+	int corner_width = ssd_get_corner_width();
+	struct wlr_box box = {
+		.x = 0,
+		.y = 0,
+		.width = corner_width + theme->border_width,
+		.height = theme->titlebar_height + theme->border_width,
+	};
+	struct LABWC_src_theme_c_rounded_corner_ctx ctx = {
+		.box = &box,
+		.radius = rc.corner_radius,
+		.line_width = theme->border_width,
+		.fill_pattern = theme->window.titlebar_pattern,
+		.border_color = theme->window.border_color,
+		.corner = ROUNDED_CORNER_TOP_LEFT,
+	};
+	theme->window.corner_top_left_normal =
+		LABWC_src_theme_c_rounded_rect(&ctx);
+	ctx.corner = ROUNDED_CORNER_TOP_RIGHT;
+	theme->window.corner_top_right_normal =
+		LABWC_src_theme_c_rounded_rect(&ctx);
+	box.width = corner_width + theme->border_width;
+	box.height = corner_width + theme->border_width;
+	ctx.box = &box;
+	ctx.fill_pattern = NULL;
+	ctx.corner = ROUNDED_CORNER_BOTTOM_LEFT;
+	theme->window.corner_bottom_left_normal =
+		LABWC_src_theme_c_rounded_rect(&ctx);
+	ctx.corner = ROUNDED_CORNER_BOTTOM_RIGHT;
+	theme->window.corner_bottom_right_normal =
+		LABWC_src_theme_c_rounded_rect(&ctx);
+}
+static void
 LABWC_src_theme_c_copy_color_scaled(float dest[4], const float src[4], float scale)
 {
 	dest[0] = fminf(src[0] * scale, src[3]);
@@ -12033,8 +12546,16 @@ LABWC_src_theme_c_post_processing(struct theme *theme)
 	LABWC_src_theme_c_fill_background_colors(&theme->window.title_bg);
 	theme->menu_item_height = 26;
 	theme->menu_header_height = 26;
+	if (rc.corner_radius >= theme->titlebar_height) {
+		rc.corner_radius = theme->titlebar_height - 1;
+	}
 	if (rc.resize_corner_range < 0) {
 		rc.resize_corner_range = theme->titlebar_height / 2;
+	}
+	int min_button_hover_radius =
+		MIN(theme->window_button_width, theme->window_button_height) / 2;
+	if (theme->window_button_hover_bg_corner_radius > min_button_hover_radius) {
+		theme->window_button_hover_bg_corner_radius = min_button_hover_radius;
 	}
 	if (theme->menu_max_width < theme->menu_min_width) {
 		theme->menu_max_width = theme->menu_min_width;
@@ -12096,6 +12617,7 @@ theme_init(struct theme *theme)
 	LABWC_src_theme_c_post_processing(theme);
 	jtlabwc_control_apply_theme_overrides(theme);
 	LABWC_src_theme_c_create_backgrounds(theme);
+	LABWC_src_theme_c_create_corners(theme);
 	LABWC_src_theme_c_load_buttons(theme);
 }
 static void LABWC_src_theme_c_destroy_img(struct lab_img **img)
@@ -12116,6 +12638,10 @@ theme_finish(struct theme *theme)
 	}
 	zfree_pattern(theme->window.titlebar_pattern);
 	LABWC_src_theme_c_zdrop(&theme->window.titlebar_fill);
+	LABWC_src_theme_c_zdrop(&theme->window.corner_top_left_normal);
+	LABWC_src_theme_c_zdrop(&theme->window.corner_top_right_normal);
+	LABWC_src_theme_c_zdrop(&theme->window.corner_bottom_left_normal);
+	LABWC_src_theme_c_zdrop(&theme->window.corner_bottom_right_normal);
 }
 #undef zero_array
 #define JTLABWC_CONTROL_SOCKET "jtlabwc-ctl.sock"
@@ -12475,9 +13001,257 @@ jtlabwc_menu_lap_buffer(int width, int height, float progress)
 	return buffer;
 }
 
+/* Only the rounded corners need a Cairo buffer.  The straight edges are
+ * scene rects, so resizing a CSD window no longer allocates a window-sized
+ * mostly-transparent frame buffer for every view.  corner 0..3 is
+ * top-left, top-right, bottom-left, bottom-right. */
+static struct lab_data_buffer *
+jtlabwc_csd_corner_buffer(int thickness, int radius, int corner,
+		const float color[4])
+{
+	int size = radius + thickness;
+	if (size <= 0) {
+		return NULL;
+	}
+	struct lab_data_buffer *buffer = buffer_create_cairo(
+		(uint32_t)size, (uint32_t)size, 1);
+	if (!buffer) {
+		return NULL;
+	}
+	cairo_t *cairo = cairo_create(buffer->surface);
+	cairo_set_operator(cairo, CAIRO_OPERATOR_CLEAR);
+	cairo_paint(cairo);
+	cairo_set_operator(cairo, CAIRO_OPERATOR_SOURCE);
+
+	double arc_radius = (double)radius - (double)thickness / 2.0;
+	if (arc_radius <= 0.0) {
+		/* Radius is too small for a real arc: fill only the square
+		 * thickness-by-thickness patch at this corner, not the whole
+		 * (radius + thickness) buffer, or it bleeds into the client. */
+		double x = (corner == 1 || corner == 3) ? (double)radius : 0.0;
+		double y = (corner == 2 || corner == 3) ? (double)radius : 0.0;
+		cairo_rectangle(cairo, x, y,
+			(double)thickness, (double)thickness);
+		set_cairo_color(cairo, color);
+		cairo_fill(cairo);
+		cairo_surface_flush(buffer->surface);
+		cairo_destroy(cairo);
+		return buffer;
+	}
+
+	double cx = (corner == 0 || corner == 2)
+		? (double)radius : (double)thickness;
+	double cy = (corner == 0 || corner == 1)
+		? (double)radius : (double)thickness;
+	const double deg = 0.017453292519943295;
+
+	/* Stroke the edge centre-lines into the arc, not through its centre;
+	 * otherwise the square stubs bleed across the rounded corner. */
+	cairo_new_path(cairo);
+	switch (corner) {
+	case 0: /* top-left */
+		cairo_move_to(cairo, cx - arc_radius, (double)size);
+		cairo_line_to(cairo, cx - arc_radius, cy);
+		cairo_arc(cairo, cx, cy, arc_radius,
+			180 * deg, 270 * deg);
+		cairo_line_to(cairo, (double)size, cy - arc_radius);
+		break;
+	case 1: /* top-right */
+		cairo_move_to(cairo, 0.0, cy - arc_radius);
+		cairo_line_to(cairo, cx, cy - arc_radius);
+		cairo_arc(cairo, cx, cy, arc_radius,
+			-90 * deg, 0 * deg);
+		cairo_line_to(cairo, cx + arc_radius, (double)size);
+		break;
+	case 2: /* bottom-left */
+		cairo_move_to(cairo, (double)size, cy + arc_radius);
+		cairo_line_to(cairo, cx, cy + arc_radius);
+		cairo_arc(cairo, cx, cy, arc_radius,
+			90 * deg, 180 * deg);
+		cairo_line_to(cairo, cx - arc_radius, 0.0);
+		break;
+	default: /* bottom-right */
+		cairo_move_to(cairo, cx + arc_radius, 0.0);
+		cairo_line_to(cairo, cx + arc_radius, cy);
+		cairo_arc(cairo, cx, cy, arc_radius,
+			0 * deg, 90 * deg);
+		cairo_line_to(cairo, 0.0, cy + arc_radius);
+		break;
+	}
+	set_cairo_color(cairo, color);
+	cairo_set_line_width(cairo, (double)thickness);
+	cairo_set_line_cap(cairo, CAIRO_LINE_CAP_BUTT);
+	cairo_stroke(cairo);
+	cairo_surface_flush(buffer->surface);
+	cairo_destroy(cairo);
+	return buffer;
+}
+void
+jtlabwc_view_border_create(struct view *view)
+{
+	struct jtlabwc_view_border *border = &view->border;
+	if (border->tree || !view->scene_tree) {
+		return;
+	}
+	border->tree = lab_wlr_scene_tree_create(view->scene_tree);
+	wlr_scene_node_raise_to_top(&border->tree->node);
+	border->top = lab_wlr_scene_buffer_create(border->tree, NULL);
+	border->bottom = lab_wlr_scene_buffer_create(border->tree, NULL);
+	border->left = lab_wlr_scene_buffer_create(border->tree, NULL);
+	border->right = lab_wlr_scene_buffer_create(border->tree, NULL);
+	jtlabwc_buffer_set_no_input(border->top);
+	jtlabwc_buffer_set_no_input(border->bottom);
+	jtlabwc_buffer_set_no_input(border->left);
+	jtlabwc_buffer_set_no_input(border->right);
+	wlr_scene_node_set_enabled(&border->tree->node, false);
+}
+void
+jtlabwc_view_border_destroy(struct view *view)
+{
+	struct jtlabwc_view_border *border = &view->border;
+	jtlabwc_border_anim_stop(&view->border_anim);
+	jtlabwc_view_set_csd_clip(view, false);
+	jtlabwc_view_set_client_rounding(view, 0, 0);
+	if (border->tree) {
+		wlr_scene_node_destroy(&border->tree->node);
+	}
+	memset(border, 0, sizeof(*border));
+}
+void
+jtlabwc_view_border_update(struct view *view)
+{
+	struct jtlabwc_view_border *border = &view->border;
+	if (!border->tree || !rc.theme) {
+		return;
+	}
+	int width = view->current.width;
+	int height = view_effective_height(view, false);
+	bool visible = view->type == LAB_XDG_SHELL_VIEW
+		&& view->mapped
+		&& !view->minimized
+		&& !view->fullscreen
+		&& view->ssd_mode == LAB_SSD_MODE_NONE
+		&& width > 0 && height > 0;
+	wlr_scene_node_set_enabled(&border->tree->node, visible);
+	if (!visible) {
+		jtlabwc_border_refresh(view);
+		jtlabwc_view_set_csd_clip(view, false);
+		if (view->type == LAB_XDG_SHELL_VIEW
+				&& view->ssd_mode == LAB_SSD_MODE_NONE) {
+			jtlabwc_view_set_client_rounding(view, 0, 0);
+		}
+		return;
+	}
+	int thickness = rc.theme->border_width;
+	/* Match SSD: maximized, snap-tiled and too-narrow windows lose their
+	 * rounded corners. */
+	bool square = view->maximized
+		|| view_is_tiled_and_notify_tiled(view)
+		|| width < ssd_get_corner_width() * 2;
+	int radius = square ? 0
+		: MIN(MAX(0, rc.corner_radius), MIN(width, height) / 2);
+	/* CSD path: crop to the XDG window geometry first, then round the inner
+	 * edge of the compositor-drawn frame. */
+	jtlabwc_view_set_csd_clip(view, true);
+	jtlabwc_view_set_client_rounding(view,
+		MAX(0, radius - thickness), WLR_SCENE_CORNER_ALL);
+	if (thickness <= 0) {
+		wlr_scene_node_set_enabled(&border->tree->node, false);
+		jtlabwc_border_refresh(view);
+		jtlabwc_view_set_csd_clip(view, false);
+		jtlabwc_view_set_client_rounding(view, 0, 0);
+		return;
+	}
+	float color[4];
+	memcpy(color, rc.theme->window.border_color, sizeof(color));
+	if (!border->frame_valid
+			|| thickness != border->frame_thickness
+			|| radius != border->frame_radius
+			|| memcmp(color, border->frame_color, sizeof(color)) != 0) {
+		struct lab_data_buffer *edge =
+			jtlabwc_solid_color_buffer(color);
+		if (!edge) {
+			return;
+		}
+		wlr_scene_buffer_set_buffer(border->top, &edge->base);
+		wlr_scene_buffer_set_buffer(border->bottom, &edge->base);
+		wlr_scene_buffer_set_buffer(border->left, &edge->base);
+		wlr_scene_buffer_set_buffer(border->right, &edge->base);
+		wlr_buffer_drop(&edge->base);
+		bool ok = true;
+		for (int i = 0; i < 4; i++) {
+			struct lab_data_buffer *buffer =
+				jtlabwc_csd_corner_buffer(thickness, radius, i, color);
+			if (!buffer) {
+				ok = false;
+				break;
+			}
+			if (!border->corner[i]) {
+				border->corner[i] = lab_wlr_scene_buffer_create(
+					border->tree, &buffer->base);
+			} else {
+				wlr_scene_buffer_set_buffer(
+					border->corner[i], &buffer->base);
+			}
+			wlr_buffer_drop(&buffer->base);
+			if (!border->corner[i]) {
+				ok = false;
+				break;
+			}
+			jtlabwc_buffer_set_no_input(border->corner[i]);
+			wlr_scene_node_raise_to_top(&border->corner[i]->node);
+		}
+		if (!ok) {
+			return;
+		}
+		memcpy(border->frame_color, color, sizeof(border->frame_color));
+		border->frame_thickness = thickness;
+		border->frame_radius = radius;
+		border->frame_valid = true;
+	}
+
+	int straight_width = MAX(0, width - 2 * radius);
+	int straight_height = MAX(0, height - 2 * radius);
+	wlr_scene_buffer_set_dest_size(border->top, straight_width, thickness);
+	wlr_scene_node_set_position(&border->top->node, radius, -thickness);
+	wlr_scene_buffer_set_dest_size(border->bottom, straight_width, thickness);
+	wlr_scene_node_set_position(&border->bottom->node, radius, height);
+	/* Stop at the arc endpoints; the corner buffers own the curved part. */
+	wlr_scene_buffer_set_dest_size(border->left,
+		thickness, straight_height + thickness);
+	wlr_scene_node_set_position(&border->left->node,
+		-thickness, radius - thickness);
+	wlr_scene_buffer_set_dest_size(border->right,
+		thickness, straight_height + thickness);
+	wlr_scene_node_set_position(&border->right->node,
+		width, radius - thickness);
+
+	wlr_scene_node_set_position(&border->corner[0]->node,
+		-thickness, -thickness);
+	wlr_scene_node_set_position(&border->corner[1]->node,
+		width - radius, -thickness);
+	wlr_scene_node_set_position(&border->corner[2]->node,
+		-thickness, height - radius);
+	wlr_scene_node_set_position(&border->corner[3]->node,
+		width - radius, height - radius);
+	jtlabwc_border_refresh(view);
+}
+void
+jtlabwc_view_border_set_active(struct view *view, bool active)
+{
+	struct jtlabwc_view_border *border = &view->border;
+	bool was_active = border->active;
+	if (was_active == active) {
+		return;
+	}
+	border->active = active;
+	jtlabwc_view_border_update(view);
+	jtlabwc_border_refresh(view);
+}
+
 /* One-shot accent border animation.  Two halves start together at the bottom
- * centre, follow the SSD frame in opposite directions, meet at the top
- * centre, then compress away. */
+ * centre, follow the rounded frame in opposite directions, meet at the top
+ * centre, then compress away.  Both SSD and CSD XDG toplevels use it. */
 #define JTLABWC_APPEARANCE_CONFIG "appearance.conf"
 #define JTLABWC_BORDER_ANIM_TICK_MS 16
 #define JTLABWC_BORDER_ANIM_DURATION_MS 900
@@ -12536,11 +13310,23 @@ jtlabwc_border_anim_step(struct jtlabwc_border_anim *anim)
 		jtlabwc_border_anim_stop(anim);
 		return false;
 	}
-	struct wlr_scene_tree *parent = anim->view->scene_tree;
+	bool csd = jtlabwc_border_anim_is_csd(anim);
+	if (csd && (!anim->view->mapped
+			|| !anim->view->scene_tree->node.enabled)) {
+		jtlabwc_border_anim_stop(anim);
+		return false;
+	}
+	struct wlr_scene_tree *parent = csd
+		? jtlabwc_border_anim_csd_parent(anim)
+		: anim->view->scene_tree;
 	if (parent && anim->tree->node.parent != parent) {
 		wlr_scene_node_reparent(&anim->tree->node, parent);
 	}
-	wlr_scene_node_set_position(&anim->tree->node, 0, 0);
+	/* CSD sits beside view->scene_tree and needs absolute coordinates;
+	 * SSD is a child of that tree and stays at its origin. */
+	wlr_scene_node_set_position(&anim->tree->node,
+		csd ? anim->view->current.x : 0,
+		csd ? anim->view->current.y : 0);
 	wlr_scene_node_raise_to_top(&anim->tree->node);
 
 	anim->elapsed_ms += JTLABWC_BORDER_ANIM_TICK_MS;
@@ -12556,8 +13342,8 @@ jtlabwc_border_anim_step(struct jtlabwc_border_anim *anim)
 	/* Centre the 4px stroke inside the border instead of pinning it to the
 	 * outer edge when the theme border is thicker. */
 	int inset = MAX(0, (border - thickness) / 2);
-	int top_offset = anim->view->ssd
-		? anim->view->ssd->titlebar.height : 0;
+	int top_offset = jtlabwc_border_anim_is_csd(anim)
+		? 0 : (anim->view->ssd ? anim->view->ssd->titlebar.height : 0);
 	int content_height = view_effective_height(anim->view, false);
 	int left = -border;
 	int right = anim->view->current.width + border;
@@ -12695,6 +13481,22 @@ jtlabwc_border_anim_tick(void *data)
 	return 0;
 }
 
+static bool
+jtlabwc_border_anim_is_csd(struct jtlabwc_border_anim *anim)
+{
+	return anim && anim->csd;
+}
+
+static struct wlr_scene_tree *
+jtlabwc_border_anim_csd_parent(struct jtlabwc_border_anim *anim)
+{
+	if (!anim || !anim->view || !anim->view->scene_tree
+			|| !anim->view->scene_tree->node.parent) {
+		return NULL;
+	}
+	return anim->view->scene_tree->node.parent;
+}
+
 static void
 jtlabwc_border_anim_start(struct jtlabwc_border_anim *anim)
 {
@@ -12707,10 +13509,22 @@ jtlabwc_border_anim_start(struct jtlabwc_border_anim *anim)
 		return;
 	}
 	struct wlr_scene_tree *parent = anim->view->scene_tree;
+	bool csd = anim->csd;
+	struct wlr_scene_tree *csd_parent =
+		csd ? jtlabwc_border_anim_csd_parent(anim) : NULL;
+	if (csd_parent) {
+		parent = csd_parent;
+	}
 	if (!anim->tree) {
+		/* CSD: sit above the whole view tree so the permanent frame can
+		 * never cover the accent halves. */
 		anim->tree = lab_wlr_scene_tree_create(parent);
 	} else if (anim->tree->node.parent != parent) {
 		wlr_scene_node_reparent(&anim->tree->node, parent);
+	}
+	if (csd) {
+		wlr_scene_node_set_position(&anim->tree->node,
+			anim->view->current.x, anim->view->current.y);
 	}
 	wlr_scene_node_raise_to_top(&anim->tree->node);
 	wl_list_insert(&jtlabwc_border_anim_running, &anim->link);
@@ -12731,17 +13545,25 @@ jtlabwc_border_anim_start(struct jtlabwc_border_anim *anim)
 }
 
 static struct wlr_scene_tree *
-jtlabwc_border_anim_frame(struct view *view)
+jtlabwc_border_anim_frame(struct view *view, bool *csd)
 {
-	if (!view || !view->ssd) {
+	if (!view) {
 		return NULL;
 	}
-	return view->ssd->border.tree;
+	if (view->ssd_mode == LAB_SSD_MODE_NONE) {
+		*csd = true;
+		return view->border.tree;
+	}
+	if (view->ssd) {
+		*csd = false;
+		return view->ssd->border.tree;
+	}
+	return NULL;
 }
 
 /* One place decides when the sweep should run.  A frame becoming live covers
  * newly mapped clients, unminimize and decoration changes; an active edge
- * covers focus changes. */
+ * covers focus changes.  Both SSD and CSD share the same per-view animator. */
 static void
 jtlabwc_border_refresh(struct view *view)
 {
@@ -12749,17 +13571,21 @@ jtlabwc_border_refresh(struct view *view)
 		return;
 	}
 	struct jtlabwc_border_anim *anim = &view->border_anim;
-	struct wlr_scene_tree *frame = jtlabwc_border_anim_frame(view);
+	bool csd = false;
+	struct wlr_scene_tree *frame = jtlabwc_border_anim_frame(view, &csd);
 	if (jtlabwc_border_anim_quiet) {
 		/* Re-point an active sweep at the freshly rebuilt frame, but do
 		 * not start, restart or cancel anything. */
 		if (anim->running && frame && frame->node.enabled) {
 			anim->view = view;
 			anim->frame_tree = frame;
+			anim->csd = csd;
 		}
 		return;
 	}
-	bool active = view->ssd ? view->ssd->active : false;
+	bool active = view->ssd_mode == LAB_SSD_MODE_NONE
+		? view->border.active
+		: (view->ssd ? view->ssd->active : false);
 	bool live = jtlabwc_border_anim_enabled
 		&& frame && frame->node.enabled
 		&& view->scene_tree && view->scene_tree->node.enabled
@@ -12776,6 +13602,7 @@ jtlabwc_border_refresh(struct view *view)
 		return;
 	}
 	anim->frame_tree = frame;
+	anim->csd = csd;
 	if (!anim->was_live || (!anim->was_active && active)) {
 		jtlabwc_border_anim_start(anim);
 	} else if (anim->was_active && !active) {
@@ -13898,10 +14725,6 @@ void
 view_impl_map(struct view *view)
 {
 	view_update_visibility(view);
-	/* view_update_visibility() bails out when the scene node was already
-	 * enabled, so a newly mapped view needs its own refresh to sweep the
-	 * freshly created SSD frame. */
-	jtlabwc_border_refresh(view);
 	if (!view->minimized) {
 		desktop_focus_view(view,   true);
 	}
@@ -14295,6 +15118,7 @@ view_set_activated(struct view *view, bool activated)
 {
 	assert(view);
 	ssd_set_active(view->ssd, activated);
+	jtlabwc_view_border_set_active(view, activated);
 	if (view->impl->set_activated) {
 		view->impl->set_activated(view, activated);
 	}
@@ -14457,6 +15281,7 @@ view_moved(struct view *view)
 	}
 	LABWC_src_view_c_view_update_outputs(view);
 	ssd_update_geometry(view->ssd);
+	jtlabwc_view_border_update(view);
 	cursor_update_focus();
 	if (rc.resize_indicator && server.grabbed_view == view) {
 		resize_indicator_update(view);
@@ -15156,7 +15981,7 @@ view_set_ssd_mode(struct view *view, enum lab_ssd_mode mode)
 	if (!view_is_floating(view)) {
 		LABWC_src_view_c_view_apply_special_geometry(view);
 	}
-	jtlabwc_border_refresh(view);
+	jtlabwc_view_border_update(view);
 }
 void
 view_toggle_fullscreen(struct view *view)
@@ -15174,6 +15999,7 @@ LABWC_src_view_c_set_fullscreen(struct view *view, bool fullscreen)
 		view->impl->set_fullscreen(view, fullscreen);
 	}
 	view->fullscreen = fullscreen;
+	jtlabwc_view_border_update(view);
 	wl_signal_emit_mutable(&view->events.fullscreened, NULL);
 	if (!fullscreen && view->ssd_mode) {
 		LABWC_src_view_c_decorate(view);
@@ -15615,7 +16441,7 @@ view_reload_ssd(struct view *view)
 		view->border_anim.was_active = was_active;
 		LABWC_src_view_c_decorate(view);
 	}
-	jtlabwc_border_refresh(view);
+	jtlabwc_view_border_update(view);
 }
 void
 view_toggle_keybinds(struct view *view)
@@ -15661,7 +16487,11 @@ view_update_visibility(struct view *view)
 		return;
 	}
 	wlr_scene_node_set_enabled(&view->scene_tree->node, visible);
+	jtlabwc_view_border_update(view);
 	jtlabwc_border_refresh(view);
+	if (view->ssd) {
+		ssd_update_client_rounding(view->ssd);
+	}
 	desktop_update_top_layer_visibility();
 	if (view_has_strut_partial(view)) {
 		output_update_all_usable_areas(false);
@@ -15732,6 +16562,7 @@ view_destroy(struct view *view)
 	LABWC_src_view_c_undecorate(view);
 	LABWC_src_view_c_clear_last_placement(view);
 	menu_on_view_destroy(view);
+	jtlabwc_view_border_destroy(view);
 	if (view->scene_tree) {
 		wlr_scene_node_destroy(&view->scene_tree->node);
 		view->scene_tree = NULL;
@@ -17502,6 +18333,9 @@ LABWC_src_xdg_c_handle_commit(struct wl_listener *listener, void *data)
 			toplevel->scheduled.height = view->current.height;
 		}
 	}
+	/* xdg_surface->geometry can change without a view move (offset-only
+	 * commits); refresh the CSD clip so the frame follows it. */
+	jtlabwc_view_border_update(view);
 }
 static int
 LABWC_src_xdg_c_handle_configure_timeout(void *data)
@@ -17953,6 +18787,7 @@ LABWC_src_xdg_c_handle_new_xdg_toplevel(struct wl_listener *listener, void *data
 		view->scene_tree, xdg_surface);
 	die_if_null(tree);
 	view->content_tree = tree;
+	jtlabwc_view_border_create(view);
 	node_descriptor_create(&view->scene_tree->node,
 		LAB_NODE_VIEW, view,   NULL);
 	view->ssd_preference = LAB_SSD_PREF_CLIENT;
@@ -19891,6 +20726,7 @@ LABWC_src_config_rcxml_c_init_defaults(void)
 	wl_list_init(&rc.window_rules);
 	rc.xdg_shell_server_side_deco = true;
 	rc.ssd_keep_border = true;
+	rc.corner_radius = 0;
 #ifdef FULLSCREEN_TEARING
 	rc.allow_tearing = LAB_TEARING_FULLSCREEN_FORCED;
 #else
