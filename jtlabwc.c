@@ -20116,11 +20116,8 @@ LABWC_src_config_rcxml_c_post_processing(void)
 {
 	LABWC_src_config_rcxml_c_load_default_key_bindings();
 	LABWC_src_config_rcxml_c_load_default_mouse_bindings();
-	rc.font_activewindow.name = xstrdup("sans");
-	rc.font_inactivewindow.name = xstrdup("sans");
-	rc.font_menuheader.name = xstrdup("Liberation Sans");
-	rc.font_menuitem.name = xstrdup("Liberation Sans");
-	rc.font_osd.name = xstrdup("sans");
+	rc.font_menuheader.name = xstrdup("Monospace");
+	rc.font_menuitem.name = xstrdup("Monospace");
 	struct libinput_category *l = libinput_category_create();
 	(void)l;
 	assert(l && libinput_category_get_default() == l);
