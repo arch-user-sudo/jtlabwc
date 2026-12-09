@@ -10,6 +10,7 @@
  *                                 cycle the accent through the hue wheel;
  *                                 with no argument, toggle it
  *   jtlabwcctl reload             re-read ~/.config/jt/input.conf
+ *   jtlabwcctl fonts              re-read /etc/jt/fonts.conf
  *   jtlabwcctl reset              return to the theme colors
  *
  * An optional #RRGGBBAA value overrides the alpha channel.  Without it, the
@@ -74,7 +75,7 @@ usage(const char *prog)
 {
 	fprintf(stderr,
 		"usage: %s close COLOR | snap COLOR | accent COLOR | "
-		"rainbow [on|off|toggle] | reload | reset\n"
+		"rainbow [on|off|toggle] | reload | fonts | reset\n"
 		"       %s COLOR\n"
 		"  close COLOR    change the SSD close-button color\n"
 		"  snap COLOR     change the window snapping overlay color\n"
@@ -82,6 +83,7 @@ usage(const char *prog)
 		"  COLOR          shorthand for accent\n"
 		"  rainbow        toggle the cycling accent (on/off/toggle optional)\n"
 		"  reload         re-read ~/.config/jt/input.conf\n"
+		"  fonts          re-read /etc/jt/fonts.conf\n"
 		"  reset          return to the theme colors\n"
 		"COLOR is #RRGGBB, RRGGBB, or #RRGGBBAA\n",
 		prog, prog);
@@ -107,6 +109,12 @@ main(int argc, char *argv[])
 			return 1;
 		}
 		snprintf(msg, sizeof(msg), "reload\n");
+	} else if (!strcmp(argv[1], "fonts")) {
+		if (argc != 2) {
+			usage(argv[0]);
+			return 1;
+		}
+		snprintf(msg, sizeof(msg), "fonts\n");
 	} else if (!strcmp(argv[1], "reset")) {
 		if (argc != 2) {
 			usage(argv[0]);
