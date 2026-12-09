@@ -13617,6 +13617,120 @@ jtlabwc_config_reload(void)
 	jtlabwc_displays_config_load();
 }
 
+/* Shared interface font, written by jtsettings to /etc/jt/fonts.conf.  It
+ * applies to window titlebars, menus and the OSD so the whole session follows
+ * one choice.  With no file the built-in defaults set by rcxml_init() stay in
+ * place.  Accepts "font=", "font_family=" or a bare family name. */
+#define JTLABWC_FONTS_CONF "/etc/jt/fonts.conf"
+
+static int
+jtlabwc_fonts_config_load(void)
+{
+	FILE *file = fopen(JTLABWC_FONTS_CONF, "r");
+	if (!file) {
+		return 0;
+	}
+	char line[256];
+	char family[128] = "";
+	while (fgets(line, sizeof(line), file)) {
+		char *s = line;
+		while (*s == ' ' || *s == '\t') {
+			s++;
+		}
+		char *end = s + strlen(s);
+		while (end > s && (end[-1] == '\n' || end[-1] == '\r'
+				|| end[-1] == ' ' || end[-1] == '\t')) {
+			*--end = '\0';
+		}
+		if (!*s || *s == '#') {
+			continue;
+		}
+		char *eq = strchr(s, '=');
+		char *key = "";
+		char *value = s;
+		if (eq) {
+			*eq = '\0';
+			key = s;
+			value = eq + 1;
+			char *key_end = key + strlen(key);
+			while (key_end > key && (key_end[-1] == ' '
+					|| key_end[-1] == '\t')) {
+				*--key_end = '\0';
+			}
+			while (*value == ' ' || *value == '\t') {
+				value++;
+			}
+		}
+		if (!*value) {
+			continue;
+		}
+		if (!*key || !strcasecmp(key, "font")
+				|| !strcasecmp(key, "font_family")) {
+			snprintf(family, sizeof(family), "%s", value);
+			break;
+		}
+	}
+	fclose(file);
+	if (!family[0]) {
+		return 0;
+	}
+	xstrdup_replace(rc.font_activewindow.name, family);
+	xstrdup_replace(rc.font_inactivewindow.name, family);
+	xstrdup_replace(rc.font_menuheader.name, family);
+	xstrdup_replace(rc.font_menuitem.name, family);
+	xstrdup_replace(rc.font_osd.name, family);
+	return 1;
+}
+
+/* Menus cache text widths and scene buffers when their items are created.
+ * Destroy each scene so the next open rebuilds it with the new font, and
+ * refresh the cached widths in place. */
+static void
+jtlabwc_menus_font_reload(void)
+{
+	if (server.input_mode == LAB_INPUT_STATE_MENU && server.menu_current) {
+		menu_close();
+	}
+	struct menu *menu;
+	wl_list_for_each(menu, &server.menus, link) {
+		struct menuitem *item;
+		wl_list_for_each(item, &menu->menuitems, link) {
+			if (item->type == LAB_MENU_ITEM && item->text) {
+				item->native_width = font_width(
+					&rc.font_menuitem, item->text);
+				if (item->arrow) {
+					item->native_width += 22;
+				}
+			} else if (item->type == LAB_MENU_TITLE && item->text) {
+				item->native_width = font_width(
+					&rc.font_menuheader, item->text);
+			}
+		}
+		if (menu->scene_tree) {
+			wlr_scene_node_destroy(&menu->scene_tree->node);
+			menu->scene_tree = NULL;
+			menu->display = NULL;
+		}
+		menu->selection.menu = NULL;
+		menu->selection.item = NULL;
+		wl_list_for_each(item, &menu->menuitems, link) {
+			item->tree = NULL;
+			item->normal_tree = NULL;
+			item->selected_tree = NULL;
+		}
+	}
+}
+
+static void
+jtlabwc_fonts_reload(void)
+{
+	if (!jtlabwc_fonts_config_load()) {
+		return;
+	}
+	jtlabwc_control_refresh();
+	jtlabwc_menus_font_reload();
+}
+
 static void
 jtlabwc_control_process_line(char *line)
 {
@@ -13651,6 +13765,9 @@ jtlabwc_control_process_line(char *line)
 		set_close = true;
 	} else if (!strcmp(command, "snap")) {
 		set_snap = true;
+	} else if (!strcmp(command, "fonts")) {
+		jtlabwc_fonts_reload();
+		return;
 	} else if (!strcmp(command, "reload")) {
 		jtlabwc_config_reload();
 		return;
@@ -20394,6 +20511,7 @@ main(int argc, char *argv[])
 	session_environment_init();
 	jtlabwc_keybinds_config_load();
 	rcxml_init();
+	(void)jtlabwc_fonts_config_load();
 	jtlabwc_input_config_load();
 	char pid[32];
 	snprintf(pid, sizeof(pid), "%d", getpid());
