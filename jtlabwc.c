@@ -219,6 +219,7 @@ int parse_bool(const char *str, int default_value);
 pid_t spawn_primary_client(const char *command);
 void spawn_async_no_shell(char const *command);
 void spawn_sync_no_shell(char const *command);
+static void jtlab_ctl_send(const char *cmd);
 
 bool string_null_or_empty(const char *s);
 char *string_strip(char *s);
@@ -2948,13 +2949,24 @@ LABWC_src_action_c_run_action(struct view *view, struct action *action,
 		struct buf cmd = BUF_INIT;
 		buf_add(&cmd, action_get_str(action, "command", NULL));
 		buf_expand_tilde(&cmd);
-		if (cmd.data && strstr(cmd.data, "jtlabctl next"))
+		if (cmd.data && strcmp(cmd.data, "jtlabctl next") == 0) {
 			jtlab_preview_cycling = true;
-		else if (cmd.data && strstr(cmd.data, "jtlabctl previous"))
+			jtlab_ctl_send("next");
+		} else if (cmd.data && strcmp(cmd.data, "jtlabctl previous") == 0) {
 			jtlab_preview_cycling = true;
-		else if (cmd.data && strstr(cmd.data, "jtlabctl focus"))
+			jtlab_ctl_send("previous");
+		} else if (cmd.data && strcmp(cmd.data, "jtlabctl focus") == 0) {
 			jtlab_preview_cycling = false;
-		spawn_async_no_shell(cmd.data);
+			jtlab_ctl_send("focus");
+		} else {
+			if (cmd.data && strstr(cmd.data, "jtlabctl next"))
+				jtlab_preview_cycling = true;
+			else if (cmd.data && strstr(cmd.data, "jtlabctl previous"))
+				jtlab_preview_cycling = true;
+			else if (cmd.data && strstr(cmd.data, "jtlabctl focus"))
+				jtlab_preview_cycling = false;
+			spawn_async_no_shell(cmd.data);
+		}
 		buf_reset(&cmd);
 		break;
 	}
@@ -3459,6 +3471,38 @@ LABWC_src_common_spawn_c_reset_signals_and_limits(void)
 	sigprocmask(SIG_SETMASK, &set, NULL);
 	signal(SIGPIPE, SIG_DFL);
 }
+static void
+jtlab_ctl_send(const char *cmd)
+{
+	const char *rt = getenv("XDG_RUNTIME_DIR");
+	if (!rt || !rt[0])
+		rt = "/tmp";
+	char path[256];
+	int n = snprintf(path, sizeof(path), "%s/jtlab-ctl.sock", rt);
+	if (n < 0 || (size_t)n >= sizeof(path))
+		return;
+
+	int fd = socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0);
+	if (fd < 0)
+		return;
+
+	struct sockaddr_un addr = {0};
+	addr.sun_family = AF_UNIX;
+	snprintf(addr.sun_path, sizeof(addr.sun_path), "%s", path);
+	if (connect(fd, (struct sockaddr *)&addr, sizeof(addr)) < 0) {
+		close(fd);
+		return;
+	}
+
+	char buf[64];
+	n = snprintf(buf, sizeof(buf), "%s\n", cmd);
+	if (n > 0) {
+		ssize_t wr = write(fd, buf, (size_t)n);
+		(void)wr;
+	}
+	close(fd);
+}
+
 void
 spawn_async_no_shell(char const *command)
 {
@@ -7534,7 +7578,7 @@ LABWC_src_input_keyboard_c_handle_compositor_keybindings(struct keyboard *keyboa
 			    keyinfo.translated.syms[i] == XKB_KEY_Super_R) {
 				if (jtlab_preview_cycling) {
 					jtlab_preview_cycling = false;
-					spawn_async_no_shell("jtlabctl focus");
+					jtlab_ctl_send("focus");
 				}
 				break;
 			}
