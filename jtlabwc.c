@@ -281,10 +281,8 @@ enum lab_node_type {
 	LAB_NODE_BUTTON_CLOSE = 1,
 	LAB_NODE_BUTTON_MAXIMIZE,
 	LAB_NODE_BUTTON_ICONIFY,
-	LAB_NODE_BUTTON_WINDOW_MENU,
-	LAB_NODE_BUTTON_OMNIPRESENT,
 	LAB_NODE_BUTTON_FIRST = LAB_NODE_BUTTON_CLOSE,
-	LAB_NODE_BUTTON_LAST = LAB_NODE_BUTTON_OMNIPRESENT,
+	LAB_NODE_BUTTON_LAST = LAB_NODE_BUTTON_ICONIFY,
 	LAB_NODE_BUTTON,
 	LAB_NODE_TITLEBAR,
 	LAB_NODE_CORNER_TOP_LEFT,
@@ -1739,7 +1737,6 @@ struct ssd {
 	struct view *view;
 	struct wlr_scene_tree *tree;
 	struct {
-		bool was_omnipresent;
 		bool was_maximized;
 		struct wlr_box geometry;
 	} state;
@@ -4521,10 +4518,6 @@ node_type_parse(const char *context)
 		return LAB_NODE_BUTTON_MAXIMIZE;
 	} else if (!strcasecmp(context, "Iconify")) {
 		return LAB_NODE_BUTTON_ICONIFY;
-	} else if (!strcasecmp(context, "WindowMenu")) {
-		return LAB_NODE_BUTTON_WINDOW_MENU;
-	} else if (!strcasecmp(context, "AllDesktops")) {
-		return LAB_NODE_BUTTON_OMNIPRESENT;
 	} else if (!strcasecmp(context, "Titlebar")
 			|| !strcasecmp(context, "Title")) {
 		return LAB_NODE_TITLEBAR;
@@ -11325,9 +11318,6 @@ ssd_titlebar_create(struct ssd *ssd)
 		LABWC_src_ssd_ssd_titlebar_c_set_alt_button_icon(ssd, LAB_NODE_BUTTON_MAXIMIZE, true);
 		ssd->state.was_maximized = true;
 	}
-	if (view->visible_on_all_workspaces) {
-		LABWC_src_ssd_ssd_titlebar_c_set_alt_button_icon(ssd, LAB_NODE_BUTTON_OMNIPRESENT, true);
-	}
 }
 static void
 LABWC_src_ssd_ssd_titlebar_c_update_button_state(struct ssd_button *button, enum lab_button_state state,
@@ -11409,11 +11399,6 @@ ssd_titlebar_update(struct ssd *ssd)
 		LABWC_src_ssd_ssd_titlebar_c_set_alt_button_icon(ssd,
 			LAB_NODE_BUTTON_MAXIMIZE, maximized);
 		ssd->state.was_maximized = maximized;
-	}
-	if (ssd->state.was_omnipresent != view->visible_on_all_workspaces) {
-		LABWC_src_ssd_ssd_titlebar_c_set_alt_button_icon(ssd, LAB_NODE_BUTTON_OMNIPRESENT,
-			view->visible_on_all_workspaces);
-		ssd->state.was_omnipresent = view->visible_on_all_workspaces;
 	}
 	if (width == ssd->state.geometry.width) {
 		return;
@@ -11596,8 +11581,7 @@ ssd_update_geometry(struct ssd *ssd)
 	bool update_extents = update_area
 		|| current.x != cached.x || current.y != cached.y;
 	bool maximized = view->maximized;
-	bool state_changed = ssd->state.was_maximized != maximized
-		|| ssd->state.was_omnipresent != view->visible_on_all_workspaces;
+	bool state_changed = ssd->state.was_maximized != maximized;
 	ssd_set_titlebar(ssd, view_titlebar_visible(view));
 	if (update_extents) {
 		ssd_extents_update(ssd);
@@ -11783,11 +11767,6 @@ static void
 LABWC_src_theme_c_load_buttons(struct theme *theme)
 {
 	struct LABWC_src_theme_c_button buttons[] = { {
-		.name = "menu",
-		.fallback_button = (const char[]){ 0x00, 0x21, 0x33, 0x1E, 0x0C, 0x00 },
-		.type = LAB_NODE_BUTTON_WINDOW_MENU,
-		.state_set = 0,
-	}, {
 		.name = "iconify",
 		.fallback_button = (const char[]){ 0x00, 0x00, 0x00, 0x00, 0x3f, 0x3f },
 		.type = LAB_NODE_BUTTON_ICONIFY,
@@ -11803,24 +11782,10 @@ LABWC_src_theme_c_load_buttons(struct theme *theme)
 		.type = LAB_NODE_BUTTON_MAXIMIZE,
 		.state_set = LAB_BS_TOGGLED,
 	}, {
-		.name = "desk",
-		.fallback_button = (const char[]){ 0x33, 0x33, 0x00, 0x00, 0x33, 0x33 },
-		.type = LAB_NODE_BUTTON_OMNIPRESENT,
-		.state_set = 0,
-	}, {
-		.name = "desk_toggled",
-		.fallback_button = (const char[]){ 0x00, 0x1e, 0x1a, 0x16, 0x1e, 0x00 },
-		.type = LAB_NODE_BUTTON_OMNIPRESENT,
-		.state_set = LAB_BS_TOGGLED,
-	}, {
 		.name = "close",
 		.fallback_button = (const char[]){ 0x33, 0x3f, 0x1e, 0x1e, 0x3f, 0x33 },
 		.type = LAB_NODE_BUTTON_CLOSE,
 		.state_set = 0,
-	}, {
-		.name = "menu_hover",
-		.type = LAB_NODE_BUTTON_WINDOW_MENU,
-		.state_set = LAB_BS_HOVERED,
 	}, {
 		.name = "iconify_hover",
 		.type = LAB_NODE_BUTTON_ICONIFY,
@@ -11833,15 +11798,6 @@ LABWC_src_theme_c_load_buttons(struct theme *theme)
 		.name = "max_toggled_hover",
 		.alt_name = "max_hover_toggled",
 		.type = LAB_NODE_BUTTON_MAXIMIZE,
-		.state_set = LAB_BS_TOGGLED | LAB_BS_HOVERED,
-	}, {
-		.name = "desk_hover",
-		.type = LAB_NODE_BUTTON_OMNIPRESENT,
-		.state_set = LAB_BS_HOVERED,
-	}, {
-		.name = "desk_toggled_hover",
-		.alt_name = "desk_hover_toggled",
-		.type = LAB_NODE_BUTTON_OMNIPRESENT,
 		.state_set = LAB_BS_TOGGLED | LAB_BS_HOVERED,
 	}, {
 		.name = "close_hover",
