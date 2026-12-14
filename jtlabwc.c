@@ -1074,6 +1074,7 @@ struct view {
 	struct wlr_surface *surface;
 	struct wlr_scene_tree *scene_tree;
 	struct wlr_scene_tree *content_tree;
+	struct wlr_scene_tree *capture_content_tree;
 	char *title;
 	char *app_id;
 	struct {
@@ -13354,6 +13355,7 @@ jtlabwc_border_anim_stop(struct jtlabwc_border_anim *anim)
 		anim->running = false;
 	}
 	anim->elapsed_ms = 0;
+	anim->frame_tree = NULL;
 	if (anim->tree) {
 		wlr_scene_node_destroy(&anim->tree->node);
 		anim->tree = NULL;
@@ -17718,7 +17720,9 @@ LABWC_src_xwayland_c_handle_map(struct wl_listener *listener, void *data)
 		view->content_tree = wlr_scene_subsurface_tree_create(
 			view->scene_tree, view->surface);
 		die_if_null(view->content_tree);
-		wlr_scene_subsurface_tree_create(&view->capture.scene->tree, view->surface);
+		view->capture_content_tree = wlr_scene_subsurface_tree_create(
+			&view->capture.scene->tree, view->surface);
+		die_if_null(view->capture_content_tree);
 	}
 	if (!view->been_mapped) {
 		LABWC_src_xwayland_c_check_natural_geometry(view);
@@ -17746,6 +17750,10 @@ LABWC_src_xwayland_c_handle_unmap(struct wl_listener *listener, void *data)
 	if (view->content_tree) {
 		wlr_scene_node_destroy(&view->content_tree->node);
 		view->content_tree = NULL;
+	}
+	if (view->capture_content_tree) {
+		wlr_scene_node_destroy(&view->capture_content_tree->node);
+		view->capture_content_tree = NULL;
 	}
 }
 static void
@@ -20623,7 +20631,9 @@ keybind_create(const char *keybind)
 	}
 	wl_list_append(&rc.keybinds, &k->link);
 	k->keysyms = xmalloc(k->keysyms_len * sizeof(xkb_keysym_t));
-	memcpy(k->keysyms, keysyms, k->keysyms_len * sizeof(xkb_keysym_t));
+	if (k->keysyms_len) {
+		memcpy(k->keysyms, keysyms, k->keysyms_len * sizeof(xkb_keysym_t));
+	}
 	wl_list_init(&k->actions);
 	return k;
 }
@@ -20770,9 +20780,7 @@ mousebind_create(const char *context)
 	}
 	struct mousebind *m = znew(*m);
 	m->context = node_type_parse(context);
-	if (m->context != LAB_NODE_NONE) {
-		wl_list_append(&rc.mousebinds, &m->link);
-	}
+	wl_list_append(&rc.mousebinds, &m->link);
 	wl_list_init(&m->actions);
 	return m;
 }
