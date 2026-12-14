@@ -1859,7 +1859,7 @@ static struct key_combos {
 		.action = "Execute",
 		.attributes[0] = {
 			.name = "command",
-			.value = "footclient",
+			.value = "jterm",
 		},
 	}, {
 		.binding = "W-S-q",
@@ -13275,7 +13275,7 @@ jtlabwc_rainbow_finish(void)
 	}
 }
 #define JTLABWC_KEYBINDS_CONFIG "keybinds.conf"
-#define JTLABWC_TERMINAL_DEFAULT "footclient"
+#define JTLABWC_TERMINAL_DEFAULT "jterm"
 #define JTLABWC_TERMINAL_MAX 256
 
 static char jtlabwc_terminal[JTLABWC_TERMINAL_MAX] = JTLABWC_TERMINAL_DEFAULT;
@@ -20221,6 +20221,7 @@ static const char * const LABWC_src_config_session_c_autostart_commands[] = {
 	"jtstartup",
 	"jtwpi",
 	"jtpolkit",
+	"jtern --server",
 	NULL,
 };
 static const char * const LABWC_src_config_session_c_shutdown_commands[] = {
