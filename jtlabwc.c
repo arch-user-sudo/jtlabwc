@@ -67,6 +67,7 @@ static void jtlabwc_border_anim_start(struct jtlabwc_border_anim *anim);
 static void jtlabwc_border_anim_stop(struct jtlabwc_border_anim *anim);
 static void jtlabwc_border_anim_finish(void);
 static void jtlabwc_border_refresh(struct view *view);
+static void jtlabwc_accent_line_color(float out[4]);
 
 struct server;
 struct cursor_context;
@@ -479,6 +480,44 @@ enum lab_cursors {
 	LAB_CURSOR_RESIZE_W,
 	LAB_CURSOR_COUNT
 };
+/* Built-in cursor shapes drawn in the cursor section below.  The first
+ * entries mirror the LAB_CURSOR_* server states; the rest cover the
+ * wp_cursor_shape_v1 shapes clients can request. */
+enum jt_cursor_shape {
+	JT_CURSOR_ARROW = 0,
+	JT_CURSOR_GRAB,
+	JT_CURSOR_GRABBING,
+	JT_CURSOR_NW,
+	JT_CURSOR_N,
+	JT_CURSOR_NE,
+	JT_CURSOR_E,
+	JT_CURSOR_SE,
+	JT_CURSOR_S,
+	JT_CURSOR_SW,
+	JT_CURSOR_W,
+	JT_CURSOR_POINTER,
+	JT_CURSOR_TEXT,
+	JT_CURSOR_VERTICAL_TEXT,
+	JT_CURSOR_CROSSHAIR,
+	JT_CURSOR_CELL,
+	JT_CURSOR_HELP,
+	JT_CURSOR_CONTEXT_MENU,
+	JT_CURSOR_PROGRESS,
+	JT_CURSOR_WAIT,
+	JT_CURSOR_ALL_SCROLL,
+	JT_CURSOR_MOVE,
+	JT_CURSOR_EW,
+	JT_CURSOR_NS,
+	JT_CURSOR_NESW,
+	JT_CURSOR_NWSE,
+	JT_CURSOR_ZOOM_IN,
+	JT_CURSOR_ZOOM_OUT,
+	JT_CURSOR_COPY,
+	JT_CURSOR_ALIAS,
+	JT_CURSOR_NO_DROP,
+	JT_CURSOR_NOT_ALLOWED,
+	JT_CURSOR_COUNT
+};
 struct cursor_context {
 	struct view *view;
 	struct wlr_scene_node *node;
@@ -524,8 +563,6 @@ struct overlay {
 };
 void overlay_update(struct seat *seat);
 void overlay_finish(struct seat *seat);
-#define XCURSOR_DEFAULT "left_ptr"
-#define XCURSOR_SIZE 24
 struct wlr_xdg_popup;
 enum input_mode {
 	LAB_INPUT_STATE_PASSTHROUGH = 0,
@@ -537,9 +574,10 @@ struct seat {
 	struct wlr_seat *wlr_seat;
 	struct wlr_keyboard_group *keyboard_group;
 	enum lab_cursors server_cursor;
+	enum jt_cursor_shape jt_cursor_shape;
+	bool jt_client_cursor;
 	bool cursor_visible;
 	struct wlr_cursor *cursor;
-	struct wlr_xcursor_manager *xcursor_manager;
 	struct accumulated_scroll {
 		double delta;
 		double delta_discrete;
@@ -5429,39 +5467,847 @@ struct LABWC_src_input_cursor_c_constraint {
 	struct wlr_pointer_constraint_v1 *constraint;
 	struct wl_listener destroy;
 };
-static const char * const *LABWC_src_input_cursor_c_cursor_names = NULL;
-static const char * const LABWC_src_input_cursor_c_cursors_xdg[] = {
-	NULL,
-	"default",
-	"grab",
-	"nw-resize",
-	"n-resize",
-	"ne-resize",
-	"e-resize",
-	"se-resize",
-	"s-resize",
-	"sw-resize",
-	"w-resize"
+
+/* Built-in 24x24 cursors drawn with Cairo (Pango for the "?" badge).
+ * No XCursor theme is ever loaded: every shape the compositor or a
+ * wp_cursor_shape_v1 client can ask for is rendered here into a packed
+ * DRM_FORMAT_ARGB8888 readonly buffer and handed to wlr_cursor (Wayland
+ * outputs) and to XWayland (X11 clients).  The only accent-coloured part
+ * of the default arrow is a short stretch of its bottom-left border. */
+#define JT_CURSOR_SIZE 24
+struct jt_cursor_image {
+	struct wlr_readonly_data_buffer *buffer;
+	uint8_t *data;
+	int32_t hotspot_x;
+	int32_t hotspot_y;
 };
-static const char * const LABWC_src_input_cursor_c_cursors_x11[] = {
-	NULL,
-	"left_ptr",
-	"grabbing",
-	"top_left_corner",
-	"top_side",
-	"top_right_corner",
-	"right_side",
-	"bottom_right_corner",
-	"bottom_side",
-	"bottom_left_corner",
-	"left_side"
-};
-static_assert(
-	ARRAY_SIZE(LABWC_src_input_cursor_c_cursors_xdg) == LAB_CURSOR_COUNT,
-	"XDG cursor names are out of sync");
-static_assert(
-	ARRAY_SIZE(LABWC_src_input_cursor_c_cursors_x11) == LAB_CURSOR_COUNT,
-	"X11 cursor names are out of sync");
+static struct jt_cursor_image jt_cursors[JT_CURSOR_COUNT];
+static bool jt_cursors_built = false;
+static double jt_cursor_accent_r = 0.2;
+static double jt_cursor_accent_g = 0.6;
+static double jt_cursor_accent_b = 1.0;
+
+static void
+jt_cursor_fill_stroke(cairo_t *cr)
+{
+	cairo_set_source_rgb(cr, 1.0, 1.0, 1.0);
+	cairo_fill_preserve(cr);
+	cairo_set_source_rgb(cr, 0.0, 0.0, 0.0);
+	cairo_set_line_width(cr, 1.0);
+	cairo_set_line_join(cr, CAIRO_LINE_JOIN_ROUND);
+	cairo_stroke(cr);
+}
+static void
+jt_cursor_rr(cairo_t *cr, double x, double y, double w, double h, double r)
+{
+	cairo_new_path(cr);
+	cairo_move_to(cr, x + r, y);
+	cairo_line_to(cr, x + w - r, y);
+	cairo_arc(cr, x + w - r, y + r, r, -1.5707963267948966, 0.0);
+	cairo_line_to(cr, x + w, y + h - r);
+	cairo_arc(cr, x + w - r, y + h - r, r, 0.0, 1.5707963267948966);
+	cairo_line_to(cr, x + r, y + h);
+	cairo_arc(cr, x + r, y + h - r, r, 1.5707963267948966,
+		3.141592653589793);
+	cairo_line_to(cr, x, y + r);
+	cairo_arc(cr, x + r, y + r, r, 3.141592653589793,
+		4.71238898038469);
+	cairo_close_path(cr);
+}
+/* Aero-style glossy fill used by the default arrow and the pointing
+ * hand: near-white at the top shading to light grey at the bottom,
+ * with the usual black outline. */
+static void
+jt_cursor_aero_fill_stroke(cairo_t *cr, double width,
+	cairo_line_join_t join)
+{
+	cairo_pattern_t *grad = cairo_pattern_create_linear(0.0, 0.0, 0.0, 24.0);
+	cairo_pattern_add_color_stop_rgba(grad, 0.0, 1.0, 1.0, 1.0, 1.0);
+	cairo_pattern_add_color_stop_rgba(grad, 0.55, 0.97, 0.98, 0.99, 1.0);
+	cairo_pattern_add_color_stop_rgba(grad, 1.0, 0.80, 0.83, 0.87, 1.0);
+	cairo_set_source(cr, grad);
+	cairo_fill_preserve(cr);
+	cairo_pattern_destroy(grad);
+	cairo_set_source_rgb(cr, 0.0, 0.0, 0.0);
+	cairo_set_line_width(cr, width);
+	cairo_set_line_join(cr, join);
+	cairo_stroke(cr);
+}
+static void
+jt_cursor_arrow(cairo_t *cr, double dx, double dy, double scale)
+{
+	cairo_save(cr);
+	cairo_translate(cr, dx, dy);
+	cairo_scale(cr, scale, scale);
+	/* Windows 8 Aero arrow, built symmetric about the tip-to-tail
+	 * axis: paired points sit at equal perpendicular distances
+	 * from that axis, so the tail tip lies exactly on the centre
+	 * line of the head triangle.  Points are (distance along the
+	 * axis from the tip, offset perpendicular to it); mirroring
+	 * is just negating the offset. */
+	{
+		double tip_x = 1.5;
+		double tip_y = 2.0;
+		double axis_len = sqrt(9.0 * 9.0 + 18.5 * 18.5);
+		double ux = 9.0 / axis_len;
+		double uy = 18.5 / axis_len;
+		double px = uy;
+		double py = -ux;
+		double csw_x = tip_x + 12.0 * ux - 6.2 * px;
+		double csw_y = tip_y + 12.0 * uy - 6.2 * py;
+		double nsw_x = tip_x + 13.5 * ux - 1.7 * px;
+		double nsw_y = tip_y + 13.5 * uy - 1.7 * py;
+		double tail_x = tip_x + 21.0 * ux;
+		double tail_y = tip_y + 21.0 * uy;
+		double ine_x = tip_x + 13.5 * ux + 1.7 * px;
+		double ine_y = tip_y + 13.5 * uy + 1.7 * py;
+		double cne_x = tip_x + 12.0 * ux + 6.2 * px;
+		double cne_y = tip_y + 12.0 * uy + 6.2 * py;
+		cairo_move_to(cr, tip_x, tip_y);
+		cairo_line_to(cr, csw_x, csw_y);
+		cairo_line_to(cr, nsw_x, nsw_y);
+		cairo_line_to(cr, tail_x, tail_y);
+		cairo_line_to(cr, ine_x, ine_y);
+		cairo_line_to(cr, cne_x, cne_y);
+		cairo_close_path(cr);
+		jt_cursor_aero_fill_stroke(cr, 1.1 / scale,
+			CAIRO_LINE_JOIN_ROUND);
+		/* Accent replaces a short stretch of the bottom-left
+		 * border (the tip-to-bottom-left-corner edge, near
+		 * the corner end). */
+		cairo_set_source_rgb(cr, jt_cursor_accent_r,
+			jt_cursor_accent_g, jt_cursor_accent_b);
+		cairo_set_line_width(cr, 1.15 / scale);
+		cairo_set_line_cap(cr, CAIRO_LINE_CAP_BUTT);
+		cairo_move_to(cr, tip_x + (csw_x - tip_x) * 0.72,
+			tip_y + (csw_y - tip_y) * 0.72);
+		cairo_line_to(cr, tip_x + (csw_x - tip_x) * 0.95,
+			tip_y + (csw_y - tip_y) * 0.95);
+		cairo_stroke(cr);
+	}
+	cairo_restore(cr);
+}
+static void
+jt_cursor_double_arrow(cairo_t *cr, double ux, double uy)
+{
+	double px = -uy;
+	double py = ux;
+	double tip_fx = 12.0 + ux * 9.8;
+	double tip_fy = 12.0 + uy * 9.8;
+	double base_fx = 12.0 + ux * 6.0;
+	double base_fy = 12.0 + uy * 6.0;
+	double shaft_fx = 12.0 + ux * 6.0;
+	double shaft_fy = 12.0 + uy * 6.0;
+	double tip_bx = 12.0 - ux * 9.8;
+	double tip_by = 12.0 - uy * 9.8;
+	double base_bx = 12.0 - ux * 6.0;
+	double base_by = 12.0 - uy * 6.0;
+	double shaft_bx = 12.0 - ux * 6.0;
+	double shaft_by = 12.0 - uy * 6.0;
+	double hw = 4.6;
+	double sw = 1.5;
+	cairo_move_to(cr, tip_fx, tip_fy);
+	cairo_line_to(cr, base_fx + px * hw, base_fy + py * hw);
+	cairo_line_to(cr, shaft_fx + px * sw, shaft_fy + py * sw);
+	cairo_line_to(cr, shaft_bx + px * sw, shaft_by + py * sw);
+	cairo_line_to(cr, base_bx + px * hw, base_by + py * hw);
+	cairo_line_to(cr, tip_bx, tip_by);
+	cairo_line_to(cr, base_bx - px * hw, base_by - py * hw);
+	cairo_line_to(cr, shaft_bx - px * sw, shaft_by - py * sw);
+	cairo_line_to(cr, shaft_fx - px * sw, shaft_fy - py * sw);
+	cairo_line_to(cr, base_fx - px * hw, base_fy - py * hw);
+	cairo_close_path(cr);
+	jt_cursor_fill_stroke(cr);
+}
+static void
+jt_cursor_hand(cairo_t *cr, int mode)
+{
+	/* mode 0 = pointing hand, 1 = open hand (grab), 2 = closed (grabbing) */
+	if (mode == 1) {
+		jt_cursor_rr(cr, 6.9, 3.4, 2.7, 8.6, 1.3);
+		jt_cursor_fill_stroke(cr);
+		jt_cursor_rr(cr, 9.9, 2.2, 2.7, 10.0, 1.3);
+		jt_cursor_fill_stroke(cr);
+		jt_cursor_rr(cr, 12.9, 2.8, 2.7, 9.4, 1.3);
+		jt_cursor_fill_stroke(cr);
+		jt_cursor_rr(cr, 15.9, 4.2, 2.6, 7.8, 1.3);
+		jt_cursor_fill_stroke(cr);
+		jt_cursor_rr(cr, 6.4, 10.5, 12.4, 10.8, 3.0);
+		jt_cursor_fill_stroke(cr);
+		jt_cursor_rr(cr, 3.9, 13.5, 4.8, 3.0, 1.5);
+		jt_cursor_fill_stroke(cr);
+	} else if (mode == 2) {
+		jt_cursor_rr(cr, 7.0, 4.8, 2.7, 4.0, 1.3);
+		jt_cursor_fill_stroke(cr);
+		jt_cursor_rr(cr, 10.1, 4.1, 2.7, 4.6, 1.3);
+		jt_cursor_fill_stroke(cr);
+		jt_cursor_rr(cr, 13.2, 4.5, 2.7, 4.2, 1.3);
+		jt_cursor_fill_stroke(cr);
+		jt_cursor_rr(cr, 6.0, 7.5, 12.2, 12.5, 3.0);
+		jt_cursor_fill_stroke(cr);
+		/* thumb curve across the fist */
+		cairo_set_source_rgb(cr, 0.0, 0.0, 0.0);
+		cairo_set_line_width(cr, 0.9);
+		cairo_move_to(cr, 7.0, 12.5);
+		cairo_curve_to(cr, 9.5, 14.5, 10.5, 16.0, 11.5, 18.5);
+		cairo_stroke(cr);
+	} else {
+		/* Windows 8 Aero pointer hand as one silhouette, upright:
+		 * index finger fairly vertical with its tip at the top
+		 * edge (hotspot (5,1)), a deep notch before the middle
+		 * knuckle, thumb protruding on the left.  Drawn at 0.85x
+		 * around the fingertip so the whole hand is a little
+		 * smaller while the tip stays on the top edge. */
+		cairo_save(cr);
+		cairo_translate(cr, 5.0, 1.0);
+		cairo_scale(cr, 0.85, 0.85);
+		cairo_translate(cr, -5.0, -1.0);
+		cairo_move_to(cr, 3.4, 2.4);
+		cairo_curve_to(cr, 3.6, 1.1, 5.4, 0.8, 6.8, 1.2);
+		cairo_curve_to(cr, 8.4, 4.6, 10.0, 8.2, 11.2, 11.0);
+		cairo_curve_to(cr, 12.2, 9.2, 13.6, 8.9, 14.8, 9.9);
+		cairo_curve_to(cr, 15.4, 10.5, 15.8, 11.0, 16.1, 11.4);
+		cairo_curve_to(cr, 16.9, 10.2, 18.3, 10.5, 19.2, 11.9);
+		cairo_curve_to(cr, 20.6, 14.2, 20.9, 17.2, 19.9, 20.0);
+		cairo_curve_to(cr, 18.9, 21.9, 16.4, 22.6, 13.6, 22.4);
+		cairo_line_to(cr, 11.2, 22.0);
+		cairo_curve_to(cr, 9.8, 21.8, 8.9, 20.9, 8.7, 19.7);
+		cairo_curve_to(cr, 6.7, 19.3, 5.0, 18.9, 4.0, 18.1);
+		cairo_curve_to(cr, 3.1, 17.3, 3.4, 15.9, 4.5, 15.3);
+		cairo_curve_to(cr, 6.1, 14.7, 7.6, 14.8, 8.7, 15.1);
+		cairo_curve_to(cr, 7.9, 13.9, 7.2, 13.0, 6.9, 12.2);
+		cairo_curve_to(cr, 5.5, 8.0, 4.1, 4.7, 3.4, 2.4);
+		cairo_close_path(cr);
+		jt_cursor_aero_fill_stroke(cr, 1.2, CAIRO_LINE_JOIN_ROUND);
+		/* curled-finger separations */
+		cairo_set_source_rgb(cr, 0.0, 0.0, 0.0);
+		cairo_set_line_width(cr, 0.8);
+		cairo_move_to(cr, 12.3, 11.8);
+		cairo_curve_to(cr, 12.5, 13.4, 12.7, 14.6, 12.8, 15.8);
+		cairo_stroke(cr);
+		cairo_move_to(cr, 16.2, 12.4);
+		cairo_curve_to(cr, 16.4, 14.0, 16.6, 15.2, 16.7, 16.4);
+		cairo_stroke(cr);
+		cairo_restore(cr);
+	}
+}
+static void
+jt_cursor_allscroll(cairo_t *cr)
+{
+	cairo_set_line_cap(cr, CAIRO_LINE_CAP_ROUND);
+	cairo_set_source_rgb(cr, 0.0, 0.0, 0.0);
+	cairo_set_line_width(cr, 3.6);
+	cairo_move_to(cr, 12.0, 4.8);
+	cairo_line_to(cr, 12.0, 19.2);
+	cairo_move_to(cr, 4.8, 12.0);
+	cairo_line_to(cr, 19.2, 12.0);
+	cairo_stroke(cr);
+	cairo_set_source_rgb(cr, 1.0, 1.0, 1.0);
+	cairo_set_line_width(cr, 2.0);
+	cairo_move_to(cr, 12.0, 4.8);
+	cairo_line_to(cr, 12.0, 19.2);
+	cairo_move_to(cr, 4.8, 12.0);
+	cairo_line_to(cr, 19.2, 12.0);
+	cairo_stroke(cr);
+	cairo_move_to(cr, 12.0, 2.2);
+	cairo_line_to(cr, 9.3, 6.2);
+	cairo_line_to(cr, 14.7, 6.2);
+	cairo_close_path(cr);
+	jt_cursor_fill_stroke(cr);
+	cairo_move_to(cr, 12.0, 21.8);
+	cairo_line_to(cr, 9.3, 17.8);
+	cairo_line_to(cr, 14.7, 17.8);
+	cairo_close_path(cr);
+	jt_cursor_fill_stroke(cr);
+	cairo_move_to(cr, 2.2, 12.0);
+	cairo_line_to(cr, 6.2, 9.3);
+	cairo_line_to(cr, 6.2, 14.7);
+	cairo_close_path(cr);
+	jt_cursor_fill_stroke(cr);
+	cairo_move_to(cr, 21.8, 12.0);
+	cairo_line_to(cr, 17.8, 9.3);
+	cairo_line_to(cr, 17.8, 14.7);
+	cairo_close_path(cr);
+	jt_cursor_fill_stroke(cr);
+	cairo_new_path(cr);
+	cairo_arc(cr, 12.0, 12.0, 1.6, 0.0, 6.283185307179586);
+	cairo_set_source_rgb(cr, jt_cursor_accent_r, jt_cursor_accent_g,
+		jt_cursor_accent_b);
+	cairo_fill(cr);
+}
+static void
+jt_cursor_text(cairo_t *cr, const char *text, double cx, double cy,
+	const char *font_name, double r, double g, double b)
+{
+	PangoLayout *layout = pango_cairo_create_layout(cr);
+	PangoFontDescription *desc =
+		pango_font_description_from_string(font_name);
+	int width = 0;
+	int height = 0;
+	pango_layout_set_font_description(layout, desc);
+	pango_layout_set_text(layout, text, -1);
+	pango_layout_get_pixel_size(layout, &width, &height);
+	cairo_save(cr);
+	cairo_set_source_rgb(cr, r, g, b);
+	cairo_move_to(cr, cx - (double)width / 2.0,
+		cy - (double)height / 2.0);
+	pango_cairo_show_layout(cr, layout);
+	cairo_restore(cr);
+	g_object_unref(layout);
+	pango_font_description_free(desc);
+}
+static void
+jt_cursor_badge_accent(cairo_t *cr, double cx, double cy, double r)
+{
+	cairo_new_path(cr);
+	cairo_arc(cr, cx, cy, r, 0.0, 6.283185307179586);
+	cairo_set_source_rgb(cr, jt_cursor_accent_r, jt_cursor_accent_g,
+		jt_cursor_accent_b);
+	cairo_fill_preserve(cr);
+	cairo_set_source_rgb(cr, 0.0, 0.0, 0.0);
+	cairo_set_line_width(cr, 1.0);
+	cairo_stroke(cr);
+}
+static void
+jt_cursor_ibeam(cairo_t *cr, bool vertical_text)
+{
+	if (!vertical_text) {
+		cairo_rectangle(cr, 11.0, 3.0, 2.0, 18.0);
+		jt_cursor_fill_stroke(cr);
+		cairo_rectangle(cr, 7.5, 2.5, 9.0, 2.0);
+		jt_cursor_fill_stroke(cr);
+		cairo_rectangle(cr, 7.5, 19.5, 9.0, 2.0);
+		jt_cursor_fill_stroke(cr);
+	} else {
+		cairo_rectangle(cr, 3.0, 11.0, 18.0, 2.0);
+		jt_cursor_fill_stroke(cr);
+		cairo_rectangle(cr, 2.5, 7.5, 2.0, 9.0);
+		jt_cursor_fill_stroke(cr);
+		cairo_rectangle(cr, 19.5, 7.5, 2.0, 9.0);
+		jt_cursor_fill_stroke(cr);
+	}
+}
+static void
+jt_cursor_crosshair(cairo_t *cr)
+{
+	cairo_new_path(cr);
+	cairo_arc(cr, 12.0, 12.0, 5.0, 0.0, 6.283185307179586);
+	jt_cursor_fill_stroke(cr);
+	cairo_set_line_cap(cr, CAIRO_LINE_CAP_BUTT);
+	cairo_set_source_rgb(cr, 0.0, 0.0, 0.0);
+	cairo_set_line_width(cr, 2.4);
+	cairo_move_to(cr, 12.0, 1.0);
+	cairo_line_to(cr, 12.0, 6.0);
+	cairo_stroke(cr);
+	cairo_move_to(cr, 12.0, 18.0);
+	cairo_line_to(cr, 12.0, 23.0);
+	cairo_stroke(cr);
+	cairo_move_to(cr, 1.0, 12.0);
+	cairo_line_to(cr, 6.0, 12.0);
+	cairo_stroke(cr);
+	cairo_move_to(cr, 18.0, 12.0);
+	cairo_line_to(cr, 23.0, 12.0);
+	cairo_stroke(cr);
+}
+static void
+jt_cursor_hourglass(cairo_t *cr)
+{
+	cairo_move_to(cr, 5.0, 3.0);
+	cairo_line_to(cr, 19.0, 3.0);
+	cairo_line_to(cr, 12.0, 11.0);
+	cairo_line_to(cr, 19.0, 21.0);
+	cairo_line_to(cr, 5.0, 21.0);
+	cairo_line_to(cr, 12.0, 13.0);
+	cairo_close_path(cr);
+	jt_cursor_fill_stroke(cr);
+	cairo_rectangle(cr, 9.5, 11.0, 5.0, 2.0);
+	cairo_set_source_rgb(cr, jt_cursor_accent_r, jt_cursor_accent_g,
+		jt_cursor_accent_b);
+	cairo_fill(cr);
+}
+static void
+jt_cursor_cell(cairo_t *cr)
+{
+	jt_cursor_rr(cr, 4.0, 4.0, 16.0, 16.0, 2.0);
+	jt_cursor_fill_stroke(cr);
+	cairo_set_source_rgb(cr, 0.0, 0.0, 0.0);
+	cairo_set_line_width(cr, 2.0);
+	cairo_move_to(cr, 12.0, 7.0);
+	cairo_line_to(cr, 12.0, 17.0);
+	cairo_stroke(cr);
+	cairo_move_to(cr, 7.0, 12.0);
+	cairo_line_to(cr, 17.0, 12.0);
+	cairo_stroke(cr);
+}
+static void
+jt_cursor_magnifier(cairo_t *cr, bool zoom_in)
+{
+	cairo_set_line_cap(cr, CAIRO_LINE_CAP_ROUND);
+	cairo_set_source_rgb(cr, 0.0, 0.0, 0.0);
+	cairo_set_line_width(cr, 2.8);
+	cairo_move_to(cr, 14.5, 14.5);
+	cairo_line_to(cr, 20.5, 20.5);
+	cairo_stroke(cr);
+	cairo_new_path(cr);
+	cairo_arc(cr, 10.0, 10.0, 6.5, 0.0, 6.283185307179586);
+	cairo_set_source_rgb(cr, 1.0, 1.0, 1.0);
+	cairo_fill_preserve(cr);
+	cairo_set_source_rgb(cr, 0.0, 0.0, 0.0);
+	cairo_set_line_width(cr, 1.4);
+	cairo_stroke(cr);
+	cairo_set_source_rgb(cr, 0.0, 0.0, 0.0);
+	cairo_set_line_width(cr, 1.8);
+	cairo_move_to(cr, 7.8, 10.0);
+	cairo_line_to(cr, 12.2, 10.0);
+	cairo_stroke(cr);
+	if (zoom_in) {
+		cairo_move_to(cr, 10.0, 7.8);
+		cairo_line_to(cr, 10.0, 12.2);
+		cairo_stroke(cr);
+	}
+}
+static void
+jt_cursor_hotspot(enum jt_cursor_shape shape, int32_t *hx, int32_t *hy)
+{
+	switch (shape) {
+	case JT_CURSOR_POINTER:
+		*hx = 5;
+		*hy = 1;
+		break;
+	case JT_CURSOR_GRAB:
+		*hx = 12;
+		*hy = 4;
+		break;
+	case JT_CURSOR_GRABBING:
+		*hx = 12;
+		*hy = 5;
+		break;
+	case JT_CURSOR_ARROW:
+		*hx = 1;
+		*hy = 2;
+		break;
+	case JT_CURSOR_HELP:
+	case JT_CURSOR_PROGRESS:
+	case JT_CURSOR_CONTEXT_MENU:
+	case JT_CURSOR_COPY:
+	case JT_CURSOR_ALIAS:
+		*hx = 1;
+		*hy = 1;
+		break;
+	default:
+		*hx = 12;
+		*hy = 12;
+		break;
+	}
+}
+static void
+jt_cursor_draw(cairo_t *cr, enum jt_cursor_shape shape)
+{
+	switch (shape) {
+	case JT_CURSOR_ARROW:
+		jt_cursor_arrow(cr, 0.0, 0.0, 1.0);
+		break;
+	case JT_CURSOR_HELP:
+		jt_cursor_arrow(cr, 0.0, 0.0, 0.8);
+		jt_cursor_badge_accent(cr, 17.0, 17.0, 5.2);
+		jt_cursor_text(cr, "?", 17.0, 17.4, "Sans Bold 8",
+			1.0, 1.0, 1.0);
+		break;
+	case JT_CURSOR_PROGRESS:
+		jt_cursor_arrow(cr, 0.0, 0.0, 0.78);
+		cairo_new_path(cr);
+		cairo_arc(cr, 17.5, 17.5, 5.0, 0.0, 6.283185307179586);
+		jt_cursor_fill_stroke(cr);
+		cairo_set_source_rgb(cr, jt_cursor_accent_r,
+			jt_cursor_accent_g, jt_cursor_accent_b);
+		cairo_set_line_width(cr, 1.4);
+		cairo_move_to(cr, 17.5, 17.5);
+		cairo_line_to(cr, 17.5, 13.8);
+		cairo_stroke(cr);
+		cairo_move_to(cr, 17.5, 17.5);
+		cairo_line_to(cr, 19.9, 18.8);
+		cairo_stroke(cr);
+		break;
+	case JT_CURSOR_CONTEXT_MENU:
+		jt_cursor_arrow(cr, 0.0, 0.0, 0.75);
+		jt_cursor_rr(cr, 12.5, 12.0, 9.5, 8.0, 1.0);
+		jt_cursor_fill_stroke(cr);
+		cairo_set_source_rgb(cr, 0.0, 0.0, 0.0);
+		cairo_set_line_width(cr, 1.2);
+		cairo_move_to(cr, 14.5, 15.0);
+		cairo_line_to(cr, 20.0, 15.0);
+		cairo_stroke(cr);
+		cairo_move_to(cr, 14.5, 17.5);
+		cairo_line_to(cr, 19.0, 17.5);
+		cairo_stroke(cr);
+		break;
+	case JT_CURSOR_COPY:
+		jt_cursor_arrow(cr, 0.0, 0.0, 0.8);
+		jt_cursor_badge_accent(cr, 17.0, 17.0, 5.0);
+		cairo_set_source_rgb(cr, 1.0, 1.0, 1.0);
+		cairo_set_line_width(cr, 1.8);
+		cairo_move_to(cr, 14.8, 17.0);
+		cairo_line_to(cr, 19.2, 17.0);
+		cairo_stroke(cr);
+		cairo_move_to(cr, 17.0, 14.8);
+		cairo_line_to(cr, 17.0, 19.2);
+		cairo_stroke(cr);
+		break;
+	case JT_CURSOR_ALIAS:
+		jt_cursor_arrow(cr, 0.0, 0.0, 0.8);
+		cairo_new_path(cr);
+		cairo_arc(cr, 17.0, 17.0, 5.0, 0.0, 6.283185307179586);
+		jt_cursor_fill_stroke(cr);
+		cairo_set_source_rgb(cr, jt_cursor_accent_r,
+			jt_cursor_accent_g, jt_cursor_accent_b);
+		cairo_set_line_width(cr, 1.6);
+		cairo_arc(cr, 17.0, 17.0, 3.2, -0.8, 3.4);
+		cairo_stroke(cr);
+		break;
+	case JT_CURSOR_NO_DROP:
+	case JT_CURSOR_NOT_ALLOWED:
+		cairo_new_path(cr);
+		cairo_arc(cr, 12.0, 12.0, 8.5, 0.0, 6.283185307179586);
+		if (shape == JT_CURSOR_NOT_ALLOWED) {
+			cairo_set_source_rgb(cr, jt_cursor_accent_r,
+				jt_cursor_accent_g, jt_cursor_accent_b);
+			cairo_fill_preserve(cr);
+		} else {
+			jt_cursor_fill_stroke(cr);
+			cairo_new_path(cr);
+			cairo_arc(cr, 12.0, 12.0, 8.5, 0.0,
+				6.283185307179586);
+		}
+		cairo_set_source_rgb(cr, 0.0, 0.0, 0.0);
+		cairo_set_line_width(cr, 1.2);
+		cairo_stroke(cr);
+		if (shape == JT_CURSOR_NOT_ALLOWED) {
+			cairo_set_source_rgb(cr, 1.0, 1.0, 1.0);
+		} else {
+			cairo_set_source_rgb(cr, jt_cursor_accent_r,
+				jt_cursor_accent_g, jt_cursor_accent_b);
+		}
+		cairo_set_line_width(cr, 2.4);
+		cairo_move_to(cr, 6.2, 17.8);
+		cairo_line_to(cr, 17.8, 6.2);
+		cairo_stroke(cr);
+		break;
+	case JT_CURSOR_POINTER:
+		jt_cursor_hand(cr, 0);
+		break;
+	case JT_CURSOR_GRAB:
+		jt_cursor_hand(cr, 1);
+		break;
+	case JT_CURSOR_GRABBING:
+		jt_cursor_hand(cr, 2);
+		break;
+	case JT_CURSOR_TEXT:
+		jt_cursor_ibeam(cr, false);
+		break;
+	case JT_CURSOR_VERTICAL_TEXT:
+		jt_cursor_ibeam(cr, true);
+		break;
+	case JT_CURSOR_CROSSHAIR:
+		jt_cursor_crosshair(cr);
+		break;
+	case JT_CURSOR_CELL:
+		jt_cursor_cell(cr);
+		break;
+	case JT_CURSOR_WAIT:
+		jt_cursor_hourglass(cr);
+		break;
+	case JT_CURSOR_NW:
+		jt_cursor_double_arrow(cr, -0.7071, -0.7071);
+		break;
+	case JT_CURSOR_N:
+		jt_cursor_double_arrow(cr, 0.0, -1.0);
+		break;
+	case JT_CURSOR_NE:
+		jt_cursor_double_arrow(cr, 0.7071, -0.7071);
+		break;
+	case JT_CURSOR_E:
+		jt_cursor_double_arrow(cr, 1.0, 0.0);
+		break;
+	case JT_CURSOR_SE:
+		jt_cursor_double_arrow(cr, 0.7071, 0.7071);
+		break;
+	case JT_CURSOR_S:
+		jt_cursor_double_arrow(cr, 0.0, 1.0);
+		break;
+	case JT_CURSOR_SW:
+		jt_cursor_double_arrow(cr, -0.7071, 0.7071);
+		break;
+	case JT_CURSOR_W:
+		jt_cursor_double_arrow(cr, -1.0, 0.0);
+		break;
+	case JT_CURSOR_EW:
+		jt_cursor_double_arrow(cr, 1.0, 0.0);
+		break;
+	case JT_CURSOR_NS:
+		jt_cursor_double_arrow(cr, 0.0, 1.0);
+		break;
+	case JT_CURSOR_NESW:
+		jt_cursor_double_arrow(cr, 0.7071, -0.7071);
+		break;
+	case JT_CURSOR_NWSE:
+		jt_cursor_double_arrow(cr, 0.7071, 0.7071);
+		break;
+	case JT_CURSOR_ALL_SCROLL:
+	case JT_CURSOR_MOVE:
+		jt_cursor_allscroll(cr);
+		break;
+	case JT_CURSOR_ZOOM_IN:
+		jt_cursor_magnifier(cr, true);
+		break;
+	case JT_CURSOR_ZOOM_OUT:
+		jt_cursor_magnifier(cr, false);
+		break;
+	case JT_CURSOR_COUNT:
+		break;
+	}
+}
+static void
+jt_cursor_drop_all(void)
+{
+	for (int i = 0; i < (int)JT_CURSOR_COUNT; i++) {
+		if (jt_cursors[i].buffer) {
+			readonly_data_buffer_drop(jt_cursors[i].buffer);
+			jt_cursors[i].buffer = NULL;
+		}
+		free(jt_cursors[i].data);
+		jt_cursors[i].data = NULL;
+	}
+	jt_cursors_built = false;
+}
+static void
+jt_cursor_build_all(void)
+{
+	float accent[4] = { 1.0f, 1.0f, 1.0f, 1.0f };
+	jtlabwc_accent_line_color(accent);
+	jt_cursor_accent_r = CLAMP((double)accent[0], 0.0, 1.0);
+	jt_cursor_accent_g = CLAMP((double)accent[1], 0.0, 1.0);
+	jt_cursor_accent_b = CLAMP((double)accent[2], 0.0, 1.0);
+	jt_cursor_drop_all();
+	for (int i = 0; i < (int)JT_CURSOR_COUNT; i++) {
+		enum jt_cursor_shape shape = (enum jt_cursor_shape)i;
+		/* Draw at 4x and box-downsample: at native 24px Cairo's
+		 * 1px strokes land on half pixels and turn to mush. */
+		const int ss = 4;
+		const int big = JT_CURSOR_SIZE * ss;
+		cairo_surface_t *surface = cairo_image_surface_create(
+			CAIRO_FORMAT_ARGB32, big, big);
+		if (!surface ||
+				cairo_surface_status(surface) !=
+					CAIRO_STATUS_SUCCESS) {
+			if (surface) {
+				cairo_surface_destroy(surface);
+			}
+			continue;
+		}
+		cairo_t *cr = cairo_create(surface);
+		cairo_scale(cr, (double)ss, (double)ss);
+		cairo_set_line_join(cr, CAIRO_LINE_JOIN_ROUND);
+		jt_cursor_draw(cr, shape);
+		cairo_surface_flush(surface);
+		int src_stride = cairo_image_surface_get_stride(surface);
+		unsigned char *src = cairo_image_surface_get_data(surface);
+		size_t stride = (size_t)JT_CURSOR_SIZE * 4u;
+		uint8_t *data = calloc(1, stride * (size_t)JT_CURSOR_SIZE);
+		if (data && src && src_stride >= big * 4) {
+			for (int y = 0; y < JT_CURSOR_SIZE; y++) {
+				for (int x = 0; x < JT_CURSOR_SIZE; x++) {
+					uint32_t sum[4] = { 0 };
+					for (int sy = 0; sy < ss; sy++) {
+						const unsigned char *row = src +
+							(size_t)(y * ss + sy) *
+								(size_t)src_stride +
+							(size_t)(x * ss) * 4u;
+						for (int sx = 0; sx < ss; sx++) {
+							const unsigned char *px =
+								row + (size_t)sx * 4u;
+							for (int c = 0; c < 4; c++) {
+								sum[c] += px[c];
+							}
+						}
+					}
+					uint8_t *dst = data +
+						(size_t)y * stride +
+						(size_t)x * 4u;
+					for (int c = 0; c < 4; c++) {
+						dst[c] = (uint8_t)((sum[c] + 8u) / 16u);
+					}
+				}
+			}
+		}
+		cairo_destroy(cr);
+		cairo_surface_destroy(surface);
+		if (!data) {
+			continue;
+		}
+		struct wlr_readonly_data_buffer *buffer =
+			readonly_data_buffer_create(DRM_FORMAT_ARGB8888,
+				stride, JT_CURSOR_SIZE, JT_CURSOR_SIZE, data);
+		if (!buffer) {
+			free(data);
+			continue;
+		}
+		jt_cursors[i].buffer = buffer;
+		jt_cursors[i].data = data;
+		jt_cursor_hotspot(shape, &jt_cursors[i].hotspot_x,
+			&jt_cursors[i].hotspot_y);
+	}
+	jt_cursors_built = jt_cursors[JT_CURSOR_ARROW].buffer != NULL;
+}
+static void
+jt_cursor_apply(struct seat *seat)
+{
+	if (!seat || !seat->cursor || !jt_cursors_built) {
+		return;
+	}
+	int shape = (int)seat->jt_cursor_shape;
+	if (shape < 0 || shape >= (int)JT_CURSOR_COUNT ||
+			!jt_cursors[shape].buffer) {
+		shape = (int)JT_CURSOR_ARROW;
+	}
+	if (!jt_cursors[shape].buffer) {
+		return;
+	}
+	wlr_cursor_set_buffer(seat->cursor,
+		&jt_cursors[shape].buffer->base,
+		jt_cursors[shape].hotspot_x, jt_cursors[shape].hotspot_y, 1.0f);
+}
+static void
+jt_cursor_xwayland_apply(void)
+{
+#if HAVE_XWAYLAND
+	if (!server.xwayland || !jt_cursors_built ||
+			!jt_cursors[JT_CURSOR_ARROW].buffer) {
+		return;
+	}
+	wlr_xwayland_set_cursor(server.xwayland,
+		&jt_cursors[JT_CURSOR_ARROW].buffer->base,
+		jt_cursors[JT_CURSOR_ARROW].hotspot_x,
+		jt_cursors[JT_CURSOR_ARROW].hotspot_y);
+#endif
+}
+static void
+jtlabwc_cursor_refresh(void)
+{
+	if (!jt_cursors_built) {
+		return;
+	}
+	jt_cursor_build_all();
+	jt_cursor_xwayland_apply();
+	if (server.seat.cursor && server.seat.cursor_visible &&
+			!server.seat.jt_client_cursor) {
+		jt_cursor_apply(&server.seat);
+	}
+}
+static enum jt_cursor_shape
+jt_cursor_from_lab(enum lab_cursors cursor)
+{
+	switch (cursor) {
+	case LAB_CURSOR_GRAB:
+		return JT_CURSOR_GRABBING;
+	case LAB_CURSOR_RESIZE_NW:
+		return JT_CURSOR_NW;
+	case LAB_CURSOR_RESIZE_N:
+		return JT_CURSOR_N;
+	case LAB_CURSOR_RESIZE_NE:
+		return JT_CURSOR_NE;
+	case LAB_CURSOR_RESIZE_E:
+		return JT_CURSOR_E;
+	case LAB_CURSOR_RESIZE_SE:
+		return JT_CURSOR_SE;
+	case LAB_CURSOR_RESIZE_S:
+		return JT_CURSOR_S;
+	case LAB_CURSOR_RESIZE_SW:
+		return JT_CURSOR_SW;
+	case LAB_CURSOR_RESIZE_W:
+		return JT_CURSOR_W;
+	case LAB_CURSOR_CLIENT:
+	case LAB_CURSOR_DEFAULT:
+	case LAB_CURSOR_COUNT:
+	default:
+		return JT_CURSOR_ARROW;
+	}
+}
+static enum jt_cursor_shape
+jt_cursor_from_wp_shape(enum wp_cursor_shape_device_v1_shape shape)
+{
+	switch (shape) {
+	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_CONTEXT_MENU:
+		return JT_CURSOR_CONTEXT_MENU;
+	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_HELP:
+		return JT_CURSOR_HELP;
+	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_POINTER:
+		return JT_CURSOR_POINTER;
+	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_PROGRESS:
+		return JT_CURSOR_PROGRESS;
+	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_WAIT:
+		return JT_CURSOR_WAIT;
+	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_CELL:
+		return JT_CURSOR_CELL;
+	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_CROSSHAIR:
+		return JT_CURSOR_CROSSHAIR;
+	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_TEXT:
+		return JT_CURSOR_TEXT;
+	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_VERTICAL_TEXT:
+		return JT_CURSOR_VERTICAL_TEXT;
+	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_ALIAS:
+		return JT_CURSOR_ALIAS;
+	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_COPY:
+		return JT_CURSOR_COPY;
+	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_MOVE:
+		return JT_CURSOR_MOVE;
+	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_NO_DROP:
+		return JT_CURSOR_NO_DROP;
+	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_NOT_ALLOWED:
+		return JT_CURSOR_NOT_ALLOWED;
+	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_GRAB:
+		return JT_CURSOR_GRAB;
+	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_GRABBING:
+		return JT_CURSOR_GRABBING;
+	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_E_RESIZE:
+		return JT_CURSOR_E;
+	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_N_RESIZE:
+		return JT_CURSOR_N;
+	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_NE_RESIZE:
+		return JT_CURSOR_NE;
+	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_NW_RESIZE:
+		return JT_CURSOR_NW;
+	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_S_RESIZE:
+		return JT_CURSOR_S;
+	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_SE_RESIZE:
+		return JT_CURSOR_SE;
+	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_SW_RESIZE:
+		return JT_CURSOR_SW;
+	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_W_RESIZE:
+		return JT_CURSOR_W;
+	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_EW_RESIZE:
+	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_COL_RESIZE:
+		return JT_CURSOR_EW;
+	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_NS_RESIZE:
+	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_ROW_RESIZE:
+		return JT_CURSOR_NS;
+	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_NESW_RESIZE:
+		return JT_CURSOR_NESW;
+	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_NWSE_RESIZE:
+		return JT_CURSOR_NWSE;
+	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_ALL_SCROLL:
+	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_ALL_RESIZE:
+		return JT_CURSOR_ALL_SCROLL;
+	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_ZOOM_IN:
+		return JT_CURSOR_ZOOM_IN;
+	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_ZOOM_OUT:
+		return JT_CURSOR_ZOOM_OUT;
+	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_DND_ASK:
+		return JT_CURSOR_HELP;
+	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_DEFAULT:
+	default:
+		return JT_CURSOR_ARROW;
+	}
+}
 enum lab_cursors
 cursor_get_from_edge(enum lab_edge resize_edges)
 {
@@ -5530,6 +6376,11 @@ LABWC_src_input_cursor_c_handle_request_set_cursor(struct wl_listener *listener,
 	struct wlr_seat_client *focused_client =
 		seat->wlr_seat->pointer_state.focused_client;
 	if (focused_client == event->seat_client) {
+		/* Apps may send their own cursor again (a wl_pointer
+		 * surface, or the matching built-in shape for
+		 * wp_cursor_shape_v1 clients).  jt_client_cursor stops
+		 * accent rebuilds from stomping on it. */
+		seat->jt_client_cursor = true;
 		wlr_cursor_set_surface(seat->cursor, event->surface,
 			event->hotspot_x, event->hotspot_y);
 	}
@@ -5538,7 +6389,6 @@ static void
 LABWC_src_input_cursor_c_handle_request_set_shape(struct wl_listener *listener, void *data)
 {
 	struct wlr_cursor_shape_manager_v1_request_set_shape_event *event = data;
-	const char *shape_name = wlr_cursor_shape_v1_name(event->shape);
 	struct seat *seat = wl_container_of(listener, seat, request_set_shape);
 	struct wlr_seat_client *focused_client = seat->wlr_seat->pointer_state.focused_client;
 	if (server.input_mode != LAB_INPUT_STATE_PASSTHROUGH) {
@@ -5550,7 +6400,9 @@ LABWC_src_input_cursor_c_handle_request_set_shape(struct wl_listener *listener, 
 	if (event->seat_client != focused_client) {
 		return;
 	}
-	wlr_cursor_set_xcursor(seat->cursor, seat->xcursor_manager, shape_name);
+	seat->jt_client_cursor = false;
+	seat->jt_cursor_shape = jt_cursor_from_wp_shape(event->shape);
+	jt_cursor_apply(seat);
 }
 static void
 LABWC_src_input_cursor_c_handle_request_set_selection(struct wl_listener *listener, void *data)
@@ -5649,14 +6501,15 @@ void
 cursor_set(struct seat *seat, enum lab_cursors cursor)
 {
 	assert(cursor > LAB_CURSOR_CLIENT && cursor < LAB_CURSOR_COUNT);
-	if (seat->server_cursor == cursor) {
+	if (seat->server_cursor == cursor && !seat->jt_client_cursor) {
 		return;
 	}
-	if (seat->cursor_visible) {
-		wlr_cursor_set_xcursor(seat->cursor, seat->xcursor_manager,
-			LABWC_src_input_cursor_c_cursor_names[cursor]);
-	}
 	seat->server_cursor = cursor;
+	seat->jt_client_cursor = false;
+	seat->jt_cursor_shape = jt_cursor_from_lab(cursor);
+	if (seat->cursor_visible) {
+		jt_cursor_apply(seat);
+	}
 }
 void
 cursor_set_visible(struct seat *seat, bool visible)
@@ -5670,23 +6523,23 @@ cursor_set_visible(struct seat *seat, bool visible)
 void
 cursor_update_image(struct seat *seat)
 {
-	enum lab_cursors cursor = seat->server_cursor;
 	if (!seat->cursor_visible) {
 		wlr_cursor_unset_image(seat->cursor);
 		return;
 	}
-	if (cursor == LAB_CURSOR_CLIENT) {
-		if (seat->wlr_seat->pointer_state.focused_surface) {
-			seat->server_cursor = LAB_CURSOR_DEFAULT;
-			wlr_cursor_set_xcursor(seat->cursor, seat->xcursor_manager, "");
-			wlr_seat_pointer_clear_focus(seat->wlr_seat);
-			cursor_update_focus();
-		}
+	if (seat->jt_client_cursor) {
+		/* The client surface was cleared by hiding the cursor;
+		 * fall back to our arrow and let the client re-request
+		 * its cursor by re-entering. */
+		seat->jt_client_cursor = false;
+		seat->server_cursor = LAB_CURSOR_DEFAULT;
+		seat->jt_cursor_shape = JT_CURSOR_ARROW;
+		jt_cursor_apply(seat);
+		wlr_seat_pointer_clear_focus(seat->wlr_seat);
+		cursor_update_focus();
 		return;
 	}
-	wlr_cursor_unset_image(seat->cursor);
-	wlr_cursor_set_xcursor(seat->cursor, seat->xcursor_manager,
-		LABWC_src_input_cursor_c_cursor_names[cursor]);
+	jt_cursor_apply(seat);
 }
 static void
 LABWC_src_input_cursor_c_clear_cursor_context(struct cursor_context_saved *saved_ctx)
@@ -5787,6 +6640,20 @@ LABWC_src_input_cursor_c_cursor_update_common(const struct cursor_context *ctx,
 		*notified_ctx = *ctx;
 	}
 	if (ctx->surface) {
+		if (wlr_seat->pointer_state.focused_surface != ctx->surface) {
+			/* New surface: forget the previous surface's
+			 * requested shape and show our arrow.  Clients
+			 * that send their own cursor re-request it
+			 * (by surface or by shape) right after entering
+			 * and override this; clients that send none
+			 * (e.g. JTLab) keep our arrow instead of the
+			 * previous client's cursor. */
+			seat->jt_client_cursor = false;
+			seat->jt_cursor_shape = JT_CURSOR_ARROW;
+			if (seat->cursor_visible) {
+				jt_cursor_apply(seat);
+			}
+		}
 		wlr_seat_pointer_notify_enter(wlr_seat, ctx->surface,
 			ctx->sx, ctx->sy);
 		seat->server_cursor = LAB_CURSOR_CLIENT;
@@ -6419,35 +7286,12 @@ cursor_emulate_axis(struct seat *seat, struct wlr_input_device *device,
 	}
 	wlr_seat_pointer_notify_frame(seat->wlr_seat);
 }
-static void
-LABWC_src_input_cursor_c_cursor_load(struct seat *seat)
-{
-	const char *xcursor_theme = getenv("XCURSOR_THEME");
-	const char *xcursor_size = getenv("XCURSOR_SIZE");
-	long size_long = xcursor_size ? strtol(xcursor_size, NULL, 10) : 24;
-	if (size_long < 1 || size_long > UINT32_MAX) {
-		size_long = 24;
-	}
-	uint32_t size = (uint32_t)size_long;
-	if (seat->xcursor_manager) {
-		wlr_xcursor_manager_destroy(seat->xcursor_manager);
-	}
-	seat->xcursor_manager = wlr_xcursor_manager_create(xcursor_theme, size);
-	if (!seat->xcursor_manager) {
-		exit(EXIT_FAILURE);
-	}
-	wlr_xcursor_manager_load(seat->xcursor_manager, 1);
-	if (wlr_xcursor_manager_get_xcursor(seat->xcursor_manager,
-			LABWC_src_input_cursor_c_cursors_xdg[LAB_CURSOR_GRAB], 1)) {
-		LABWC_src_input_cursor_c_cursor_names = LABWC_src_input_cursor_c_cursors_xdg;
-	} else {
-		LABWC_src_input_cursor_c_cursor_names = LABWC_src_input_cursor_c_cursors_x11;
-	}
-}
 void
 cursor_init(struct seat *seat)
 {
-	LABWC_src_input_cursor_c_cursor_load(seat);
+	jt_cursor_build_all();
+	seat->jt_cursor_shape = JT_CURSOR_ARROW;
+	seat->jt_client_cursor = false;
 	cursor_set(seat, LAB_CURSOR_DEFAULT);
 	dnd_init(seat);
 	CONNECT_SIGNAL(seat->cursor, &seat->on_cursor, motion);
@@ -6479,7 +7323,7 @@ void cursor_finish(struct seat *seat)
 	wl_list_remove(&seat->request_set_shape.link);
 	wl_list_remove(&seat->request_set_selection.link);
 	wl_list_remove(&seat->request_set_primary_selection.link);
-	wlr_xcursor_manager_destroy(seat->xcursor_manager);
+	jt_cursor_drop_all();
 	wlr_cursor_destroy(seat->cursor);
 	dnd_finish(seat);
 }
@@ -8885,11 +9729,6 @@ LABWC_src_output_c_handle_output_manager_apply(struct wl_listener *listener, voi
 		wlr_output_configuration_v1_send_failed(config);
 	}
 	wlr_output_configuration_v1_destroy(config);
-	struct output *output;
-	wl_list_for_each(output, &server.outputs, link) {
-		wlr_xcursor_manager_load(server.seat.xcursor_manager,
-			output->wlr_output->scale);
-	}
 	cursor_update_focus();
 	cursor_update_image(&server.seat);
 }
@@ -9818,7 +10657,6 @@ seat_init(void)
 	}
 	CONNECT_SIGNAL(seat->virtual_keyboard, seat, new_virtual_keyboard);
 	seat->input_method_relay = input_method_relay_create(seat);
-	seat->xcursor_manager = NULL;
 	seat->cursor_visible = true;
 	seat->cursor = wlr_cursor_create();
 	if (!seat->cursor) {
@@ -13155,6 +13993,7 @@ jtlabwc_accent_apply(const struct jtlabwc_control_color *color)
 	jtlabwc_close_color = *color;
 	jtlabwc_snap_color = *color;
 	jtlabwc_accent_color = *color;
+	jtlabwc_cursor_refresh();
 }
 static bool
 jtlabwc_color_equal(const struct jtlabwc_control_color *a,
@@ -13212,6 +14051,7 @@ jtlabwc_rainbow_set(bool on, double now)
 		}
 		jtlabwc_accent_color = jtlabwc_accent_base;
 		jtlabwc_rainbow_colors_saved = false;
+		jtlabwc_cursor_refresh();
 		jtlabwc_control_refresh_quiet();
 		return;
 	}
@@ -13788,6 +14628,7 @@ jtlabwc_control_process_line(char *line)
 		jtlabwc_close_color = (struct jtlabwc_control_color){0};
 		jtlabwc_snap_color = (struct jtlabwc_control_color){0};
 		jtlabwc_accent_color = (struct jtlabwc_control_color){0};
+		jtlabwc_cursor_refresh();
 		jtlabwc_control_refresh();
 		return;
 	} else if (!strcmp(command, "show-desktop") || !strcmp(command, "showdesktop")) {
@@ -17091,18 +17932,9 @@ xwayland_server_init(struct wlr_compositor *compositor)
 	if (setenv("DISPLAY", server.xwayland->display_name, true) < 0) {
 	} else {
 	}
-	struct wlr_xcursor *xcursor;
-	xcursor = wlr_xcursor_manager_get_xcursor(
-		server.seat.xcursor_manager, XCURSOR_DEFAULT, 1);
-	if (xcursor) {
-		struct wlr_xcursor_image *image = xcursor->images[0];
-		struct wlr_buffer *cursor_buffer = wlr_xcursor_image_get_buffer(image);
-		if (cursor_buffer) {
-			wlr_xwayland_set_cursor(server.xwayland, cursor_buffer,
-				(int32_t)image->hotspot_x, (int32_t)image->hotspot_y);
-		}
-	}
+	jt_cursor_xwayland_apply();
 }
+
 void
 xwayland_server_finish(void)
 {
@@ -20140,8 +20972,6 @@ rcxml_init(void)
 static const char * const LABWC_src_config_session_c_env_vars[] = {
 	"WAYLAND_DISPLAY",
 	"XDG_CURRENT_DESKTOP",
-	"XCURSOR_SIZE",
-	"XCURSOR_THEME",
 	"XDG_SESSION_TYPE",
 	"LABWC_PID",
 	"LABWC_VER",
@@ -20532,6 +21362,10 @@ main(int argc, char *argv[])
 	struct theme theme = { 0 };
 	theme_init(&theme);
 	rc.theme = &theme;
+	/* Cursors were built in seat_init before the theme existed, so
+	 * their accent fell back to white; rebuild now that
+	 * jtlabwc_accent_line_color can see the theme. */
+	jtlabwc_cursor_refresh();
 	jtlabwc_control_init();
 	if (rainbow_arg) {
 		jtlabwc_rainbow_set(true, jtlabwc_monotonic_seconds());
