@@ -10,7 +10,16 @@ XWAYLAND = -DXWAYLAND
 # Uncomment to enable fullscreen tearing support.  This creates the
 # wp_tearing_control_manager_v1 protocol and allows tearing for fullscreen
 # windows.  The ToggleTearing action can override it per window.
-#FULLSCREEN_TEARING = -DFULLSCREEN_TEARING
+FULLSCREEN_TEARING = -DFULLSCREEN_TEARING
+
+# Comment out to disable fractional scaling support
+# (wp_fractional_scale_manager_v1)
+FRACTIONAL_SCALE = -DFRACTIONAL_SCALE
+
+# Comment out to disable color management support (wp_color_manager_v1).
+# Only takes effect with the Vulkan renderer: GLES2 and pixman do not
+# advertise input color transforms, so the manager is not created.
+COLOR_MANAGEMENT = -DCOLOR_MANAGEMENT
 
 # ---------------------------------------------------------------------------
 # Wlroots feature toggles.  These control what goes INTO the amalgamated
@@ -20,10 +29,10 @@ XWAYLAND = -DXWAYLAND
 # ---------------------------------------------------------------------------
 
 # Uncomment to build the X11 backend into wlroots
-#X11_BACKEND = -DX11_BACKEND
+X11_BACKEND = -DX11_BACKEND
 
 # Uncomment to build the Vulkan renderer into wlroots
-#VULKAN = -DVULKAN
+VULKAN = -DVULKAN
 
 CC = cc
 # Strict warnings applied to the compositor code (wlroots.c suppresses them)

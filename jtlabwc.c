@@ -790,6 +790,16 @@ bool output_is_usable(struct output *output);
 void output_update_usable_area(struct output *output);
 void output_update_all_usable_areas(bool layout_changed);
 bool output_get_tearing_allowance(struct output *output);
+/* Persisted scale for an output from ~/.config/jt/scaling.conf, or 0 when
+ * the file has no entry for it.  Defined with the other jt config loaders. */
+double jtlabwc_scaling_for_output(const char *name);
+/* Persisted resolution, frame rate, orientation and position from
+ * ~/.config/jt/{resolution,framerate,orientation,position}.conf. */
+bool jtlabwc_resolution_for_output(const char *name, int *width, int *height);
+int jtlabwc_framerate_for_output(const char *name);
+int jtlabwc_orientation_for_output(const char *name);
+bool jtlabwc_position_for_output(const char *name, int *x, int *y);
+struct wlr_output_mode *jtlabwc_persisted_mode(struct wlr_output *output);
 struct wlr_box output_usable_area_in_layout_coords(struct output *output);
 void handle_output_power_manager_set_mode(struct wl_listener *listener,
 	void *data);
@@ -8407,8 +8417,17 @@ static void
 LABWC_src_output_c_add_output_to_layout(struct output *output)
 {
 	struct wlr_output *wlr_output = output->wlr_output;
-	struct wlr_output_layout_output *layout_output =
-		wlr_output_layout_add_auto(server.output_layout, wlr_output);
+	/* A persisted position (position.conf) wins over auto placement. */
+	int persisted_x = 0, persisted_y = 0;
+	struct wlr_output_layout_output *layout_output;
+	if (jtlabwc_position_for_output(wlr_output->name,
+			&persisted_x, &persisted_y)) {
+		layout_output = wlr_output_layout_add(server.output_layout,
+			wlr_output, persisted_x, persisted_y);
+	} else {
+		layout_output =
+			wlr_output_layout_add_auto(server.output_layout, wlr_output);
+	}
 	if (!layout_output) {
 		return;
 	}
@@ -8466,10 +8485,36 @@ LABWC_src_output_c_configure_new_output(struct output *output)
 {
 	struct wlr_output *wlr_output = output->wlr_output;
 	wlr_output_state_set_enabled(&output->pending, true);
-	if (!LABWC_src_output_c_output_test_auto(wlr_output, &output->pending,
-			  false)) {
+	/* Prefer the persisted resolution/frame rate (resolution.conf and
+	 * framerate.conf) when the output offers a matching mode; fall back
+	 * to the usual preferred-mode selection when it does not test ok. */
+	bool mode_configured = false;
+	struct wlr_output_mode *persisted_mode =
+		jtlabwc_persisted_mode(wlr_output);
+	if (persisted_mode) {
+		wlr_output_state_set_mode(&output->pending, persisted_mode);
+		mode_configured =
+			wlr_output_test_state(wlr_output, &output->pending);
+	}
+	if (!mode_configured &&
+			!LABWC_src_output_c_output_test_auto(wlr_output,
+				&output->pending, false)) {
 		wlr_output_state_set_enabled(&output->pending, false);
 		return;
+	}
+	/* Persisted orientation (orientation.conf) and scale (scaling.conf)
+	 * are applied before the first commit; outputs added later, e.g. on
+	 * hotplug, pick them up the same way. */
+	int persisted_transform =
+		jtlabwc_orientation_for_output(wlr_output->name);
+	if (persisted_transform >= 0) {
+		wlr_output_state_set_transform(&output->pending,
+			(enum wl_output_transform)persisted_transform);
+	}
+	double persisted_scale = jtlabwc_scaling_for_output(wlr_output->name);
+	if (persisted_scale > 0.0) {
+		wlr_output_state_set_scale(&output->pending,
+			(float)persisted_scale);
 	}
 	server.pending_output_layout_change++;
 	LABWC_src_output_c_add_output_to_layout(output);
@@ -9742,6 +9787,9 @@ LABWC_src_server_c_allow_for_sandbox(const struct wlr_security_context_v1_state 
 		"wp_presentation",
 		"wp_viewporter",
 		"wp_single_pixel_buffer_manager_v1",
+#ifdef FRACTIONAL_SCALE
+		"wp_fractional_scale_manager_v1",
+#endif
 #ifdef FULLSCREEN_TEARING
 		"wp_tearing_control_manager_v1",
 #endif
@@ -9749,6 +9797,9 @@ LABWC_src_server_c_allow_for_sandbox(const struct wlr_security_context_v1_state 
 		"zxdg_importer_v2",
 		"xdg_wm_dialog_v1",
 		"wp_alpha_modifier_v1",
+#ifdef COLOR_MANAGEMENT
+		"wp_color_manager_v1",
+#endif
 		"wp_color_representation_manager_v1",
 		"wp_linux_drm_syncobj_manager_v1",
 		"zxdg_exporter_v1",
@@ -9929,6 +9980,43 @@ server_init(void)
 	server.scene = wlr_scene_create();
 	die_if_null(server.scene);
 	server.direct_scanout_enabled = server.scene->direct_scanout;
+#ifdef COLOR_MANAGEMENT
+	if (server.renderer->features.input_color_transform) {
+		const enum wp_color_manager_v1_render_intent render_intents[] = {
+			WP_COLOR_MANAGER_V1_RENDER_INTENT_PERCEPTUAL,
+		};
+		size_t transfer_functions_len = 0;
+		enum wp_color_manager_v1_transfer_function *transfer_functions =
+			wlr_color_manager_v1_transfer_function_list_from_renderer(
+				server.renderer, &transfer_functions_len);
+
+		size_t primaries_len = 0;
+		enum wp_color_manager_v1_primaries *primaries =
+			wlr_color_manager_v1_primaries_list_from_renderer(
+				server.renderer, &primaries_len);
+
+		struct wlr_color_manager_v1 *cm = wlr_color_manager_v1_create(
+			server.wl_display, 2, &(struct wlr_color_manager_v1_options){
+				.features = {
+					.parametric = true,
+					.set_mastering_display_primaries = true,
+				},
+				.render_intents = render_intents,
+				.render_intents_len = ARRAY_SIZE(render_intents),
+				.transfer_functions = transfer_functions,
+				.transfer_functions_len = transfer_functions_len,
+				.primaries = primaries,
+				.primaries_len = primaries_len,
+			});
+
+		free(transfer_functions);
+		free(primaries);
+
+		if (cm) {
+			wlr_scene_set_color_manager_v1(server.scene, cm);
+		}
+	}
+#endif
 	wlr_color_representation_manager_v1_create_with_renderer(
 		server.wl_display, 1, server.renderer);
 	server.workspace_tree = lab_wlr_scene_tree_create(&server.scene->tree);
@@ -9991,6 +10079,9 @@ server_init(void)
 		wlr_security_context_manager_v1_create(server.wl_display);
 	wlr_viewporter_create(server.wl_display);
 	wlr_single_pixel_buffer_manager_v1_create(server.wl_display);
+#ifdef FRACTIONAL_SCALE
+	wlr_fractional_scale_manager_v1_create(server.wl_display, 1);
+#endif
 		server.relative_pointer_manager = wlr_relative_pointer_manager_v1_create(
 		server.wl_display);
 	server.constraints = wlr_pointer_constraints_v1_create(
@@ -12911,17 +13002,748 @@ jtlabwc_keyboard_config_apply(void)
 	}
 }
 
+/* Per-output resolution, frame rate, orientation and position persisted by
+ * jtsettings, one file per setting in ~/.config/jt/:
+ *   resolution.conf    output=NAME,width=1920,height=1080
+ *   framerate.conf     output=NAME,refresh=144
+ *   orientation.conf   output=NAME,orientation=portrait,transform=1
+ *   position.conf      output=NAME,x=0,y=0
+ * "NAME=value" lines are accepted as aliases for the output= form, and
+ * resolution also accepts mode=WxH.  The files are parsed into one small
+ * cache at startup (before any output exists, so new and hotplugged outputs
+ * are configured from it; see configure_new_output and add_output_to_layout)
+ * and again on reload, when the values are applied to the outputs that are
+ * already connected.  Positions used to live in displays.conf in the same
+ * format; it is still read when position.conf has no entries.
+ *
+ * Refresh rates are stored in Hz (decimals allowed); a value over 1000 is
+ * taken to already be in millihertz and matched approximately.  Orientation
+ * is stored as a wl_output_transform value; the words landscape/portrait
+ * (and normal, 90, 180, 270) are accepted too, with transform= winning when
+ * both are present. */
+#define JTLABWC_POSITION_CONFIG "position.conf"
 #define JTLABWC_DISPLAYS_CONFIG "displays.conf"
+#define JTLABWC_RESOLUTION_CONFIG "resolution.conf"
+#define JTLABWC_FRAMERATE_CONFIG "framerate.conf"
+#define JTLABWC_ORIENTATION_CONFIG "orientation.conf"
+#define JTLABWC_OUTPUT_CONFIG_MAX 16
+struct jtlabwc_output_entry {
+	char name[64];
+	int width, height; /* resolution.conf; 0 = unset */
+	int refresh_mhz; /* framerate.conf; 0 = unset */
+	int transform; /* orientation.conf */
+	bool have_transform;
+	int x, y; /* position.conf */
+	bool have_x, have_y;
+};
+static struct jtlabwc_output_entry
+	jtlabwc_output_entries[JTLABWC_OUTPUT_CONFIG_MAX];
+static int jtlabwc_output_entry_count;
+
+static struct jtlabwc_output_entry *
+jtlabwc_output_entry_for(const char *name, bool create)
+{
+	if (!name || !*name) {
+		return NULL;
+	}
+	for (int i = 0; i < jtlabwc_output_entry_count; i++) {
+		if (!strcasecmp(name, jtlabwc_output_entries[i].name)) {
+			return &jtlabwc_output_entries[i];
+		}
+	}
+	if (!create || jtlabwc_output_entry_count >= JTLABWC_OUTPUT_CONFIG_MAX) {
+		return NULL;
+	}
+	struct jtlabwc_output_entry *entry =
+		&jtlabwc_output_entries[jtlabwc_output_entry_count++];
+	memset(entry, 0, sizeof(*entry));
+	snprintf(entry->name, sizeof(entry->name), "%s", name);
+	return entry;
+}
+
+bool
+jtlabwc_resolution_for_output(const char *name, int *width, int *height)
+{
+	struct jtlabwc_output_entry *entry =
+		jtlabwc_output_entry_for(name, false);
+	if (!entry || entry->width <= 0 || entry->height <= 0) {
+		return false;
+	}
+	*width = entry->width;
+	*height = entry->height;
+	return true;
+}
+
+int
+jtlabwc_framerate_for_output(const char *name)
+{
+	struct jtlabwc_output_entry *entry =
+		jtlabwc_output_entry_for(name, false);
+	return entry ? entry->refresh_mhz : 0;
+}
+
+int
+jtlabwc_orientation_for_output(const char *name)
+{
+	struct jtlabwc_output_entry *entry =
+		jtlabwc_output_entry_for(name, false);
+	if (!entry || !entry->have_transform) {
+		return -1;
+	}
+	return entry->transform;
+}
+
+bool
+jtlabwc_position_for_output(const char *name, int *x, int *y)
+{
+	struct jtlabwc_output_entry *entry =
+		jtlabwc_output_entry_for(name, false);
+	if (!entry || !entry->have_x || !entry->have_y) {
+		return false;
+	}
+	*x = entry->x;
+	*y = entry->y;
+	return true;
+}
+
+static FILE *
+jtlabwc_open_jt_config(const char *filename)
+{
+	const char *home = getenv("HOME");
+	if (!home || !*home) {
+		return NULL;
+	}
+	char path[512];
+	snprintf(path, sizeof(path), "%s/.config/jt/%s", home, filename);
+	return fopen(path, "r");
+}
+
+static char *
+jtlabwc_config_line(char *line)
+{
+	char *p = line;
+	while (*p == ' ' || *p == '\t') {
+		p++;
+	}
+	char *end = p + strlen(p);
+	while (end > p && (end[-1] == '\n' || end[-1] == '\r'
+			|| end[-1] == ' ' || end[-1] == '\t')) {
+		*--end = '\0';
+	}
+	return p;
+}
+
+/* Split one config line into output name and the rest.  Handles both
+ * "output=NAME,rest" and the alias form "NAME=value" (rest = value, with
+ * *output_form false).  Returns false for lines that are neither. */
+static bool
+jtlabwc_parse_output_line(char *p, char *name, size_t name_size,
+		char **rest, bool *output_form)
+{
+	*output_form = false;
+	*rest = NULL;
+	if (!strncmp(p, "output=", 7)) {
+		char *comma = strchr(p + 7, ',');
+		if (!comma) {
+			return false;
+		}
+		*comma = '\0';
+		char *name_end = p + 7 + strlen(p + 7);
+		while (name_end > p + 7 && (name_end[-1] == ' '
+				|| name_end[-1] == '\t')) {
+			*--name_end = '\0';
+		}
+		if (!p[7]) {
+			return false;
+		}
+		snprintf(name, name_size, "%s", p + 7);
+		*rest = comma + 1;
+		*output_form = true;
+		return true;
+	}
+	char *equals = strchr(p, '=');
+	if (!equals) {
+		return false;
+	}
+	*equals = '\0';
+	char *name_end = p + strlen(p);
+	while (name_end > p && (name_end[-1] == ' ' || name_end[-1] == '\t')) {
+		*--name_end = '\0';
+	}
+	if (!*p) {
+		return false;
+	}
+	snprintf(name, name_size, "%s", p);
+	*rest = equals + 1;
+	while (**rest == ' ' || **rest == '\t') {
+		(*rest)++;
+	}
+	return true;
+}
+
+/* Value of key= in a comma-separated rest string, or NULL.  Only segment
+ * starts are matched, so "x=" does not match inside another key. */
+static const char *
+jtlabwc_kv(const char *rest, const char *key)
+{
+	size_t klen = strlen(key);
+	const char *p = rest;
+	while (p && *p) {
+		if (!strncmp(p, key, klen) && p[klen] == '=') {
+			return p + klen + 1;
+		}
+		p = strchr(p, ',');
+		if (p) {
+			p++;
+			while (*p == ' ' || *p == '\t') {
+				p++;
+			}
+		}
+	}
+	return NULL;
+}
+
+static bool
+jtlabwc_parse_int(const char *value, int *out)
+{
+	if (!value || !*value) {
+		return false;
+	}
+	char *end = NULL;
+	long parsed = strtol(value, &end, 10);
+	if (end == value || parsed < INT_MIN || parsed > INT_MAX) {
+		return false;
+	}
+	*out = (int)parsed;
+	return true;
+}
+
+static bool
+jtlabwc_parse_double(const char *value, double *out)
+{
+	if (!value || !*value) {
+		return false;
+	}
+	char *end = NULL;
+	double parsed = strtod(value, &end);
+	if (end == value || !isfinite(parsed)) {
+		return false;
+	}
+	*out = parsed;
+	return true;
+}
+
+static bool
+jtlabwc_parse_wxh(const char *value, int *width, int *height)
+{
+	int w = 0, h = 0;
+	if (!jtlabwc_parse_int(value, &w)) {
+		return false;
+	}
+	const char *x = strchr(value, 'x');
+	if (!x) {
+		x = strchr(value, 'X');
+	}
+	if (!x || !jtlabwc_parse_int(x + 1, &h) || w <= 0 || h <= 0) {
+		return false;
+	}
+	*width = w;
+	*height = h;
+	return true;
+}
+
+/* Orientation word or number to a wl_output_transform value, or -1. */
+static int
+jtlabwc_orientation_value(const char *value)
+{
+	int degrees = 0;
+	if (jtlabwc_parse_int(value, &degrees)) {
+		switch (degrees) {
+		case 0:
+		case 1:
+		case 2:
+		case 3:
+		case 4:
+		case 5:
+		case 6:
+		case 7:
+			return degrees;
+		case 90:
+			return 1;
+		case 180:
+			return 2;
+		case 270:
+			return 3;
+		default:
+			break;
+		}
+	}
+	if (!strncasecmp(value, "portrait", 8)) {
+		return 1;
+	}
+	if (!strncasecmp(value, "landscape", 9)
+			|| !strncasecmp(value, "normal", 6)) {
+		return 0;
+	}
+	return -1;
+}
+
+static int
+jtlabwc_refresh_mhz_value(const char *value)
+{
+	double hz = 0;
+	if (!jtlabwc_parse_double(value, &hz) || hz <= 0) {
+		return 0;
+	}
+	long mhz = hz > 1000.0 ? lround(hz) : lround(hz * 1000.0);
+	if (mhz <= 0 || mhz > 10000000L) {
+		return 0;
+	}
+	return (int)mhz;
+}
+
+static void
+jtlabwc_resolution_config_load(void)
+{
+	for (int i = 0; i < jtlabwc_output_entry_count; i++) {
+		jtlabwc_output_entries[i].width = 0;
+		jtlabwc_output_entries[i].height = 0;
+	}
+	FILE *file = jtlabwc_open_jt_config(JTLABWC_RESOLUTION_CONFIG);
+	if (!file) {
+		return;
+	}
+	char line[256];
+	char name[64];
+	while (fgets(line, sizeof(line), file)) {
+		char *p = jtlabwc_config_line(line);
+		if (!*p || *p == '#') {
+			continue;
+		}
+		char *rest = NULL;
+		bool output_form = false;
+		if (!jtlabwc_parse_output_line(p, name, sizeof(name), &rest,
+				&output_form)) {
+			continue;
+		}
+		int width = 0, height = 0;
+		if (output_form) {
+			const char *value;
+			if ((value = jtlabwc_kv(rest, "width")) != NULL) {
+				jtlabwc_parse_int(value, &width);
+			}
+			if ((value = jtlabwc_kv(rest, "height")) != NULL) {
+				jtlabwc_parse_int(value, &height);
+			}
+			if (width <= 0 || height <= 0) {
+				const char *mode = jtlabwc_kv(rest, "mode");
+				if (!mode) {
+					mode = jtlabwc_kv(rest, "resolution");
+				}
+				if (mode) {
+					jtlabwc_parse_wxh(mode, &width, &height);
+				}
+			}
+		} else {
+			jtlabwc_parse_wxh(rest, &width, &height);
+		}
+		if (width <= 0 || height <= 0) {
+			continue;
+		}
+		struct jtlabwc_output_entry *entry =
+			jtlabwc_output_entry_for(name, true);
+		if (entry) {
+			entry->width = width;
+			entry->height = height;
+		}
+	}
+	fclose(file);
+}
+
+static void
+jtlabwc_framerate_config_load(void)
+{
+	for (int i = 0; i < jtlabwc_output_entry_count; i++) {
+		jtlabwc_output_entries[i].refresh_mhz = 0;
+	}
+	FILE *file = jtlabwc_open_jt_config(JTLABWC_FRAMERATE_CONFIG);
+	if (!file) {
+		return;
+	}
+	static const char *const refresh_keys[] = {
+		"refresh", "framerate", "frame_rate", "rate", "hz",
+	};
+	char line[256];
+	char name[64];
+	while (fgets(line, sizeof(line), file)) {
+		char *p = jtlabwc_config_line(line);
+		if (!*p || *p == '#') {
+			continue;
+		}
+		char *rest = NULL;
+		bool output_form = false;
+		if (!jtlabwc_parse_output_line(p, name, sizeof(name), &rest,
+				&output_form)) {
+			continue;
+		}
+		int refresh_mhz = 0;
+		if (output_form) {
+			for (size_t i = 0; i < ARRAY_SIZE(refresh_keys); i++) {
+				const char *value =
+					jtlabwc_kv(rest, refresh_keys[i]);
+				if (value) {
+					refresh_mhz =
+						jtlabwc_refresh_mhz_value(value);
+					break;
+				}
+			}
+		} else {
+			refresh_mhz = jtlabwc_refresh_mhz_value(rest);
+		}
+		if (refresh_mhz <= 0) {
+			continue;
+		}
+		struct jtlabwc_output_entry *entry =
+			jtlabwc_output_entry_for(name, true);
+		if (entry) {
+			entry->refresh_mhz = refresh_mhz;
+		}
+	}
+	fclose(file);
+}
+
+static void
+jtlabwc_orientation_config_load(void)
+{
+	for (int i = 0; i < jtlabwc_output_entry_count; i++) {
+		jtlabwc_output_entries[i].have_transform = false;
+		jtlabwc_output_entries[i].transform = 0;
+	}
+	FILE *file = jtlabwc_open_jt_config(JTLABWC_ORIENTATION_CONFIG);
+	if (!file) {
+		return;
+	}
+	char line[256];
+	char name[64];
+	while (fgets(line, sizeof(line), file)) {
+		char *p = jtlabwc_config_line(line);
+		if (!*p || *p == '#') {
+			continue;
+		}
+		char *rest = NULL;
+		bool output_form = false;
+		if (!jtlabwc_parse_output_line(p, name, sizeof(name), &rest,
+				&output_form)) {
+			continue;
+		}
+		int transform = -1;
+		if (output_form) {
+			const char *value;
+			if ((value = jtlabwc_kv(rest, "orientation")) != NULL) {
+				transform = jtlabwc_orientation_value(value);
+			}
+			if ((value = jtlabwc_kv(rest, "transform")) != NULL) {
+				int parsed = 0;
+				if (jtlabwc_parse_int(value, &parsed)
+						&& parsed >= 0 && parsed <= 7) {
+					transform = parsed;
+				}
+			}
+		} else {
+			transform = jtlabwc_orientation_value(rest);
+		}
+		if (transform < 0) {
+			continue;
+		}
+		struct jtlabwc_output_entry *entry =
+			jtlabwc_output_entry_for(name, true);
+		if (entry) {
+			entry->transform = transform;
+			entry->have_transform = true;
+		}
+	}
+	fclose(file);
+}
+
+/* Parse one position file into the cache; returns how many complete
+ * positions it produced. */
+static int
+jtlabwc_position_config_parse(const char *filename)
+{
+	FILE *file = jtlabwc_open_jt_config(filename);
+	if (!file) {
+		return 0;
+	}
+	int found = 0;
+	char line[256];
+	char name[64];
+	while (fgets(line, sizeof(line), file)) {
+		char *p = jtlabwc_config_line(line);
+		if (!*p || *p == '#') {
+			continue;
+		}
+		char *rest = NULL;
+		bool output_form = false;
+		if (!jtlabwc_parse_output_line(p, name, sizeof(name), &rest,
+				&output_form)) {
+			continue;
+		}
+		int x = 0, y = 0;
+		bool have_x = false, have_y = false;
+		if (output_form) {
+			const char *value;
+			if ((value = jtlabwc_kv(rest, "x")) != NULL) {
+				have_x = jtlabwc_parse_int(value, &x);
+			}
+			if ((value = jtlabwc_kv(rest, "y")) != NULL) {
+				have_y = jtlabwc_parse_int(value, &y);
+			}
+		} else {
+			char *comma = strchr(rest, ',');
+			if (comma) {
+				have_x = jtlabwc_parse_int(rest, &x);
+				have_y = jtlabwc_parse_int(comma + 1, &y);
+			}
+		}
+		if (!have_x || !have_y) {
+			continue;
+		}
+		struct jtlabwc_output_entry *entry =
+			jtlabwc_output_entry_for(name, true);
+		if (entry) {
+			entry->x = x;
+			entry->y = y;
+			entry->have_x = true;
+			entry->have_y = true;
+			found++;
+		}
+	}
+	fclose(file);
+	return found;
+}
+
+static void
+jtlabwc_position_config_load(void)
+{
+	for (int i = 0; i < jtlabwc_output_entry_count; i++) {
+		jtlabwc_output_entries[i].have_x = false;
+		jtlabwc_output_entries[i].have_y = false;
+	}
+	if (jtlabwc_position_config_parse(JTLABWC_POSITION_CONFIG) == 0) {
+		jtlabwc_position_config_parse(JTLABWC_DISPLAYS_CONFIG);
+	}
+}
+
+/* The mode an output should use from the persisted resolution and frame
+ * rate, or NULL when neither file has an entry for it.  With a persisted
+ * resolution only modes of that size are considered; the frame rate then
+ * picks the closest refresh, and the preferred mode breaks ties. */
+struct wlr_output_mode *
+jtlabwc_persisted_mode(struct wlr_output *output)
+{
+	if (!output || !output->name) {
+		return NULL;
+	}
+	struct jtlabwc_output_entry *entry =
+		jtlabwc_output_entry_for(output->name, false);
+	if (!entry) {
+		return NULL;
+	}
+	bool have_resolution = entry->width > 0 && entry->height > 0;
+	int rate = entry->refresh_mhz;
+	if (!have_resolution && rate <= 0) {
+		return NULL;
+	}
+	struct wlr_output_mode *preferred = wlr_output_preferred_mode(output);
+	struct wlr_output_mode *best = NULL;
+	long best_diff = LONG_MAX;
+	bool best_is_preferred = false;
+	struct wlr_output_mode *mode;
+	wl_list_for_each(mode, &output->modes, link) {
+		if (have_resolution && (mode->width != entry->width
+				|| mode->height != entry->height)) {
+			continue;
+		}
+		if (rate > 0) {
+			long diff = labs((long)mode->refresh - (long)rate);
+			bool is_preferred = mode == preferred;
+			if (!best || diff < best_diff
+					|| (diff == best_diff && is_preferred
+						&& !best_is_preferred)) {
+				best = mode;
+				best_diff = diff;
+				best_is_preferred = is_preferred;
+			}
+		} else {
+			if (mode == preferred) {
+				return mode;
+			}
+			if (!best) {
+				best = mode;
+			}
+		}
+	}
+	return best;
+}
+
+/* Push the cached mode and orientation to outputs that are already
+ * connected.  Outputs already in the persisted state are left alone, so a
+ * reload after jtsettings applied a configuration through
+ * wlr-output-management is a no-op. */
+static void
+jtlabwc_output_mode_config_apply(void)
+{
+	bool changed = false;
+	struct output *output;
+	wl_list_for_each(output, &server.outputs, link) {
+		if (!output_is_usable(output) || !output->wlr_output) {
+			continue;
+		}
+		struct wlr_output *wlr_output = output->wlr_output;
+		struct wlr_output_mode *mode = jtlabwc_persisted_mode(wlr_output);
+		int transform = jtlabwc_orientation_for_output(wlr_output->name);
+		bool want_mode = mode && mode != wlr_output->current_mode;
+		bool want_transform = transform >= 0
+			&& transform != (int)wlr_output->transform;
+		if (!want_mode && !want_transform) {
+			continue;
+		}
+		struct wlr_output_state test_state;
+		wlr_output_state_init(&test_state);
+		if (want_mode) {
+			wlr_output_state_set_mode(&test_state, mode);
+		}
+		if (want_transform) {
+			wlr_output_state_set_transform(&test_state,
+				(enum wl_output_transform)transform);
+		}
+		bool tested_ok = wlr_output_test_state(wlr_output, &test_state);
+		wlr_output_state_finish(&test_state);
+		if (!tested_ok) {
+			continue;
+		}
+		if (want_mode) {
+			wlr_output_state_set_mode(&output->pending, mode);
+		}
+		if (want_transform) {
+			wlr_output_state_set_transform(&output->pending,
+				(enum wl_output_transform)transform);
+		}
+		if (output_state_commit(output)) {
+			changed = true;
+			wlr_output_schedule_frame(wlr_output);
+		}
+	}
+	if (changed) {
+		LABWC_src_output_c_do_output_layout_change();
+	}
+}
+
+/* Re-read the position cache and place the outputs that have a persisted
+ * position. */
 static void
 jtlabwc_displays_config_load(void)
 {
+	jtlabwc_position_config_load();
+	bool moved = false;
+	for (int i = 0; i < jtlabwc_output_entry_count; i++) {
+		struct jtlabwc_output_entry *entry =
+			&jtlabwc_output_entries[i];
+		if (!entry->have_x || !entry->have_y) {
+			continue;
+		}
+		struct output *out = output_from_name(entry->name);
+		if (out && out->wlr_output && server.output_layout) {
+			wlr_output_layout_add(server.output_layout,
+				out->wlr_output, entry->x, entry->y);
+			moved = true;
+		}
+	}
+	if (moved) {
+		LABWC_src_output_c_do_output_layout_change();
+	}
+}
+/* Per-output scaling persisted by jtsettings in ~/.config/jt/scaling.conf:
+ *   output=HDMI-A-1,scale=1.25
+ * A bare "scale=1.25" line applies to outputs with no entry of their own,
+ * and "NAME=1.25" is accepted as an alias for the output= form.  The file is
+ * parsed into a small cache at startup (before any output exists) and on
+ * reload; new outputs pick their scale up from the cache in
+ * LABWC_src_output_c_configure_new_output(), and reload applies it to the
+ * outputs that are already connected. */
+#define JTLABWC_SCALING_CONFIG "scaling.conf"
+#define JTLABWC_SCALING_MAX 16
+#define JTLABWC_SCALING_MIN 0.5
+#define JTLABWC_SCALING_LIMIT 4.0
+static struct {
+	char name[64];
+	double scale;
+} jtlabwc_scaling_entries[JTLABWC_SCALING_MAX];
+static int jtlabwc_scaling_count;
+static double jtlabwc_scaling_global; /* 0 = no global scale= line */
+
+double
+jtlabwc_scaling_for_output(const char *name)
+{
+	if (name && *name) {
+		for (int i = 0; i < jtlabwc_scaling_count; i++) {
+			if (!strcasecmp(name, jtlabwc_scaling_entries[i].name)) {
+				return jtlabwc_scaling_entries[i].scale;
+			}
+		}
+	}
+	return jtlabwc_scaling_global;
+}
+
+static double
+jtlabwc_scaling_value(const char *value)
+{
+	char *end = NULL;
+	double scale = strtod(value, &end);
+	if (end == value || !isfinite(scale)) {
+		return 0;
+	}
+	if (scale < JTLABWC_SCALING_MIN) {
+		scale = JTLABWC_SCALING_MIN;
+	} else if (scale > JTLABWC_SCALING_LIMIT) {
+		scale = JTLABWC_SCALING_LIMIT;
+	}
+	return scale;
+}
+
+static void
+jtlabwc_scaling_store(const char *name, double scale)
+{
+	int slot = jtlabwc_scaling_count;
+	for (int i = 0; i < jtlabwc_scaling_count; i++) {
+		if (!strcasecmp(name, jtlabwc_scaling_entries[i].name)) {
+			slot = i;
+			break;
+		}
+	}
+	if (slot == jtlabwc_scaling_count) {
+		if (jtlabwc_scaling_count >= JTLABWC_SCALING_MAX) {
+			return;
+		}
+		jtlabwc_scaling_count++;
+	}
+	snprintf(jtlabwc_scaling_entries[slot].name,
+		sizeof(jtlabwc_scaling_entries[slot].name), "%s", name);
+	jtlabwc_scaling_entries[slot].scale = scale;
+}
+
+static void
+jtlabwc_scaling_config_load(void)
+{
+	jtlabwc_scaling_count = 0;
+	jtlabwc_scaling_global = 0;
 	const char *home = getenv("HOME");
 	if (!home || !*home) {
 		return;
 	}
 	char path[512];
 	snprintf(path, sizeof(path), "%s/.config/jt/%s", home,
-		JTLABWC_DISPLAYS_CONFIG);
+		JTLABWC_SCALING_CONFIG);
 	FILE *file = fopen(path, "r");
 	if (!file) {
 		return;
@@ -12932,44 +13754,159 @@ jtlabwc_displays_config_load(void)
 		while (*p == ' ' || *p == '\t') {
 			p++;
 		}
-		if (*p == '#' || *p == '\n' || *p == '\0') {
+		char *end = p + strlen(p);
+		while (end > p && (end[-1] == '\n' || end[-1] == '\r'
+				|| end[-1] == ' ' || end[-1] == '\t')) {
+			*--end = '\0';
+		}
+		if (!*p || *p == '#') {
 			continue;
 		}
-		if (strncmp(p, "output=", 7) != 0) {
-			continue;
-		}
-		p += 7;
-		char name[128];
-		name[0] = '\0';
-		int x = 0, y = 0;
-		char *comma = strchr(p, ',');
-		if (!comma) {
-			continue;
-		}
-		size_t nlen = (size_t)(comma - p);
-		if (nlen >= sizeof(name)) {
-			nlen = sizeof(name) - 1;
-		}
-		memcpy(name, p, nlen);
-		name[nlen] = '\0';
-		char *rest = comma + 1;
-		char *xstr = strstr(rest, "x=");
-		char *ystr = strstr(rest, "y=");
-		if (xstr) {
-			x = atoi(xstr + 2);
-		}
-		if (ystr) {
-			y = atoi(ystr + 2);
-		}
-		struct output *out = output_from_name(name);
-		if (out && out->wlr_output && server.output_layout) {
-			wlr_output_layout_add(server.output_layout,
-				out->wlr_output, x, y);
+		if (!strncmp(p, "output=", 7)) {
+			char *rest = p + 7;
+			char *comma = strchr(rest, ',');
+			if (!comma) {
+				continue;
+			}
+			*comma = '\0';
+			char *name_end = rest + strlen(rest);
+			while (name_end > rest && (name_end[-1] == ' '
+					|| name_end[-1] == '\t')) {
+				*--name_end = '\0';
+			}
+			char *scale_key = strstr(comma + 1, "scale=");
+			if (!scale_key || !*rest) {
+				continue;
+			}
+			double scale = jtlabwc_scaling_value(scale_key + 6);
+			if (scale > 0.0) {
+				jtlabwc_scaling_store(rest, scale);
+			}
+		} else if (!strncmp(p, "scale=", 6)) {
+			double scale = jtlabwc_scaling_value(p + 6);
+			if (scale > 0.0) {
+				jtlabwc_scaling_global = scale;
+			}
+		} else {
+			char *equals = strchr(p, '=');
+			if (!equals) {
+				continue;
+			}
+			*equals = '\0';
+			double scale = jtlabwc_scaling_value(equals + 1);
+			if (scale > 0.0 && *p) {
+				jtlabwc_scaling_store(p, scale);
+			}
 		}
 	}
 	fclose(file);
-	LABWC_src_output_c_do_output_layout_change();
 }
+
+/* Push the cached scales to outputs that are already connected.  Outputs
+ * whose scale already matches are left alone, so a reload after jtsettings
+ * applied a configuration through wlr-output-management is a no-op. */
+static void
+jtlabwc_scaling_config_apply(void)
+{
+	bool changed = false;
+	struct output *output;
+	wl_list_for_each(output, &server.outputs, link) {
+		if (!output_is_usable(output) || !output->wlr_output) {
+			continue;
+		}
+		double scale = jtlabwc_scaling_for_output(
+			output->wlr_output->name);
+		if (scale <= 0.0) {
+			continue;
+		}
+		if (fabs((double)output->wlr_output->scale - scale) < 0.001) {
+			continue;
+		}
+		wlr_output_state_set_scale(&output->pending, (float)scale);
+		if (output_state_commit(output)) {
+			changed = true;
+			wlr_output_schedule_frame(output->wlr_output);
+		}
+	}
+	if (changed) {
+		LABWC_src_output_c_do_output_layout_change();
+	}
+}
+
+/* Fullscreen tearing persisted by jtsettings in ~/.config/jt/fstearing.conf
+ * (the filename is spelled "fstearing" on purpose).  The file holds a single
+ * boolean, written as "fullscreen_tearing=true|false"; "fstearing=",
+ * "tearing=" and "allow_tearing=" are accepted as aliases, as is a bare
+ * true/false.  On means tearing is allowed for every fullscreen window, off
+ * disables it entirely.  Reloading flips rc.allow_tearing, which the frame
+ * handler reads for every frame, so the change applies on the fly.  Tearing
+ * is off by default: with no file (or no recognised key) it stays disabled,
+ * and only an explicit true turns it on. */
+#define JTLABWC_TEARING_CONFIG "fstearing.conf"
+static void
+jtlabwc_tearing_config_load(void)
+{
+	rc.allow_tearing = LAB_TEARING_DISABLED;
+	const char *home = getenv("HOME");
+	if (!home || !*home) {
+		return;
+	}
+	char path[512];
+	snprintf(path, sizeof(path), "%s/.config/jt/%s", home,
+		JTLABWC_TEARING_CONFIG);
+	FILE *file = fopen(path, "r");
+	if (!file) {
+		return;
+	}
+	char line[256];
+	while (fgets(line, sizeof(line), file)) {
+		char *text = line;
+		while (*text == ' ' || *text == '\t') {
+			text++;
+		}
+		char *end = text + strlen(text);
+		while (end > text && (end[-1] == '\n' || end[-1] == '\r'
+				|| end[-1] == ' ' || end[-1] == '\t')) {
+			*--end = '\0';
+		}
+		if (!*text || *text == '#') {
+			continue;
+		}
+		char *key = "";
+		char *value = text;
+		char *equals = strchr(text, '=');
+		if (equals) {
+			*equals = '\0';
+			key = text;
+			value = equals + 1;
+			char *key_end = key + strlen(key);
+			while (key_end > key && (key_end[-1] == ' '
+					|| key_end[-1] == '\t')) {
+				*--key_end = '\0';
+			}
+			while (*value == ' ' || *value == '\t') {
+				value++;
+			}
+		}
+		if (!*value) {
+			continue;
+		}
+		if (*key && strcasecmp(key, "fullscreen_tearing")
+				&& strcasecmp(key, "fstearing")
+				&& strcasecmp(key, "tearing")
+				&& strcasecmp(key, "allow_tearing")) {
+			continue;
+		}
+		int on = parse_bool(value, -1);
+		if (on < 0) {
+			continue;
+		}
+		rc.allow_tearing = on ? LAB_TEARING_FULLSCREEN_FORCED
+				      : LAB_TEARING_DISABLED;
+	}
+	fclose(file);
+}
+
 static void
 jtlabwc_config_reload(void)
 {
@@ -12979,6 +13916,13 @@ jtlabwc_config_reload(void)
 	jtlabwc_keyboard_config_apply();
 	jtlabwc_keybinds_config_load();
 	jtlabwc_keybinds_config_apply();
+	jtlabwc_tearing_config_load();
+	jtlabwc_scaling_config_load();
+	jtlabwc_scaling_config_apply();
+	jtlabwc_resolution_config_load();
+	jtlabwc_framerate_config_load();
+	jtlabwc_orientation_config_load();
+	jtlabwc_output_mode_config_apply();
 	jtlabwc_displays_config_load();
 }
 
@@ -18626,11 +19570,10 @@ LABWC_src_config_rcxml_c_init_defaults(void)
 	wl_list_init(&rc.workspace_config.workspaces);
 	rc.xdg_shell_server_side_deco = true;
 	rc.ssd_keep_border = true;
-#ifdef FULLSCREEN_TEARING
-	rc.allow_tearing = LAB_TEARING_FULLSCREEN_FORCED;
-#else
+	/* Fullscreen tearing is off by default, even when compiled in: users
+	 * opt in through ~/.config/jt/fstearing.conf (see
+	 * jtlabwc_tearing_config_load()). */
 	rc.allow_tearing = LAB_TEARING_DISABLED;
-#endif
 	rc.auto_enable_outputs = true;
 	rc.primary_selection = true;
 	LABWC_src_config_rcxml_c_init_font_defaults(&rc.font_activewindow);
@@ -19121,6 +20064,16 @@ main(int argc, char *argv[])
 	rcxml_init();
 	(void)jtlabwc_fonts_config_load();
 	jtlabwc_input_config_load();
+	/* Persisted tearing allowance, per-output scales, resolutions, frame
+	 * rates, orientations and positions.  These must be read before the
+	 * backend starts so the first outputs are configured with them; the
+	 * values are cached for outputs that appear later. */
+	jtlabwc_tearing_config_load();
+	jtlabwc_scaling_config_load();
+	jtlabwc_resolution_config_load();
+	jtlabwc_framerate_config_load();
+	jtlabwc_orientation_config_load();
+	jtlabwc_position_config_load();
 	char pid[32];
 	snprintf(pid, sizeof(pid), "%d", getpid());
 	if (setenv("LABWC_PID", pid, true) < 0) {
