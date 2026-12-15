@@ -19774,7 +19774,7 @@ static const char * const LABWC_src_config_session_c_autostart_commands[] = {
 	"jtstartup",
 	"jtwpi",
 	"jtpolkit",
-	"jtern --server",
+	"jterm --server",
 	NULL,
 };
 static const char * const LABWC_src_config_session_c_shutdown_commands[] = {
