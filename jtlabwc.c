@@ -118,10 +118,7 @@ const char *action_get_str(struct action *action, const char *key,
 bool action_is_valid(struct action *action);
 bool action_is_show_menu(struct action *action);
 void action_arg_add_str(struct action *action, const char *key, const char *value);
-struct wl_list *action_get_actionlist(struct action *action, const char *key);
-struct wl_list *action_get_querylist(struct action *action, const char *key);
 void action_arg_from_xml_node(struct action *action, const char *nodename, const char *content);
-bool actions_contain_toggle_keybinds(struct wl_list *action_list);
 void actions_run(struct view *activator, struct wl_list *actions, struct cursor_context *ctx);
 void action_free(struct action *action);
 void action_list_free(struct wl_list *action_list);
@@ -195,24 +192,6 @@ enum lab_view_criteria {
 	LAB_VIEW_CRITERIA_NO_ALWAYS_ON_TOP        = 1 << 6,
 	LAB_VIEW_CRITERIA_NO_SKIP_WINDOW_SWITCHER = 1 << 7,
 	LAB_VIEW_CRITERIA_NO_OMNIPRESENT          = 1 << 8,
-};
-enum lab_window_type {
-	LAB_WINDOW_TYPE_INVALID = -1,
-	LAB_WINDOW_TYPE_DESKTOP = 0,
-	LAB_WINDOW_TYPE_DOCK,
-	LAB_WINDOW_TYPE_TOOLBAR,
-	LAB_WINDOW_TYPE_MENU,
-	LAB_WINDOW_TYPE_UTILITY,
-	LAB_WINDOW_TYPE_SPLASH,
-	LAB_WINDOW_TYPE_DIALOG,
-	LAB_WINDOW_TYPE_DROPDOWN_MENU,
-	LAB_WINDOW_TYPE_POPUP_MENU,
-	LAB_WINDOW_TYPE_TOOLTIP,
-	LAB_WINDOW_TYPE_NOTIFICATION,
-	LAB_WINDOW_TYPE_COMBO,
-	LAB_WINDOW_TYPE_DND,
-	LAB_WINDOW_TYPE_NORMAL,
-	LAB_WINDOW_TYPE_LEN
 };
 
 enum lab_tristate parse_tristate(const char *str);
@@ -314,30 +293,13 @@ bool node_type_contains(enum lab_node_type whole, enum lab_node_type part);
 enum lab_edge node_type_to_edges(enum lab_node_type type);
 
 #define TITLE_BUTTONS_MAX ((LAB_NODE_BUTTON_LAST + 1) - LAB_NODE_BUTTON_FIRST)
-enum resize_indicator_mode {
-	LAB_RESIZE_INDICATOR_NEVER = 0,
-	LAB_RESIZE_INDICATOR_ALWAYS,
-	LAB_RESIZE_INDICATOR_NON_PIXEL
-};
 enum tearing_mode {
 	LAB_TEARING_DISABLED = 0,
 	LAB_TEARING_ENABLED,
 	LAB_TEARING_FULLSCREEN,
 	LAB_TEARING_FULLSCREEN_FORCED,
 };
-enum tiling_events_mode {
-	LAB_TILING_EVENTS_NEVER = 0,
-	LAB_TILING_EVENTS_REGION = 1 << 0,
-	LAB_TILING_EVENTS_EDGE = 1 << 1,
-	LAB_TILING_EVENTS_ALWAYS =
-		(LAB_TILING_EVENTS_REGION | LAB_TILING_EVENTS_EDGE),
-};
 struct buf;
-struct usable_area_override {
-	struct border margin;
-	char *output;
-	struct wl_list link;
-};
 struct workspace_config {
 	struct wl_list link;
 	char *name;
@@ -345,22 +307,10 @@ struct workspace_config {
 struct rcxml {
 	char *config_dir;
 	bool xdg_shell_server_side_deco;
-	bool hide_maximized_window_titlebar;
-	int gap;
 	enum tearing_mode allow_tearing;
 	bool auto_enable_outputs;
-	bool reuse_output_mode;
-	uint32_t allowed_interfaces;
 	bool xwayland_persistence;
 	bool primary_selection;
-	int placement_cascade_offset_x;
-	int placement_cascade_offset_y;
-	bool focus_follow_mouse;
-	bool focus_follow_mouse_requires_movement;
-	bool raise_on_focus;
-	uint32_t raise_on_focus_delay_ms;
-	enum lab_node_type title_buttons_left[TITLE_BUTTONS_MAX];
-	int nr_title_buttons_left;
 	enum lab_node_type title_buttons_right[TITLE_BUTTONS_MAX];
 	int nr_title_buttons_right;
 	bool ssd_keep_border;
@@ -370,11 +320,9 @@ struct rcxml {
 	struct font font_menuitem;
 	struct font font_osd;
 	struct theme *theme;
-	struct wl_list usable_area_overrides;
 	int repeat_rate;
 	int repeat_delay;
 	enum lab_tristate kb_numlock_enable;
-	bool kb_layout_per_window;
 	struct wl_list keybinds;
 	long doubleclick_time;
 	struct wl_list mousebinds;
@@ -387,8 +335,6 @@ struct rcxml {
 	int snap_overlay_delay_inner;
 	int snap_overlay_delay_outer;
 	bool snap_top_maximize;
-	enum tiling_events_mode snap_tiling_events_mode;
-	enum resize_indicator_mode resize_indicator;
 	bool resize_draw_contents;
 	int resize_corner_range;
 	int resize_minimum_area;
@@ -396,13 +342,10 @@ struct rcxml {
 		char *initial_workspace_name;
 		struct wl_list workspaces;
 	} workspace_config;
-	struct wl_list regions;
-	struct wl_list window_rules;
 	unsigned int menu_ignore_button_release_period;
 };
 extern struct rcxml rc;
 void rcxml_init(void);
-uint32_t parse_privileged_interface(const char *name);
 struct input {
 	struct wlr_input_device *wlr_input_device;
 	struct seat *seat;
@@ -430,13 +373,10 @@ void keyboard_group_init(struct seat *seat);
 void keyboard_group_finish(struct seat *seat);
 void keyboard_setup_handlers(struct keyboard *keyboard);
 void keyboard_set_numlock(struct wlr_keyboard *keyboard);
-void keyboard_update_layout(struct seat *seat, xkb_layout_index_t layout);
 void keyboard_cancel_keybind_repeat(struct keyboard *keyboard);
 uint32_t keyboard_get_all_modifiers(struct seat *seat);
 
 struct seat;
-void key_state_indicator_update(struct seat *seat);
-void key_state_indicator_toggle(void);
 uint32_t *key_state_pressed_sent_keycodes(void);
 int key_state_nr_pressed_sent_keycodes(void);
 void key_state_set_pressed(uint32_t keycode, bool is_pressed);
@@ -546,16 +486,11 @@ bool cursor_process_button_press(struct seat *seat, uint32_t button, uint32_t ti
 bool cursor_process_button_release(struct seat *seat, uint32_t button, uint32_t time_msec);
 bool cursor_finish_button_release(struct seat *seat, uint32_t button);
 void cursor_init(struct seat *seat);
-void cursor_emulate_axis(struct seat *seat,
-		struct wlr_input_device *device,
-		enum wl_pointer_axis orientation, double delta, double delta_discrete,
-		enum wl_pointer_axis_source source, uint32_t time_msec);
 void cursor_finish(struct seat *seat);
 struct seat;
 struct overlay {
 	struct lab_scene_rect *rect;
 	struct {
-		struct region *region;
 		enum lab_edge edge;
 		struct output *output;
 	} active;
@@ -582,7 +517,6 @@ struct seat {
 		double delta;
 		double delta_discrete;
 	} accumulated_scrolls[2];
-	bool cursor_scroll_wheel_emulation;
 	struct {
 		struct wlr_surface *surface;
 		struct wl_listener surface_destroy;
@@ -591,7 +525,6 @@ struct seat {
 	struct wlr_layer_surface_v1 *focused_layer;
 	struct input_method_relay *input_method_relay;
 	struct cursor_context_saved pressed;
-	struct cursor_context_saved last_cursor_ctx;
 	struct lab_set bound_buttons;
 	struct {
 		bool active;
@@ -603,7 +536,6 @@ struct seat {
 		struct wlr_scene_tree *icons;
 	} drag;
 	struct overlay overlay;
-	bool region_prevent_snap;
 	struct wl_list inputs;
 	struct wl_listener new_input;
 	struct wl_listener focus_change;
@@ -637,8 +569,6 @@ struct server {
 	uint32_t wlr_version;
 	struct wl_display *wl_display;
 	struct wl_event_loop *wl_event_loop;
-	struct view *pending_auto_raise_view;
-	struct wl_event_source *pending_auto_raise_timer;
 	struct wlr_renderer *renderer;
 	struct wlr_allocator *allocator;
 	struct wlr_backend *backend;
@@ -739,11 +669,9 @@ void xdg_popup_create(struct view *view, struct wlr_xdg_popup *wlr_popup);
 void xdg_shell_init(void);
 void xdg_shell_finish(void);
 void desktop_focus_view(struct view *view, bool raise);
-void desktop_cancel_pending_auto_raise(void);
 void desktop_focus_view_or_surface(struct seat *seat, struct view *view,
 	struct wlr_surface *surface, bool raise);
 void desktop_arrange_all_views(void);
-void desktop_focus_output(struct output *output);
 void desktop_update_top_layer_visibility(void);
 void desktop_focus_topmost_view(void);
 void seat_init(void);
@@ -844,7 +772,6 @@ struct output {
 	struct wlr_scene_tree *layer_popup_tree;
 	struct wlr_scene_tree *session_lock_tree;
 	struct wlr_box usable_area;
-	struct wl_list regions;
 	struct wl_listener destroy;
 	struct wl_listener frame;
 	struct wl_listener request_state;
@@ -875,24 +802,6 @@ struct output;
 struct wl_list;
 struct wlr_box;
 struct multi_rect;
-struct region {
-	struct wl_list link;
-	struct output *output;
-	char *name;
-	struct wlr_box geo;
-	struct wlr_box percentage;
-	struct {
-		int x;
-		int y;
-	} center;
-};
-bool regions_should_snap(void);
-void regions_reconfigure_output(struct output *output);
-void regions_update_geometry(struct output *output);
-void regions_evacuate_output(struct output *output);
-void regions_destroy(struct seat *seat, struct wl_list *regions);
-struct region *regions_from_cursor(void);
-struct region *regions_from_name(const char *region_name, struct output *output);
 void show_desktop_toggle(void);
 void show_desktop_reset(void);
 struct wlr_cursor;
@@ -909,12 +818,10 @@ void ssd_set_active(struct ssd *ssd, bool active);
 void ssd_update_geometry(struct ssd *ssd);
 void ssd_destroy(struct ssd *ssd);
 void ssd_set_titlebar(struct ssd *ssd, bool enabled);
-void ssd_enable_keybind_inhibit_indicator(struct ssd *ssd, bool enable);
 void ssd_update_hovered_button(struct wlr_scene_node *node);
 void ssd_button_free(struct ssd_button *button);
 enum lab_node_type ssd_get_resizing_type(const struct ssd *ssd,
 	struct wlr_cursor *cursor);
-enum lab_ssd_mode ssd_mode_parse(const char *mode);
 struct border ssd_thickness(struct view *view);
 struct wlr_box ssd_max_extents(struct view *view);
 
@@ -954,7 +861,6 @@ struct theme {
 	int window_titlebar_padding_width;
 	int window_titlebar_padding_height;
 	int titlebar_height;
-	float window_toggled_keybinds_color[4];
 	int window_button_width;
 	int window_button_height;
 	int window_button_spacing;
@@ -994,8 +900,7 @@ struct theme {
 	float osd_bg_color[4];
 	float osd_border_color[4];
 	float osd_label_text_color[4];
-	struct theme_snapping_overlay
-		snapping_overlay_region, snapping_overlay_edge;
+	struct theme_snapping_overlay snapping_overlay_edge;
 };
 void theme_init(struct theme *theme);
 void theme_finish(struct theme *theme);
@@ -1059,8 +964,6 @@ struct view_impl {
 	enum view_wants_focus (*wants_focus)(struct view *self);
 	void (*offer_focus)(struct view *self);
 	bool (*has_strut_partial)(struct view *self);
-	bool (*contains_window_type)(struct view *view,
-		enum lab_window_type window_type);
 	pid_t (*get_pid)(struct view *view);
 };
 struct view {
@@ -1096,10 +999,6 @@ struct view {
 	enum view_layer layer;
 	bool visible_on_all_workspaces;
 	enum lab_edge tiled;
-	bool inhibits_keybinds;
-	xkb_layout_index_t keyboard_layout;
-	struct region *tiled_region;
-	char *tiled_region_evacuate;
 	struct wlr_box current;
 	struct wlr_box pending;
 	struct wlr_box natural_geometry;
@@ -1113,13 +1012,6 @@ struct view {
 	struct wl_event_source *pending_configure_timeout;
 	struct ssd *ssd;
 	struct jtlabwc_border_anim border_anim;
-	struct resize_indicator {
-		int width, height;
-		struct wlr_scene_tree *tree;
-		struct wlr_scene_rect *border;
-		struct wlr_scene_rect *background;
-		struct scaled_font_buffer *text;
-	} resize_indicator;
 	struct resize_outlines {
 		struct wlr_box view_geo;
 		struct lab_scene_rect *rect;
@@ -1146,23 +1038,6 @@ struct view {
 		struct wl_signal destroy;
 	} events;
 };
-struct view_query {
-	struct wl_list link;
-	char *identifier;
-	char *title;
-	enum lab_window_type window_type;
-	char *sandbox_engine;
-	char *sandbox_app_id;
-	enum lab_tristate maximized;
-	enum lab_tristate iconified;
-	enum lab_tristate focused;
-	enum lab_tristate omnipresent;
-	enum lab_edge tiled;
-	char *tiled_region;
-	char *desktop;
-	enum lab_ssd_mode decoration;
-	char *monitor;
-};
 struct xdg_toplevel_view {
 	struct view base;
 	struct wlr_xdg_surface *xdg_surface;
@@ -1173,8 +1048,6 @@ struct xdg_toplevel_view {
 	struct wl_listener new_popup;
 };
 struct view *view_from_wlr_surface(struct wlr_surface *surface);
-void view_query_free(struct view_query *view);
-bool view_matches_query(struct view *view, struct view_query *query);
 #define for_each_view(view, head, criteria)           \
 	for (view = view_next(head, NULL, criteria);  \
 	     view;                                    \
@@ -1186,7 +1059,6 @@ void view_array_append(struct wl_array *views,
 enum view_wants_focus view_wants_focus(struct view *view);
 struct wlr_box view_get_edge_snap_box(struct view *view, struct output *output,
 	enum lab_edge edge);
-struct wlr_box view_get_region_snap_box(struct view *view, struct region *region);
 bool view_is_focusable(struct view *view);
 void view_offer_focus(struct view *view);
 struct wlr_box view_get_edge_snap_box(struct view *view, struct output *output,
@@ -1194,15 +1066,10 @@ struct wlr_box view_get_edge_snap_box(struct view *view, struct output *output,
 void mappable_connect(struct mappable *mappable, struct wlr_surface *surface,
 	wl_notify_func_t notify_map, wl_notify_func_t notify_unmap);
 void mappable_disconnect(struct mappable *mappable);
-void view_toggle_keybinds(struct view *view);
-bool view_inhibits_actions(struct view *view, struct wl_list *actions);
 void view_set_activated(struct view *view, bool activated);
 void view_set_output(struct view *view, struct output *output);
 void view_close(struct view *view);
 void view_move_resize(struct view *view, struct wlr_box geo);
-void view_resize_relative(struct view *view,
-	int left, int right, int top, int bottom);
-void view_move_relative(struct view *view, int x, int y);
 void view_move(struct view *view, int x, int y);
 void view_moved(struct view *view);
 void view_minimize(struct view *view, bool minimized);
@@ -1225,24 +1092,17 @@ bool view_wants_decorations(struct view *view);
 void view_toggle_decorations(struct view *view);
 void view_set_layer(struct view *view, enum view_layer layer);
 void view_toggle_always_on_top(struct view *view);
-void view_toggle_always_on_bottom(struct view *view);
 void view_toggle_visible_on_all_workspaces(struct view *view);
 bool view_is_tiled(struct view *view);
-bool view_is_tiled_and_notify_tiled(struct view *view);
 bool view_is_floating(struct view *view);
 void view_move_to_workspace(struct view *view, struct workspace *workspace);
 bool view_titlebar_visible(struct view *view);
 void view_set_ssd_mode(struct view *view, enum lab_ssd_mode mode);
-void view_set_decorations(struct view *view, enum lab_ssd_mode mode, bool force_ssd);
 void view_toggle_fullscreen(struct view *view);
 void view_save_last_placement(struct view *view);
 void view_adjust_for_layout_change(struct view *view);
-void view_move_to_edge(struct view *view, enum lab_edge direction);
-void view_shrink_to_edge(struct view *view, enum lab_edge direction);
 void view_snap_to_edge(struct view *view, enum lab_edge direction,
 	bool across_outputs, bool combine);
-void view_snap_to_region(struct view *view, struct region *region);
-void view_move_to_output(struct view *view, struct output *output);
 void view_move_to_front(struct view *view);
 void view_move_to_back(struct view *view);
 bool view_is_modal_dialog(struct view *view);
@@ -1254,7 +1114,6 @@ void view_set_app_id(struct view *view, const char *app_id);
 void view_reload_ssd(struct view *view);
 struct view_size_hints view_get_size_hints(struct view *view);
 void view_adjust_size(struct view *view, int *w, int *h);
-void view_evacuate_region(struct view *view);
 void view_on_output_destroy(struct view *view);
 void view_update_visibility(struct view *view);
 void view_init(struct view *view);
@@ -1439,36 +1298,6 @@ struct scaled_buffer_cache_entry {
 };
 struct lab_data_buffer;
 struct lab_data_buffer *img_xbm_load_from_bitmap(const char *bitmap, float *rgba);
-enum window_rule_event {
-	LAB_WINDOW_RULE_EVENT_ON_FIRST_MAP = 0,
-};
-enum property {
-	LAB_PROP_UNSPECIFIED = 0,
-	LAB_PROP_UNSET,
-	LAB_PROP_FALSE,
-	LAB_PROP_TRUE,
-};
-struct window_rule {
-	char *identifier;
-	char *title;
-	enum lab_window_type window_type;
-	char *sandbox_engine;
-	char *sandbox_app_id;
-	bool match_once;
-	enum window_rule_event event;
-	struct wl_list actions;
-	enum property server_decoration;
-	enum property skip_taskbar;
-	enum property skip_window_switcher;
-	enum property ignore_focus_request;
-	enum property ignore_configure_request;
-	enum property fixed_position;
-	enum property allow_always_on_top;
-	struct wl_list link;
-};
-struct view;
-void window_rules_apply(struct view *view, enum window_rule_event event);
-enum property window_rules_get_property(struct view *view, const char *property);
 struct wlr_scene_tree;
 struct wlr_scene_node;
 struct wlr_scene_buffer;
@@ -1482,7 +1311,6 @@ struct scaled_img_buffer {
 };
 struct scaled_img_buffer *scaled_img_buffer_create(struct wlr_scene_tree *parent,
 	struct lab_img *img, int width, int height);
-bool match_glob(const char *pattern, const char *string);
 struct seat;
 void dnd_init(struct seat *seat);
 void dnd_icons_show(struct seat *seat, bool show);
@@ -1598,7 +1426,6 @@ struct xwayland_view {
 	struct wl_listener set_decorations;
 	struct wl_listener set_override_redirect;
 	struct wl_listener set_strut_partial;
-	struct wl_listener set_window_type;
 	struct wl_listener focus_in;
 	struct {
 		struct wl_listener always_on_top;
@@ -1672,7 +1499,6 @@ struct keybind {
 	struct wl_list actions;
 	struct wl_list link;
 	bool on_release;
-	bool override_inhibition;
 };
 struct keybind *keybind_create(const char *keybind);
 void keybind_destroy(struct keybind *keybind);
@@ -1708,9 +1534,6 @@ bool output_state_commit(struct output *output);
 struct view;
 struct server;
 struct view;
-void resize_indicator_show(struct view *view);
-void resize_indicator_update(struct view *view);
-void resize_indicator_hide(struct view *view);
 struct view;
 struct wlr_box;
 enum lab_libinput_device_type {
@@ -1766,12 +1589,6 @@ void xdg_server_decoration_finish(void);
 	} while (0)
 struct view;
 struct wlr_box;
-void snap_move_to_edge(struct view *view,
-	enum lab_edge direction, int *dx, int *dy);
-void snap_shrink_to_next_edge(struct view *view,
-	enum lab_edge direction, struct wlr_box *geo);
-void snap_invalidate_edge_cache(struct view *view);
-void snap_update_cache_geometry(struct view *view);
 struct ssd {
 	struct view *view;
 	struct wlr_scene_tree *tree;
@@ -1780,7 +1597,6 @@ struct ssd {
 		struct wlr_box geometry;
 	} state;
 	bool active;
-	bool inhibits_keybinds;
 	struct ssd_extents_scene {
 		struct wlr_scene_tree *tree;
 		struct wlr_scene_rect *top, *bottom, *left, *right;
@@ -1793,7 +1609,6 @@ struct ssd {
 		struct wlr_scene_buffer *bar;
 		/* The accent stripe is shown only while the window is focused. */
 		struct wlr_scene_rect *accent_line;
-		struct wl_list buttons_left;
 		struct wl_list buttons_right;
 	} titlebar;
 	struct ssd_border_scene {
@@ -2320,37 +2135,6 @@ static struct mouse_combos {
 		.event = "Click",
 		.action = "ToggleMaximize",
 	}, {
-		.context = "AllDesktops",
-		.button = "Left",
-		.event = "Click",
-		.action = "ToggleOmnipresent",
-	}, {
-		.context = "WindowMenu",
-		.button = "Left",
-		.event = "Click",
-		.action = "ShowMenu",
-		.attributes[0] = {
-			.name = "menu",
-			.value = "client-menu",
-		},
-		.attributes[1] = {
-			.name = "atCursor",
-			.value = "no",
-		},
-	}, {
-		.context = "WindowMenu",
-		.button = "Right",
-		.event = "Click",
-		.action = "ShowMenu",
-		.attributes[0] = {
-			.name = "menu",
-			.value = "client-menu",
-		},
-		.attributes[1] = {
-			.name = "atCursor",
-			.value = "no",
-		},
-	}, {
 		.context = "Client",
 		.button = "Left",
 		.event = "Press",
@@ -2388,8 +2172,6 @@ enum LABWC_src_action_c_action_arg_type {
 	LAB_ACTION_ARG_STR = 0,
 	LAB_ACTION_ARG_BOOL,
 	LAB_ACTION_ARG_INT,
-	LAB_ACTION_ARG_QUERY_LIST,
-	LAB_ACTION_ARG_ACTION_LIST,
 };
 struct action_arg {
 	struct wl_list link;
@@ -2408,59 +2190,26 @@ struct LABWC_src_action_c_action_arg_int {
 	struct action_arg base;
 	int value;
 };
-struct LABWC_src_action_c_action_arg_list {
-	struct action_arg base;
-	struct wl_list value;
-};
 #define ACTION_TYPE_LIST(X) \
-	X(NONE, "None") \
 	X(CLOSE, "Close") \
-	X(KILL, "Kill") \
 	X(EXECUTE, "Execute") \
-	X(EXIT, "Exit") \
-	X(MOVE_TO_EDGE, "MoveToEdge") \
-	X(TOGGLE_SNAP_TO_EDGE, "ToggleSnapToEdge") \
 	X(SNAP_TO_EDGE, "SnapToEdge") \
-	X(SHRINK_TO_EDGE, "ShrinkToEdge") \
 	X(SHOW_MENU, "ShowMenu") \
 	X(TOGGLE_MAXIMIZE, "ToggleMaximize") \
-	X(MAXIMIZE, "Maximize") \
-	X(UNMAXIMIZE, "UnMaximize") \
 	X(TOGGLE_FULLSCREEN, "ToggleFullscreen") \
-	X(SET_DECORATIONS, "SetDecorations") \
 	X(TOGGLE_DECORATIONS, "ToggleDecorations") \
 	X(TOGGLE_ALWAYS_ON_TOP, "ToggleAlwaysOnTop") \
-	X(TOGGLE_ALWAYS_ON_BOTTOM, "ToggleAlwaysOnBottom") \
 	X(TOGGLE_OMNIPRESENT, "ToggleOmnipresent") \
 	X(FOCUS, "Focus") \
 	X(UNFOCUS, "Unfocus") \
 	X(ICONIFY, "Iconify") \
 	X(RAISE, "Raise") \
-	X(LOWER, "Lower") \
 	X(MOVE, "Move") \
 	X(RESIZE, "Resize") \
-	X(RESIZE_RELATIVE, "ResizeRelative") \
-	X(MOVETO, "MoveTo") \
-	X(RESIZETO, "ResizeTo") \
-	X(MOVE_RELATIVE, "MoveRelative") \
 	X(SEND_TO_DESKTOP, "SendToDesktop") \
 	X(GO_TO_DESKTOP, "GoToDesktop") \
-	X(TOGGLE_SNAP_TO_REGION, "ToggleSnapToRegion") \
-	X(SNAP_TO_REGION, "SnapToRegion") \
 	X(UNSNAP, "UnSnap") \
-	X(TOGGLE_KEYBINDS, "ToggleKeybinds") \
-	X(FOCUS_OUTPUT, "FocusOutput") \
-	X(MOVE_TO_OUTPUT, "MoveToOutput") \
-	X(FIT_TO_OUTPUT, "FitToOutput") \
-	X(IF, "If") \
-	X(FOR_EACH, "ForEach") \
-	X(TOGGLE_TEARING, "ToggleTearing") \
-	X(ENABLE_SCROLL_WHEEL_EMULATION, "EnableScrollWheelEmulation") \
-	X(DISABLE_SCROLL_WHEEL_EMULATION, "DisableScrollWheelEmulation") \
-	X(TOGGLE_SCROLL_WHEEL_EMULATION, "ToggleScrollWheelEmulation") \
-	X(TOGGLE_SHOW_DESKTOP, "ToggleShowDesktop") \
-	X(HIDE_CURSOR, "HideCursor") \
-	X(DEBUG_TOGGLE_KEY_STATE_INDICATOR, "DebugToggleKeyStateIndicator")
+	X(TOGGLE_SHOW_DESKTOP, "ToggleShowDesktop")
 enum action_type {
 	ACTION_TYPE_INVALID = 0,
 #define X(name, str) ACTION_TYPE_##name,
@@ -2541,18 +2290,6 @@ LABWC_src_action_c_action_get_int(struct action *action, const char *key, int de
 	struct LABWC_src_action_c_action_arg_int *arg = LABWC_src_action_c_action_get_arg(action, key, LAB_ACTION_ARG_INT);
 	return arg ? arg->value : default_value;
 }
-struct wl_list *
-action_get_querylist(struct action *action, const char *key)
-{
-	struct LABWC_src_action_c_action_arg_list *arg = LABWC_src_action_c_action_get_arg(action, key, LAB_ACTION_ARG_QUERY_LIST);
-	return arg ? &arg->value : NULL;
-}
-struct wl_list *
-action_get_actionlist(struct action *action, const char *key)
-{
-	struct LABWC_src_action_c_action_arg_list *arg = LABWC_src_action_c_action_get_arg(action, key, LAB_ACTION_ARG_ACTION_LIST);
-	return arg ? &arg->value : NULL;
-}
 void
 action_arg_from_xml_node(struct action *action, const char *nodename, const char *content)
 {
@@ -2566,27 +2303,20 @@ action_arg_from_xml_node(struct action *action, const char *nodename, const char
 			goto cleanup;
 		}
 		break;
-	case ACTION_TYPE_MOVE_TO_EDGE:
-	case ACTION_TYPE_TOGGLE_SNAP_TO_EDGE:
 	case ACTION_TYPE_SNAP_TO_EDGE:
-	case ACTION_TYPE_SHRINK_TO_EDGE:
 		if (!strcmp(argument, "direction")) {
-			bool tiled = (action->type == ACTION_TYPE_TOGGLE_SNAP_TO_EDGE
-					|| action->type == ACTION_TYPE_SNAP_TO_EDGE);
-			enum lab_edge edge = lab_edge_parse(content, tiled,   false);
+			enum lab_edge edge = lab_edge_parse(content, true, false);
 			if (edge == LAB_EDGE_NONE) {
 			} else {
 				LABWC_src_action_c_action_arg_add_int(action, argument, edge);
 			}
 			goto cleanup;
 		}
-		if ((action->type == ACTION_TYPE_SNAP_TO_EDGE
-					|| action->type == ACTION_TYPE_TOGGLE_SNAP_TO_EDGE)
-				&& !strcasecmp(argument, "combine")) {
+		if (!strcasecmp(argument, "combine")) {
 			LABWC_src_action_c_action_arg_add_bool(action, argument, parse_bool(content, false));
 			goto cleanup;
 		}
-		break;
+	break;
 	case ACTION_TYPE_SHOW_MENU:
 		if (!strcmp(argument, "menu")) {
 			action_arg_add_str(action, argument, content);
@@ -2605,20 +2335,6 @@ action_arg_from_xml_node(struct action *action, const char *nodename, const char
 			goto cleanup;
 		}
 		break;
-	case ACTION_TYPE_SET_DECORATIONS:
-		if (!strcmp(argument, "decorations")) {
-			enum lab_ssd_mode mode = ssd_mode_parse(content);
-			if (mode != LAB_SSD_MODE_INVALID) {
-				LABWC_src_action_c_action_arg_add_int(action, argument, mode);
-			} else {
-			}
-			goto cleanup;
-		}
-		if (!strcasecmp(argument, "forceSSD")) {
-			LABWC_src_action_c_action_arg_add_bool(action, argument, parse_bool(content, false));
-			goto cleanup;
-		}
-		break;
 	case ACTION_TYPE_RESIZE:
 		if (!strcmp(argument, "direction")) {
 			enum lab_edge edge = lab_edge_parse(content,
@@ -2627,26 +2343,6 @@ action_arg_from_xml_node(struct action *action, const char *nodename, const char
 			} else {
 				LABWC_src_action_c_action_arg_add_int(action, argument, edge);
 			}
-			goto cleanup;
-		}
-		break;
-	case ACTION_TYPE_RESIZE_RELATIVE:
-		if (!strcmp(argument, "left") || !strcmp(argument, "right") ||
-				!strcmp(argument, "top") || !strcmp(argument, "bottom")) {
-			LABWC_src_action_c_action_arg_add_int(action, argument, atoi(content));
-			goto cleanup;
-		}
-		break;
-	case ACTION_TYPE_MOVETO:
-	case ACTION_TYPE_MOVE_RELATIVE:
-		if (!strcmp(argument, "x") || !strcmp(argument, "y")) {
-			LABWC_src_action_c_action_arg_add_int(action, argument, atoi(content));
-			goto cleanup;
-		}
-		break;
-	case ACTION_TYPE_RESIZETO:
-		if (!strcmp(argument, "width") || !strcmp(argument, "height")) {
-			LABWC_src_action_c_action_arg_add_int(action, argument, atoi(content));
 			goto cleanup;
 		}
 		break;
@@ -2671,33 +2367,6 @@ action_arg_from_xml_node(struct action *action, const char *nodename, const char
 			goto cleanup;
 		}
 		break;
-	case ACTION_TYPE_TOGGLE_SNAP_TO_REGION:
-	case ACTION_TYPE_SNAP_TO_REGION:
-		if (!strcmp(argument, "region")) {
-			action_arg_add_str(action, argument, content);
-			goto cleanup;
-		}
-		break;
-	case ACTION_TYPE_FOCUS_OUTPUT:
-	case ACTION_TYPE_MOVE_TO_OUTPUT:
-		if (!strcmp(argument, "output")) {
-			action_arg_add_str(action, argument, content);
-			goto cleanup;
-		}
-		if (!strcmp(argument, "direction")) {
-			enum lab_edge edge = lab_edge_parse(content,
-				  false,   false);
-			if (edge == LAB_EDGE_NONE) {
-			} else {
-				LABWC_src_action_c_action_arg_add_int(action, argument, edge);
-			}
-			goto cleanup;
-		}
-		if (!strcmp(argument, "wrap")) {
-			LABWC_src_action_c_action_arg_add_bool(action, argument, parse_bool(content, false));
-			goto cleanup;
-		}
-		break;
 	}
 cleanup:
 	free(argument);
@@ -2719,49 +2388,13 @@ action_create(const char *action_name)
 		return NULL;
 	}
 	enum action_type action_type = LABWC_src_action_c_action_type_from_str(action_name);
-	if (action_type == ACTION_TYPE_NONE) {
+	if (action_type == ACTION_TYPE_INVALID) {
 		return NULL;
 	}
 	struct action *action = znew(*action);
 	action->type = action_type;
 	wl_list_init(&action->args);
 	return action;
-}
-bool
-actions_contain_toggle_keybinds(struct wl_list *action_list)
-{
-	struct action *action;
-	wl_list_for_each(action, action_list, link) {
-		if (action->type == ACTION_TYPE_TOGGLE_KEYBINDS) {
-			return true;
-		}
-	}
-	return false;
-}
-static bool
-LABWC_src_action_c_action_list_is_valid(struct wl_list *actions)
-{
-	assert(actions);
-	struct action *action;
-	wl_list_for_each(action, actions, link) {
-		if (!action_is_valid(action)) {
-			return false;
-		}
-	}
-	return true;
-}
-static bool
-LABWC_src_action_c_action_branches_are_valid(struct action *action)
-{
-	static const char * const branches[] = { "then", "else", "none" };
-	for (size_t i = 0; i < ARRAY_SIZE(branches); i++) {
-		struct wl_list *children =
-			action_get_actionlist(action, branches[i]);
-		if (children && !LABWC_src_action_c_action_list_is_valid(children)) {
-			return false;
-		}
-	}
-	return true;
 }
 bool
 action_is_valid(struct action *action)
@@ -2772,10 +2405,7 @@ action_is_valid(struct action *action)
 	case ACTION_TYPE_EXECUTE:
 		arg_name = "command";
 		break;
-	case ACTION_TYPE_MOVE_TO_EDGE:
-	case ACTION_TYPE_TOGGLE_SNAP_TO_EDGE:
 	case ACTION_TYPE_SNAP_TO_EDGE:
-	case ACTION_TYPE_SHRINK_TO_EDGE:
 		arg_name = "direction";
 		arg_type = LAB_ACTION_ARG_INT;
 		break;
@@ -2786,13 +2416,6 @@ action_is_valid(struct action *action)
 	case ACTION_TYPE_SEND_TO_DESKTOP:
 		arg_name = "to";
 		break;
-	case ACTION_TYPE_TOGGLE_SNAP_TO_REGION:
-	case ACTION_TYPE_SNAP_TO_REGION:
-		arg_name = "region";
-		break;
-	case ACTION_TYPE_IF:
-	case ACTION_TYPE_FOR_EACH:
-		return LABWC_src_action_c_action_branches_are_valid(action);
 	default:
 		return true;
 	}
@@ -2816,15 +2439,6 @@ action_free(struct action *action)
 		if (arg->type == LAB_ACTION_ARG_STR) {
 			struct LABWC_src_action_c_action_arg_str *str_arg = (struct LABWC_src_action_c_action_arg_str *)arg;
 			zfree(str_arg->value);
-		} else if (arg->type == LAB_ACTION_ARG_ACTION_LIST) {
-			struct LABWC_src_action_c_action_arg_list *list_arg = (struct LABWC_src_action_c_action_arg_list *)arg;
-			action_list_free(&list_arg->value);
-		} else if (arg->type == LAB_ACTION_ARG_QUERY_LIST) {
-			struct LABWC_src_action_c_action_arg_list *list_arg = (struct LABWC_src_action_c_action_arg_list *)arg;
-			struct view_query *elm, *next;
-			wl_list_for_each_safe(elm, next, &list_arg->value, link) {
-				view_query_free(elm);
-			}
 		}
 		zfree(arg);
 	}
@@ -2925,39 +2539,6 @@ LABWC_src_action_c_view_for_action(struct view *activator, struct action *action
 		return server.active_view;
 	}
 }
-static bool
-LABWC_src_action_c_match_queries(struct view *view, struct action *action)
-{
-	assert(view);
-	struct wl_list *queries = action_get_querylist(action, "query");
-	if (!queries) {
-		return true;
-	}
-	struct view_query *query;
-	wl_list_for_each(query, queries, link) {
-		if (view_matches_query(view, query)) {
-			return true;
-		}
-	}
-	return false;
-}
-static struct output *
-LABWC_src_action_c_get_target_output(struct output *output, struct action *action)
-{
-	const char *output_name = action_get_str(action, "output", NULL);
-	struct output *target = NULL;
-	if (output_name) {
-		target = output_from_name(output_name);
-	} else {
-		enum lab_edge edge =
-			LABWC_src_action_c_action_get_int(action, "direction", LAB_EDGE_NONE);
-		bool wrap = LABWC_src_action_c_action_get_bool(action, "wrap", false);
-		target = output_get_adjacent(output, edge, wrap);
-	}
-	if (!target) {
-	}
-	return target;
-}
 
 static bool jtlab_preview_cycling;
 
@@ -2969,16 +2550,6 @@ LABWC_src_action_c_run_action(struct view *view, struct action *action,
 	case ACTION_TYPE_CLOSE:
 		if (view) {
 			view_close(view);
-		}
-		break;
-	case ACTION_TYPE_KILL:
-		if (view) {
-			assert(view->impl->get_pid);
-			pid_t pid = view->impl->get_pid(view);
-			if (pid == getpid()) {
-			} else if (pid > 0) {
-				kill(pid, SIGTERM);
-			}
 		}
 		break;
 	case ACTION_TYPE_EXECUTE: {
@@ -3006,37 +2577,12 @@ LABWC_src_action_c_run_action(struct view *view, struct action *action,
 		buf_reset(&cmd);
 		break;
 	}
-	case ACTION_TYPE_EXIT:
-		wl_display_terminate(server.wl_display);
-		break;
-	case ACTION_TYPE_MOVE_TO_EDGE:
-		if (view) {
-			enum lab_edge edge = LABWC_src_action_c_action_get_int(action, "direction", 0);
-			view_move_to_edge(view, edge);
-		}
-		break;
-	case ACTION_TYPE_TOGGLE_SNAP_TO_EDGE:
 	case ACTION_TYPE_SNAP_TO_EDGE:
 		if (view) {
 			enum lab_edge edge = LABWC_src_action_c_action_get_int(action, "direction", 0);
-			if (action->type == ACTION_TYPE_TOGGLE_SNAP_TO_EDGE
-					&& !view->maximized
-					&& !view->fullscreen
-					&& view_is_tiled(view)
-					&& view->tiled == edge) {
-				view_set_untiled(view);
-				view_apply_natural_geometry(view);
-				break;
-			}
 			bool combine = LABWC_src_action_c_action_get_bool(action, "combine", false);
 			view_snap_to_edge(view, edge,   true,
 				combine);
-		}
-		break;
-	case ACTION_TYPE_SHRINK_TO_EDGE:
-		if (view) {
-			enum lab_edge edge = LABWC_src_action_c_action_get_int(action, "direction", 0);
-			view_shrink_to_edge(view, edge);
 		}
 		break;
 	case ACTION_TYPE_SHOW_MENU:
@@ -3051,28 +2597,9 @@ LABWC_src_action_c_run_action(struct view *view, struct action *action,
 			view_toggle_maximize(view);
 		}
 		break;
-	case ACTION_TYPE_MAXIMIZE:
-		if (view) {
-			view_maximize(view, true);
-		}
-		break;
-	case ACTION_TYPE_UNMAXIMIZE:
-		if (view) {
-			view_maximize(view, false);
-		}
-		break;
 	case ACTION_TYPE_TOGGLE_FULLSCREEN:
 		if (view) {
 			view_toggle_fullscreen(view);
-		}
-		break;
-	case ACTION_TYPE_SET_DECORATIONS:
-		if (view) {
-			enum lab_ssd_mode mode = LABWC_src_action_c_action_get_int(action,
-				"decorations", LAB_SSD_MODE_FULL);
-			bool force_ssd = LABWC_src_action_c_action_get_bool(action,
-				"forceSSD", false);
-			view_set_decorations(view, mode, force_ssd);
 		}
 		break;
 	case ACTION_TYPE_TOGGLE_DECORATIONS:
@@ -3083,11 +2610,6 @@ LABWC_src_action_c_run_action(struct view *view, struct action *action,
 	case ACTION_TYPE_TOGGLE_ALWAYS_ON_TOP:
 		if (view) {
 			view_toggle_always_on_top(view);
-		}
-		break;
-	case ACTION_TYPE_TOGGLE_ALWAYS_ON_BOTTOM:
-		if (view) {
-			view_toggle_always_on_bottom(view);
 		}
 		break;
 	case ACTION_TYPE_TOGGLE_OMNIPRESENT:
@@ -3113,11 +2635,6 @@ LABWC_src_action_c_run_action(struct view *view, struct action *action,
 			view_move_to_front(view);
 		}
 		break;
-	case ACTION_TYPE_LOWER:
-		if (view) {
-			view_move_to_back(view);
-		}
-		break;
 	case ACTION_TYPE_MOVE:
 		if (view) {
 			if (view != server.seat.pressed.ctx.view) {
@@ -3136,43 +2653,6 @@ LABWC_src_action_c_run_action(struct view *view, struct action *action,
 			}
 			interactive_begin(view, LAB_INPUT_STATE_RESIZE,
 				resize_edges);
-		}
-		break;
-	case ACTION_TYPE_RESIZE_RELATIVE:
-		if (view) {
-			int left = LABWC_src_action_c_action_get_int(action, "left", 0);
-			int right = LABWC_src_action_c_action_get_int(action, "right", 0);
-			int top = LABWC_src_action_c_action_get_int(action, "top", 0);
-			int bottom = LABWC_src_action_c_action_get_int(action, "bottom", 0);
-			view_resize_relative(view, left, right, top, bottom);
-		}
-		break;
-	case ACTION_TYPE_MOVETO:
-		if (view) {
-			int x = LABWC_src_action_c_action_get_int(action, "x", 0);
-			int y = LABWC_src_action_c_action_get_int(action, "y", 0);
-			struct border margin = ssd_thickness(view);
-			view_move(view, x + margin.left, y + margin.top);
-		}
-		break;
-	case ACTION_TYPE_RESIZETO:
-		if (view) {
-			int width = LABWC_src_action_c_action_get_int(action, "width", 0);
-			int height = LABWC_src_action_c_action_get_int(action, "height", 0);
-			struct wlr_box box = {
-				.x = view->pending.x,
-				.y = view->pending.y,
-				.width = width ? : view->pending.width,
-				.height = height ? : view->pending.height,
-			};
-			view_move_resize(view, box);
-		}
-		break;
-	case ACTION_TYPE_MOVE_RELATIVE:
-		if (view) {
-			int x = LABWC_src_action_c_action_get_int(action, "x", 0);
-			int y = LABWC_src_action_c_action_get_int(action, "y", 0);
-			view_move_relative(view, x, y);
 		}
 		break;
 	case ACTION_TYPE_SEND_TO_DESKTOP:
@@ -3209,49 +2689,6 @@ LABWC_src_action_c_run_action(struct view *view, struct action *action,
 		}
 		break;
 	}
-	case ACTION_TYPE_MOVE_TO_OUTPUT: {
-		if (!view) {
-			break;
-		}
-		struct output *target_output =
-			LABWC_src_action_c_get_target_output(view->output, action);
-		if (target_output) {
-			view_move_to_output(view, target_output);
-		}
-		break;
-	}
-	case ACTION_TYPE_FIT_TO_OUTPUT:
-		if (!view) {
-			break;
-		}
-		view_constrain_size_to_that_of_usable_area(view);
-		break;
-	case ACTION_TYPE_TOGGLE_SNAP_TO_REGION:
-	case ACTION_TYPE_SNAP_TO_REGION: {
-		if (!view) {
-			break;
-		}
-		struct output *output = view->output;
-		if (!output_is_usable(output)) {
-			break;
-		}
-		const char *region_name = action_get_str(action, "region", NULL);
-		struct region *region = regions_from_name(region_name, output);
-		if (region) {
-			if (action->type == ACTION_TYPE_TOGGLE_SNAP_TO_REGION
-					&& !view->maximized
-					&& !view->fullscreen
-					&& view_is_tiled(view)
-					&& view->tiled_region == region) {
-				view_set_untiled(view);
-				view_apply_natural_geometry(view);
-				break;
-			}
-			view_snap_to_region(view, region);
-		} else {
-		}
-		break;
-	}
 	case ACTION_TYPE_UNSNAP:
 		if (view && !view->fullscreen && !view_is_floating(view)) {
 			view_maximize(view, false);
@@ -3259,96 +2696,8 @@ LABWC_src_action_c_run_action(struct view *view, struct action *action,
 			view_apply_natural_geometry(view);
 		}
 		break;
-	case ACTION_TYPE_TOGGLE_KEYBINDS:
-		if (view) {
-			view_toggle_keybinds(view);
-		}
-		break;
-	case ACTION_TYPE_FOCUS_OUTPUT: {
-		struct output *output = output_nearest_to_cursor();
-		struct output *target_output =
-			LABWC_src_action_c_get_target_output(output, action);
-		if (target_output) {
-			desktop_focus_output(target_output);
-		}
-		break;
-	}
-	case ACTION_TYPE_IF: {
-		if (view) {
-			struct wl_list *actions;
-			if (LABWC_src_action_c_match_queries(view, action)) {
-				actions = action_get_actionlist(action, "then");
-			} else {
-				actions = action_get_actionlist(action, "else");
-			}
-			if (actions) {
-				actions_run(view, actions, ctx);
-			}
-		}
-		break;
-	}
-	case ACTION_TYPE_FOR_EACH: {
-		struct wl_list *actions = NULL;
-		bool matches = false;
-		struct wl_array views;
-		wl_array_init(&views);
-		view_array_append(&views, LAB_VIEW_CRITERIA_NONE);
-		struct view **item;
-		wl_array_for_each(item, &views) {
-			if (LABWC_src_action_c_match_queries(*item, action)) {
-				matches = true;
-				actions = action_get_actionlist(action, "then");
-			} else {
-				actions = action_get_actionlist(action, "else");
-			}
-			if (actions) {
-				actions_run(*item, actions, ctx);
-			}
-		}
-		wl_array_release(&views);
-		if (!matches) {
-			actions = action_get_actionlist(action, "none");
-			if (actions) {
-				actions_run(view, actions, NULL);
-			}
-		}
-		break;
-	}
-	case ACTION_TYPE_TOGGLE_TEARING:
-		if (view) {
-			switch (view->force_tearing) {
-			case LAB_STATE_UNSPECIFIED:
-				view->force_tearing =
-					output_get_tearing_allowance(view->output)
-						? LAB_STATE_DISABLED : LAB_STATE_ENABLED;
-				break;
-			case LAB_STATE_DISABLED:
-				view->force_tearing = LAB_STATE_ENABLED;
-				break;
-			case LAB_STATE_ENABLED:
-				view->force_tearing = LAB_STATE_DISABLED;
-				break;
-			}
-		}
-		break;
-	case ACTION_TYPE_ENABLE_SCROLL_WHEEL_EMULATION:
-		server.seat.cursor_scroll_wheel_emulation = true;
-		break;
-	case ACTION_TYPE_DISABLE_SCROLL_WHEEL_EMULATION:
-		server.seat.cursor_scroll_wheel_emulation = false;
-		break;
-	case ACTION_TYPE_TOGGLE_SCROLL_WHEEL_EMULATION:
-		server.seat.cursor_scroll_wheel_emulation =
-			!server.seat.cursor_scroll_wheel_emulation;
-		break;
 	case ACTION_TYPE_TOGGLE_SHOW_DESKTOP:
 		show_desktop_toggle();
-		break;
-	case ACTION_TYPE_HIDE_CURSOR:
-		cursor_set_visible(&server.seat, false);
-		break;
-	case ACTION_TYPE_DEBUG_TOGGLE_KEY_STATE_INDICATOR:
-		key_state_indicator_toggle();
 		break;
 	case ACTION_TYPE_INVALID:
 		break;
@@ -4543,11 +3892,6 @@ scaled_img_buffer_create(struct wlr_scene_tree *parent, struct lab_img *img,
 	scaled_buffer_request_update(scaled_buffer, width, height);
 	return self;
 }
-bool
-match_glob(const char *pattern, const char *string)
-{
-	return fnmatch(pattern, string, FNM_CASEFOLD) == 0;
-}
 enum lab_node_type
 node_type_parse(const char *context)
 {
@@ -5135,39 +4479,8 @@ LABWC_src_desktop_c_set_or_offer_focus(struct view *view)
 		break;
 	}
 }
-static int
-LABWC_src_desktop_c_handle_auto_raise_timer(void *data)
-{
-	(void)data;
-	struct view *view = server.pending_auto_raise_view;
-	server.pending_auto_raise_view = NULL;
-	if (view && view->mapped) {
-		view_move_to_front(view);
-	}
-	return 0;
-}
-void
-desktop_cancel_pending_auto_raise(void)
-{
-	server.pending_auto_raise_view = NULL;
-	if (server.pending_auto_raise_timer) {
-		wl_event_source_timer_update(server.pending_auto_raise_timer, 0);
-	}
-}
 static void
-LABWC_src_desktop_c_schedule_delayed_auto_raise(struct view *view)
-{
-	server.pending_auto_raise_view = view;
-	if (!server.pending_auto_raise_timer) {
-		server.pending_auto_raise_timer =
-			wl_event_loop_add_timer(server.wl_event_loop,
-				LABWC_src_desktop_c_handle_auto_raise_timer, NULL);
-	}
-	wl_event_source_timer_update(server.pending_auto_raise_timer,
-		(int)rc.raise_on_focus_delay_ms);
-}
-static void
-LABWC_src_desktop_c_desktop_focus_view_internal(struct view *view, bool raise, bool allow_delay)
+LABWC_src_desktop_c_desktop_focus_view_internal(struct view *view, bool raise)
 {
 	assert(view);
 	if (!view->surface) {
@@ -5183,13 +4496,8 @@ LABWC_src_desktop_c_desktop_focus_view_internal(struct view *view, bool raise, b
 	if (!view->visible_on_all_workspaces) {
 		workspaces_switch_to(view->workspace,   false);
 	}
-	desktop_cancel_pending_auto_raise();
 	if (raise) {
-		if (allow_delay && rc.raise_on_focus_delay_ms > 0) {
-			LABWC_src_desktop_c_schedule_delayed_auto_raise(view);
-		} else {
-			view_move_to_front(view);
-		}
+		view_move_to_front(view);
 	}
 	struct view *dialog = view_get_modal_dialog(view);
 	LABWC_src_desktop_c_set_or_offer_focus(dialog ? dialog : view);
@@ -5198,7 +4506,7 @@ LABWC_src_desktop_c_desktop_focus_view_internal(struct view *view, bool raise, b
 void
 desktop_focus_view(struct view *view, bool raise)
 {
-	LABWC_src_desktop_c_desktop_focus_view_internal(view, raise,   false);
+	LABWC_src_desktop_c_desktop_focus_view_internal(view, raise);
 }
 void
 desktop_focus_view_or_surface(struct seat *seat, struct view *view,
@@ -5206,7 +4514,7 @@ desktop_focus_view_or_surface(struct seat *seat, struct view *view,
 {
 	assert(view || surface);
 	if (view) {
-		LABWC_src_desktop_c_desktop_focus_view_internal(view, raise,   true);
+		LABWC_src_desktop_c_desktop_focus_view_internal(view, raise);
 #if HAVE_XWAYLAND
 	} else {
 		struct wlr_xwayland_surface *xsurface =
@@ -5239,17 +4547,6 @@ desktop_focus_topmost_view(void)
 		seat_focus_surface(&server.seat, NULL);
 	}
 }
-void
-desktop_focus_output(struct output *output)
-{
-	if (!output_is_usable(output) || server.input_mode
-			!= LAB_INPUT_STATE_PASSTHROUGH) {
-		return;
-	}
-	struct view *view;
-	for_each_view(view, &server.views, LAB_VIEW_CRITERIA_CURRENT_WORKSPACE) {
-	}
-	}
 void
 desktop_update_top_layer_visibility(void)
 {
@@ -5406,18 +4703,6 @@ LABWC_src_dnd_c_handle_drag_destroy(struct wl_listener *listener, void *data)
 	seat->drag.active = false;
 	wl_list_remove(&seat->drag.events.destroy.link);
 	wlr_scene_node_set_enabled(&seat->drag.icons->node, false);
-	if (!rc.focus_follow_mouse) {
-		return;
-	}
-	struct cursor_context ctx = get_cursor_context();
-	if (!ctx.surface) {
-		return;
-	}
-	seat_focus_surface(seat, NULL);
-	seat_focus_surface(seat, ctx.surface);
-	if (ctx.view && rc.raise_on_focus) {
-		view_move_to_front(ctx.view);
-	}
 }
 void
 dnd_init(struct seat *seat)
@@ -6703,10 +5988,6 @@ cursor_process_motion(uint32_t time, double *sx, double *sy)
 	}
 	struct mousebind *mousebind;
 	wl_list_for_each(mousebind, &rc.mousebinds, link) {
-		if (ctx.type == LAB_NODE_CLIENT
-				&& view_inhibits_actions(ctx.view, &mousebind->actions)) {
-			continue;
-		}
 		if (mousebind->mouse_event == MOUSE_ACTION_DRAG
 				&& mousebind->pressed_in_context) {
 			mousebind->pressed_in_context = false;
@@ -6716,21 +5997,6 @@ cursor_process_motion(uint32_t time, double *sx, double *sy)
 	}
 	struct cursor_context notified_ctx = {0};
 	LABWC_src_input_cursor_c_cursor_update_common(&ctx, &notified_ctx);
-	if (rc.focus_follow_mouse) {
-		bool entering = false;
-		if (notified_ctx.view) {
-			entering = notified_ctx.view
-					!= seat->last_cursor_ctx.ctx.view;
-		} else if (notified_ctx.surface) {
-			entering = notified_ctx.surface
-					!= seat->last_cursor_ctx.ctx.surface;
-		}
-		if (entering) {
-			desktop_focus_view_or_surface(seat, notified_ctx.view,
-				notified_ctx.surface, rc.raise_on_focus);
-		}
-	}
-	cursor_context_save(&seat->last_cursor_ctx, &notified_ctx);
 	*sx = notified_ctx.sx;
 	*sy = notified_ctx.sy;
 	return notified_ctx.surface;
@@ -6739,11 +6005,6 @@ static void
 LABWC_src_input_cursor_c__cursor_update_focus(void)
 {
 	struct cursor_context ctx = get_cursor_context();
-	if ((ctx.view || ctx.surface) && rc.focus_follow_mouse
-			&& !rc.focus_follow_mouse_requires_movement) {
-		desktop_focus_view_or_surface(&server.seat, ctx.view,
-			ctx.surface, rc.raise_on_focus);
-	}
 	LABWC_src_input_cursor_c_cursor_update_common(&ctx, NULL);
 }
 void
@@ -6866,52 +6127,19 @@ LABWC_src_input_cursor_c_preprocess_cursor_motion(struct seat *seat, struct wlr_
 		wlr_seat_pointer_notify_motion(seat->wlr_seat, time_msec, sx, sy);
 	}
 }
-static double LABWC_src_input_cursor_c_get_natural_scroll_factor(struct wlr_input_device *wlr_input_device)
-{
-#if WLR_HAS_LIBINPUT_BACKEND
-	if (wlr_input_device_is_libinput(wlr_input_device)) {
-		struct libinput_device *libinput_device =
-			wlr_libinput_get_device_handle(wlr_input_device);
-		if (libinput_device_config_scroll_get_natural_scroll_enabled(libinput_device)) {
-			return -1.0;
-		}
-	}
-#endif
-	return 1.0;
-}
 static void
 LABWC_src_input_cursor_c_handle_motion(struct wl_listener *listener, void *data)
 {
 	struct seat *seat = wl_container_of(listener, seat, on_cursor.motion);
 	struct wlr_pointer_motion_event *event = data;
 	cursor_set_visible(seat,   true);
-	if (seat->cursor_scroll_wheel_emulation) {
-		enum wl_pointer_axis orientation;
-		double delta;
-		if (fabs(event->delta_x) > fabs(event->delta_y)) {
-			orientation = WL_POINTER_AXIS_HORIZONTAL_SCROLL;
-			delta = event->delta_x;
-		} else {
-			orientation = WL_POINTER_AXIS_VERTICAL_SCROLL;
-			delta = event->delta_y;
-		}
-		double motion_to_scroll_factor = 0.04;
-		double scroll_factor = motion_to_scroll_factor *
-			LABWC_src_input_cursor_c_get_natural_scroll_factor(&event->pointer->base);
-		double pointer_axis_step = 15.0;
-		cursor_emulate_axis(seat, &event->pointer->base,
-			orientation,
-			pointer_axis_step * scroll_factor * delta, 0,
-			WL_POINTER_AXIS_SOURCE_CONTINUOUS, event->time_msec);
-	} else {
-		wlr_relative_pointer_manager_v1_send_relative_motion(
-			server.relative_pointer_manager,
-			seat->wlr_seat, (uint64_t)event->time_msec * 1000,
-			event->delta_x, event->delta_y, event->unaccel_dx,
-			event->unaccel_dy);
-		LABWC_src_input_cursor_c_preprocess_cursor_motion(seat, event->pointer,
-			event->time_msec, event->delta_x, event->delta_y);
-	}
+	wlr_relative_pointer_manager_v1_send_relative_motion(
+		server.relative_pointer_manager,
+		seat->wlr_seat, (uint64_t)event->time_msec * 1000,
+		event->delta_x, event->delta_y, event->unaccel_dx,
+		event->unaccel_dy);
+	LABWC_src_input_cursor_c_preprocess_cursor_motion(seat, event->pointer,
+		event->time_msec, event->delta_x, event->delta_y);
 }
 static void
 LABWC_src_input_cursor_c_handle_motion_absolute(struct wl_listener *listener, void *data)
@@ -6933,10 +6161,6 @@ LABWC_src_input_cursor_c_process_release_mousebinding(struct cursor_context *ctx
 	struct mousebind *mousebind;
 	uint32_t modifiers = keyboard_get_all_modifiers(&server.seat);
 	wl_list_for_each(mousebind, &rc.mousebinds, link) {
-		if (ctx->type == LAB_NODE_CLIENT
-				&& view_inhibits_actions(ctx->view, &mousebind->actions)) {
-			continue;
-		}
 		if (node_type_contains(mousebind->context, ctx->type)
 				&& mousebind->button == button
 				&& modifiers == mousebind->modifiers) {
@@ -6992,10 +6216,6 @@ LABWC_src_input_cursor_c_process_press_mousebinding(struct cursor_context *ctx,
 	bool consumed_by_frame_context = false;
 	uint32_t modifiers = keyboard_get_all_modifiers(&server.seat);
 	wl_list_for_each(mousebind, &rc.mousebinds, link) {
-		if (ctx->type == LAB_NODE_CLIENT
-				&& view_inhibits_actions(ctx->view, &mousebind->actions)) {
-			continue;
-		}
 		if (node_type_contains(mousebind->context, ctx->type)
 				&& mousebind->button == button
 				&& modifiers == mousebind->modifiers) {
@@ -7223,10 +6443,6 @@ LABWC_src_input_cursor_c_process_cursor_axis(enum wl_pointer_axis orientation,
 	if (direction != LAB_DIRECTION_INVALID) {
 		struct mousebind *mousebind;
 		wl_list_for_each(mousebind, &rc.mousebinds, link) {
-			if (ctx.type == LAB_NODE_CLIENT
-					&& view_inhibits_actions(ctx.view, &mousebind->actions)) {
-				continue;
-			}
 			if (node_type_contains(mousebind->context, ctx.type)
 					&& mousebind->direction == direction
 					&& modifiers == mousebind->modifiers
@@ -7266,25 +6482,6 @@ static void
 LABWC_src_input_cursor_c_handle_frame(struct wl_listener *listener, void *data)
 {
 	struct seat *seat = wl_container_of(listener, seat, on_cursor.frame);
-	wlr_seat_pointer_notify_frame(seat->wlr_seat);
-}
-void
-cursor_emulate_axis(struct seat *seat, struct wlr_input_device *device,
-		enum wl_pointer_axis orientation, double delta, double delta_discrete,
-		enum wl_pointer_axis_source source, uint32_t time_msec)
-{
-	struct input *input = device->data;
-	double scroll_factor = 1.0;
-	if (device->type == WLR_INPUT_DEVICE_POINTER) {
-		scroll_factor = input->scroll_factor;
-	}
-	bool notify = LABWC_src_input_cursor_c_process_cursor_axis(orientation, delta, delta_discrete);
-	if (notify) {
-		wlr_seat_pointer_notify_axis(seat->wlr_seat, time_msec,
-			orientation, scroll_factor * delta,
-			(int32_t)round(scroll_factor * delta_discrete),
-			source, WL_POINTER_AXIS_RELATIVE_DIRECTION_IDENTICAL);
-	}
 	wlr_seat_pointer_notify_frame(seat->wlr_seat);
 }
 void
@@ -7935,147 +7132,6 @@ input_handlers_finish(struct seat *seat)
 	keyboard_group_finish(seat);
 }
 static struct lab_set LABWC_src_input_key_state_c_pressed, LABWC_src_input_key_state_c_bound, LABWC_src_input_key_state_c_pressed_sent;
-static bool LABWC_src_input_key_state_c_show_debug_indicator;
-static struct indicator_state {
-	struct wlr_scene_tree *tree;
-	struct scaled_font_buffer *sfb_pressed;
-	struct scaled_font_buffer *sfb_bound;
-	struct scaled_font_buffer *sfb_pressed_sent;
-	struct scaled_font_buffer *sfb_modifiers;
-	struct xkb_keymap *keymap;
-} LABWC_src_input_key_state_c_indicator_state;
-static const char *
-LABWC_src_input_key_state_c_keycode_to_keyname(struct xkb_keymap *keymap, uint32_t keycode)
-{
-	if (!keymap) {
-		return NULL;
-	}
-	const xkb_keysym_t *syms;
-	int syms_len = xkb_keymap_key_get_syms_by_level(keymap, keycode + 8, 0, 0, &syms);
-	if (!syms_len) {
-		return NULL;
-	}
-	static char buf[256];
-	if (!xkb_keysym_get_name(syms[0], buf, sizeof(buf))) {
-		return NULL;
-	}
-	return buf;
-}
-static const char *
-LABWC_src_input_key_state_c_modifier_to_name(uint32_t modifier)
-{
-	switch (modifier) {
-	case WLR_MODIFIER_SHIFT:
-		return "S";
-	case WLR_MODIFIER_CAPS:
-		return "caps";
-	case WLR_MODIFIER_CTRL:
-		return "C";
-	case WLR_MODIFIER_ALT:
-		return "A";
-	case WLR_MODIFIER_MOD2:
-		return "numlock";
-	case WLR_MODIFIER_MOD3:
-		return "H";
-	case WLR_MODIFIER_LOGO:
-		return "W";
-	case WLR_MODIFIER_MOD5:
-		return "M";
-	default:
-		return "?";
-	}
-}
-static void
-LABWC_src_input_key_state_c_init_indicator(struct indicator_state *state)
-{
-	state->tree = wlr_scene_tree_create(&server.scene->tree);
-	wlr_scene_node_set_enabled(&state->tree->node, false);
-	state->sfb_pressed = scaled_font_buffer_create(state->tree);
-	wlr_scene_node_set_position(&state->sfb_pressed->scene_buffer->node, 0, 0);
-	state->sfb_bound = scaled_font_buffer_create(state->tree);
-	wlr_scene_node_set_position(&state->sfb_bound->scene_buffer->node, 0, 20);
-	state->sfb_pressed_sent = scaled_font_buffer_create(state->tree);
-	wlr_scene_node_set_position(&state->sfb_pressed_sent->scene_buffer->node, 0, 40);
-	state->sfb_modifiers = scaled_font_buffer_create(state->tree);
-	wlr_scene_node_set_position(&state->sfb_modifiers->scene_buffer->node, 0, 60);
-	struct xkb_rule_names rules = { 0 };
-	struct xkb_context *context = xkb_context_new(XKB_CONTEXT_NO_FLAGS);
-	if (context) {
-		state->keymap = xkb_map_new_from_names(context, &rules,
-			XKB_KEYMAP_COMPILE_NO_FLAGS);
-		xkb_context_unref(context);
-	}
-}
-static void
-LABWC_src_input_key_state_c_update_key_indicator_callback(void *data)
-{
-	struct seat *seat = data;
-	uint32_t all_modifiers = keyboard_get_all_modifiers(seat);
-	float black[4] = {0, 0, 0, 1};
-	float white[4] = {1, 1, 1, 1};
-	if (!LABWC_src_input_key_state_c_indicator_state.tree) {
-		LABWC_src_input_key_state_c_init_indicator(&LABWC_src_input_key_state_c_indicator_state);
-	}
-	if (LABWC_src_input_key_state_c_show_debug_indicator) {
-		wlr_scene_node_set_enabled(&LABWC_src_input_key_state_c_indicator_state.tree->node, true);
-	} else {
-		wlr_scene_node_set_enabled(&LABWC_src_input_key_state_c_indicator_state.tree->node, false);
-		return;
-	}
-	struct buf buf = BUF_INIT;
-	buf_add(&buf, "pressed=");
-	for (int i = 0; i < LABWC_src_input_key_state_c_pressed.size; i++) {
-		const char *keyname = LABWC_src_input_key_state_c_keycode_to_keyname(LABWC_src_input_key_state_c_indicator_state.keymap,
-					LABWC_src_input_key_state_c_pressed.values[i]);
-		buf_add_fmt(&buf, "%s (%d), ", keyname ? keyname : "?", LABWC_src_input_key_state_c_pressed.values[i]);
-	}
-	scaled_font_buffer_update(LABWC_src_input_key_state_c_indicator_state.sfb_pressed, buf.data,
-		-1, &rc.font_osd, black, white);
-	buf_clear(&buf);
-	buf_add(&buf, "bound=");
-	for (int i = 0; i < LABWC_src_input_key_state_c_bound.size; i++) {
-		const char *keyname = LABWC_src_input_key_state_c_keycode_to_keyname(LABWC_src_input_key_state_c_indicator_state.keymap,
-					LABWC_src_input_key_state_c_bound.values[i]);
-		buf_add_fmt(&buf, "%s (%d), ", keyname ? keyname : "?", LABWC_src_input_key_state_c_bound.values[i]);
-	}
-	scaled_font_buffer_update(LABWC_src_input_key_state_c_indicator_state.sfb_bound, buf.data,
-		-1, &rc.font_osd, black, white);
-	buf_clear(&buf);
-	buf_add(&buf, "pressed_sent=");
-	for (int i = 0; i < LABWC_src_input_key_state_c_pressed_sent.size; i++) {
-		const char *keyname = LABWC_src_input_key_state_c_keycode_to_keyname(LABWC_src_input_key_state_c_indicator_state.keymap,
-					LABWC_src_input_key_state_c_pressed_sent.values[i]);
-		buf_add_fmt(&buf, "%s (%d), ", keyname ? keyname : "?", LABWC_src_input_key_state_c_pressed_sent.values[i]);
-	}
-	scaled_font_buffer_update(LABWC_src_input_key_state_c_indicator_state.sfb_pressed_sent, buf.data, -1,
-		&rc.font_osd, black, white);
-	buf_clear(&buf);
-	buf_add(&buf, "modifiers=");
-	for (int i = 0; i <= 7; i++) {
-		uint32_t mod = 1 << i;
-		if (all_modifiers & mod) {
-			buf_add_fmt(&buf, "%s, ", LABWC_src_input_key_state_c_modifier_to_name(mod));
-		}
-	}
-	buf_add_fmt(&buf, "(%d)", all_modifiers);
-	scaled_font_buffer_update(LABWC_src_input_key_state_c_indicator_state.sfb_modifiers, buf.data, -1,
-		&rc.font_osd, black, white);
-	buf_reset(&buf);
-}
-void
-key_state_indicator_update(struct seat *seat)
-{
-	if (!LABWC_src_input_key_state_c_show_debug_indicator) {
-		return;
-	}
-	wl_event_loop_add_idle(server.wl_event_loop,
-		LABWC_src_input_key_state_c_update_key_indicator_callback, seat);
-}
-void
-key_state_indicator_toggle(void)
-{
-	LABWC_src_input_key_state_c_show_debug_indicator = !LABWC_src_input_key_state_c_show_debug_indicator;
-}
 uint32_t *
 key_state_pressed_sent_keycodes(void)
 {
@@ -8205,9 +7261,7 @@ LABWC_src_input_keyboard_c_handle_modifiers(struct wl_listener *listener, void *
 	struct keyboard *keyboard = wl_container_of(listener, keyboard, modifiers);
 	struct seat *seat = keyboard->base.seat;
 	struct wlr_keyboard *wlr_keyboard = keyboard->wlr_keyboard;
-	key_state_indicator_update(seat);
 	if (server.input_mode == LAB_INPUT_STATE_MOVE) {
-		seat->region_prevent_snap = false;
 		overlay_update(seat);
 	}
 	if (!input_method_keyboard_grab_forward_modifiers(keyboard)) {
@@ -8225,11 +7279,6 @@ LABWC_src_input_keyboard_c_match_keybinding_for_sym(uint32_t modifiers,
 	wl_list_for_each(keybind, &rc.keybinds, link) {
 		if (modifiers ^ keybind->modifiers) {
 			continue;
-		}
-		if (!(keybind->override_inhibition)) {
-			if (view_inhibits_actions(server.active_view, &keybind->actions)) {
-				continue;
-			}
 		}
 		if (sym == XKB_KEY_NoSymbol) {
 			if (keybind_contains_keycode(keybind, xkb_keycode)) {
@@ -8499,7 +7548,6 @@ LABWC_src_input_keyboard_c_handle_key(struct wl_listener *listener, void *data)
 	struct seat *seat = keyboard->base.seat;
 	struct wlr_keyboard_key_event *event = data;
 	struct wlr_seat *wlr_seat = seat->wlr_seat;
-	key_state_indicator_update(seat);
 	keyboard_cancel_keybind_repeat(keyboard);
 	enum LABWC_src_input_keyboard_c_lab_key_handled handled =
 		LABWC_src_input_keyboard_c_handle_compositor_keybindings(keyboard, event);
@@ -8537,49 +7585,6 @@ keyboard_set_numlock(struct wlr_keyboard *keyboard)
 	wlr_keyboard_notify_modifiers(keyboard, keyboard->modifiers.depressed,
 		keyboard->modifiers.latched, locked, keyboard->modifiers.group);
 }
-void
-keyboard_update_layout(struct seat *seat, xkb_layout_index_t layout)
-{
-	assert(seat);
-	struct input *input;
-	struct keyboard *keyboard;
-	struct wlr_keyboard *kb = NULL;
-	wl_list_for_each(input, &seat->inputs, link) {
-		if (input->wlr_input_device->type != WLR_INPUT_DEVICE_KEYBOARD) {
-			continue;
-		}
-		keyboard = (struct keyboard *)input;
-		if (keyboard->is_virtual) {
-			continue;
-		}
-		kb = keyboard->wlr_keyboard;
-		break;
-	}
-	if (!kb) {
-		return;
-	}
-	if (kb->modifiers.group == layout) {
-		return;
-	}
-	wlr_keyboard_notify_modifiers(kb, kb->modifiers.depressed,
-		kb->modifiers.latched, kb->modifiers.locked, layout);
-}
-static void
-LABWC_src_input_keyboard_c_reset_window_keyboard_layout_groups(void)
-{
-	if (!rc.kb_layout_per_window) {
-		return;
-	}
-	struct view *view;
-	for_each_view(view, &server.views, LAB_VIEW_CRITERIA_NONE) {
-		view->keyboard_layout = 0;
-	}
-	struct view *active_view = server.active_view;
-	if (!active_view) {
-		return;
-	}
-	keyboard_update_layout(&server.seat, active_view->keyboard_layout);
-}
 static void
 LABWC_src_input_keyboard_c_set_layout(struct wlr_keyboard *kb)
 {
@@ -8597,7 +7602,6 @@ LABWC_src_input_keyboard_c_set_layout(struct wlr_keyboard *kb)
 	if (keymap && !layout_empty) {
 		if (!wlr_keyboard_keymaps_match(kb->keymap, keymap)) {
 			wlr_keyboard_set_keymap(kb, keymap);
-			LABWC_src_input_keyboard_c_reset_window_keyboard_layout_groups();
 		}
 		xkb_keymap_unref(keymap);
 	} else {
@@ -8649,20 +7653,6 @@ keyboard_group_finish(struct seat *seat)
 #undef handle_modifiers
 #define LAB_LAYERSHELL_VERSION 4
 static void
-LABWC_src_layers_c_apply_override(struct output *output, struct wlr_box *usable_area)
-{
-	struct usable_area_override *override;
-	wl_list_for_each(override, &rc.usable_area_overrides, link) {
-		if (override->output && strcasecmp(override->output, output->wlr_output->name)) {
-			continue;
-		}
-		usable_area->x += override->margin.left;
-		usable_area->y += override->margin.top;
-		usable_area->width -= override->margin.left + override->margin.right;
-		usable_area->height -= override->margin.top + override->margin.bottom;
-	}
-}
-static void
 LABWC_src_layers_c_arrange_one_layer(const struct wlr_box *full_area, struct wlr_box *usable_area,
 		struct wlr_scene_tree *tree, bool exclusive)
 {
@@ -8690,7 +7680,6 @@ layers_arrange(struct output *output)
 	wlr_output_effective_resolution(output->wlr_output,
 		&full_area.width, &full_area.height);
 	struct wlr_box usable_area = full_area;
-	LABWC_src_layers_c_apply_override(output, &usable_area);
 	struct wlr_scene_output *scene_output =
 		wlr_scene_get_scene_output(server.scene, output->wlr_output);
 	if (!scene_output) {
@@ -9359,8 +8348,6 @@ LABWC_src_output_c_handle_output_destroy(struct wl_listener *listener, void *dat
 {
 	struct output *output = wl_container_of(listener, output, destroy);
 	struct seat *seat = &server.seat;
-	regions_evacuate_output(output);
-	regions_destroy(seat, &output->regions);
 	if (seat->overlay.active.output == output) {
 		overlay_finish(seat);
 	}
@@ -9436,7 +8423,6 @@ LABWC_src_output_c_add_output_to_layout(struct output *output)
 	}
 	wlr_ext_workspace_group_handle_v1_output_enter(
 		server.workspaces.ext_group, output->wlr_output);
-	regions_reconfigure_output(output);
 	if (server.session_lock_manager->locked) {
 		session_lock_output_create(server.session_lock_manager, output);
 	}
@@ -9453,11 +8439,6 @@ LABWC_src_output_c_output_test_auto(struct wlr_output *wlr_output, struct wlr_ou
 		} else {
 		}
 		return wlr_output_test_state(wlr_output, state);
-	}
-	if (rc.reuse_output_mode && wlr_output->current_mode) {
-		if (wlr_output_test_state(wlr_output, state)) {
-			return true;
-		}
 	}
 	struct wlr_output_mode *preferred_mode =
 		wlr_output_preferred_mode(wlr_output);
@@ -9563,7 +8544,6 @@ LABWC_src_output_c_handle_new_output(struct wl_listener *listener, void *data)
 	wl_signal_add(&wlr_output->events.frame, &output->frame);
 	output->request_state.notify = LABWC_src_output_c_handle_output_request_state;
 	wl_signal_add(&wlr_output->events.request_state, &output->request_state);
-	wl_list_init(&output->regions);
 	for (size_t i = 0; i < ARRAY_SIZE(output->layer_tree); i++) {
 		output->layer_tree[i] =
 			lab_wlr_scene_tree_create(&server.scene->tree);
@@ -9665,7 +8645,6 @@ LABWC_src_output_c_output_config_apply(struct wlr_output_configuration_v1 *confi
 					head->state.x, head->state.y);
 			}
 		} else if (was_in_layout) {
-			regions_evacuate_output(output);
 			wlr_ext_workspace_group_handle_v1_output_leave(
 				server.workspaces.ext_group, output->wlr_output);
 			wlr_scene_output_destroy(output->scene_output);
@@ -9895,7 +8874,6 @@ void
 output_update_usable_area(struct output *output)
 {
 	if (LABWC_src_output_c_update_usable_area(output)) {
-		regions_update_geometry(output);
 #if HAVE_XWAYLAND
 		xwayland_update_workarea();
 #endif
@@ -9910,9 +8888,6 @@ output_update_all_usable_areas(bool layout_changed)
 	wl_list_for_each(output, &server.outputs, link) {
 		if (LABWC_src_output_c_update_usable_area(output)) {
 			usable_area_changed = true;
-			regions_update_geometry(output);
-		} else if (layout_changed) {
-			regions_update_geometry(output);
 		}
 	}
 	if (usable_area_changed || layout_changed) {
@@ -9991,17 +8966,6 @@ LABWC_src_overlay_c_show_overlay(struct seat *seat, struct theme_snapping_overla
 	wlr_scene_node_raise_to_top(node);
 	wlr_scene_node_set_position(node, box->x, box->y);
 }
-static void
-LABWC_src_overlay_c_show_region_overlay(struct seat *seat, struct region *region)
-{
-	if (region == seat->overlay.active.region) {
-		return;
-	}
-	overlay_finish(seat);
-	seat->overlay.active.region = region;
-	struct wlr_box geo = view_get_region_snap_box(NULL, region);
-	LABWC_src_overlay_c_show_overlay(seat, &rc.theme->snapping_overlay_region, &geo);
-}
 static struct wlr_box
 LABWC_src_overlay_c_get_edge_snap_box(enum lab_edge edge, struct output *output)
 {
@@ -10068,13 +9032,6 @@ LABWC_src_overlay_c_show_edge_overlay(struct seat *seat, enum lab_edge edge1, en
 void
 overlay_update(struct seat *seat)
 {
-	if (regions_should_snap()) {
-		struct region *region = regions_from_cursor();
-		if (region) {
-			LABWC_src_overlay_c_show_region_overlay(seat, region);
-			return;
-		}
-	}
 	struct output *output;
 	enum lab_edge edge1, edge2;
 	if (edge_from_cursor(seat, &output, &edge1, &edge2)) {
@@ -10095,121 +9052,6 @@ overlay_finish(struct seat *seat)
 	seat->overlay = (struct overlay){0};
 }
 #undef overlap_bitmap_index
-bool
-regions_should_snap(void)
-{
-	if (server.input_mode != LAB_INPUT_STATE_MOVE
-			|| wl_list_empty(&rc.regions)
-			|| server.seat.region_prevent_snap
-			|| !view_is_floating(server.grabbed_view)) {
-		return false;
-	}
-	return keyboard_get_all_modifiers(&server.seat);
-}
-struct region *
-regions_from_name(const char *region_name, struct output *output)
-{
-	assert(region_name);
-	assert(output);
-	struct region *region;
-	wl_list_for_each(region, &output->regions, link) {
-		if (!strcmp(region->name, region_name)) {
-			return region;
-		}
-	}
-	return NULL;
-}
-struct region *
-regions_from_cursor(void)
-{
-	double lx = server.seat.cursor->x;
-	double ly = server.seat.cursor->y;
-	struct wlr_output *wlr_output = wlr_output_layout_output_at(
-		server.output_layout, lx, ly);
-	struct output *output = output_from_wlr_output(wlr_output);
-	if (!output_is_usable(output)) {
-		return NULL;
-	}
-	double dist;
-	double dist_min = DBL_MAX;
-	struct region *closest_region = NULL;
-	struct region *region;
-	wl_list_for_each(region, &output->regions, link) {
-		if (wlr_box_contains_point(&region->geo, lx, ly)) {
-			dist = pow(region->center.x - lx, 2) + pow(region->center.y - ly, 2);
-			if (dist < dist_min) {
-				closest_region = region;
-				dist_min = dist;
-			}
-		}
-	}
-	return closest_region;
-}
-void
-regions_reconfigure_output(struct output *output)
-{
-	assert(output);
-	if (!wl_list_empty(&output->regions)) {
-		regions_evacuate_output(output);
-		regions_destroy(&server.seat, &output->regions);
-	}
-	struct region *region;
-	wl_list_for_each(region, &rc.regions, link) {
-		struct region *region_new = znew(*region_new);
-		region_new->output = output;
-		region_new->name = xstrdup(region->name);
-		region_new->percentage = region->percentage;
-		wl_list_append(&output->regions, &region_new->link);
-	}
-	regions_update_geometry(output);
-}
-void
-regions_update_geometry(struct output *output)
-{
-	assert(output);
-	struct region *region;
-	struct wlr_box usable = output_usable_area_in_layout_coords(output);
-	struct wlr_box *perc, *geo;
-	wl_list_for_each(region, &output->regions, link) {
-		geo = &region->geo;
-		perc = &region->percentage;
-		int left = usable.width * perc->x / 100;
-		int right = usable.width * (perc->x + perc->width) / 100;
-		int top = usable.height * perc->y / 100;
-		int bottom = usable.height * (perc->y + perc->height) / 100;
-		geo->x = usable.x + left;
-		geo->y = usable.y + top;
-		geo->width = right - left;
-		geo->height = bottom - top;
-		region->center.x = geo->x + geo->width / 2;
-		region->center.y = geo->y + geo->height / 2;
-	}
-}
-void
-regions_evacuate_output(struct output *output)
-{
-	assert(output);
-	struct view *view;
-	wl_list_for_each(view, &server.views, link) {
-		if (view->tiled_region && view->tiled_region->output == output) {
-			view_evacuate_region(view);
-		}
-	}
-}
-void
-regions_destroy(struct seat *seat, struct wl_list *regions)
-{
-	assert(regions);
-	struct region *region, *region_tmp;
-	wl_list_for_each_safe(region, region_tmp, regions, link) {
-		wl_list_remove(&region->link);
-		if (seat && seat->overlay.active.region == region) {
-			overlay_finish(seat);
-		}
-		zfree(region->name);
-		zfree(region);
-	}
-}
 bool
 resize_outlines_enabled(struct view *view)
 {
@@ -10245,7 +9087,6 @@ resize_outlines_update(struct view *view, struct wlr_box new_geo)
 	wlr_scene_node_set_enabled(
 		&view->resize_outlines.rect->tree->node, true);
 	outlines->view_geo = new_geo;
-	resize_indicator_update(view);
 }
 void
 resize_outlines_finish(struct view *view)
@@ -10935,10 +9776,6 @@ LABWC_src_server_c_server_global_filter(const struct wl_client *client, const st
 		return false;
 	}
 #endif
-	uint32_t iface_id = parse_privileged_interface(iface->name);
-	if (iface_id && !(iface_id & rc.allowed_interfaces)) {
-		return false;
-	}
 	const struct wlr_security_context_v1_state *security_context =
 		wlr_security_context_manager_v1_lookup_client(
 			server.security_context_manager_v1, (struct wl_client *)client);
@@ -11630,211 +10467,6 @@ show_desktop_reset(void)
 	}
 }
 void
-snap_move_to_edge(struct view *view, enum lab_edge direction,
-		int *dx, int *dy)
-{
-	assert(view);
-	*dx = 0;
-	*dy = 0;
-	struct output *output = view->output;
-	if (!output_is_usable(output)) {
-		return;
-	}
-	struct wlr_box target = view->pending;
-	struct border ssd = ssd_thickness(view);
-	struct wlr_box usable = output_usable_area_in_layout_coords(output);
-	switch (direction) {
-	case LAB_EDGE_LEFT:
-		target.x = usable.x + ssd.left + rc.gap;
-		if (target.x >= view->pending.x) {
-			return;
-		}
-		break;
-	case LAB_EDGE_RIGHT:
-		target.x = usable.x + usable.width
-			- rc.gap - target.width - ssd.right;
-		if (target.x <= view->pending.x) {
-			return;
-		}
-		break;
-	case LAB_EDGE_TOP:
-		target.y = usable.y + ssd.top + rc.gap;
-		if (target.y >= view->pending.y) {
-			return;
-		}
-		break;
-	case LAB_EDGE_BOTTOM:
-		target.y = usable.y + usable.height - rc.gap - ssd.bottom
-			- view_effective_height(view,   true);
-		if (target.y <= view->pending.y) {
-			return;
-		}
-		break;
-	default:
-		return;
-	}
-	*dx = target.x - view->pending.x;
-	*dy = target.y - view->pending.y;
-}
-void
-snap_shrink_to_next_edge(struct view *view,
-		enum lab_edge direction, struct wlr_box *geo)
-{
-	assert(view);
-	*geo = view->pending;
-	switch (direction) {
-	case LAB_EDGE_RIGHT:
-		geo->width = MAX(geo->width / 2, LAB_MIN_VIEW_WIDTH);
-		geo->x = view->pending.x + view->pending.width - geo->width;
-		break;
-	case LAB_EDGE_LEFT:
-		geo->width = MAX(geo->width / 2, LAB_MIN_VIEW_WIDTH);
-		break;
-	case LAB_EDGE_BOTTOM:
-		geo->height = MAX(geo->height / 2, LAB_MIN_VIEW_HEIGHT);
-		geo->y = view->pending.y + view->pending.height - geo->height;
-		break;
-	case LAB_EDGE_TOP:
-		geo->height = MAX(geo->height / 2, LAB_MIN_VIEW_HEIGHT);
-		break;
-	default:
-		return;
-	}
-	if (geo->width == view->pending.width &&
-			geo->height == view->pending.height) {
-		*geo = view->pending;
-		return;
-	}
-}
-#define PADDING 4
-static void
-LABWC_src_ssd_resize_indicator_c_resize_indicator_reconfigure_view(struct resize_indicator *indicator)
-{
-	assert(indicator->tree);
-	struct theme *theme = rc.theme;
-	indicator->height = font_height(&rc.font_osd)
-		+ 2 * PADDING
-		+ 2 * theme->osd_border_width;
-	wlr_scene_node_set_position(&indicator->background->node,
-		theme->osd_border_width, theme->osd_border_width);
-	wlr_scene_node_set_position(&indicator->text->scene_buffer->node,
-		theme->osd_border_width + PADDING,
-		theme->osd_border_width + PADDING);
-	wlr_scene_rect_set_color(indicator->border, theme->osd_border_color);
-	wlr_scene_rect_set_color(indicator->background, theme->osd_bg_color);
-}
-static void
-LABWC_src_ssd_resize_indicator_c_resize_indicator_init(struct view *view)
-{
-	assert(view);
-	struct resize_indicator *indicator = &view->resize_indicator;
-	assert(!indicator->tree);
-	indicator->tree = lab_wlr_scene_tree_create(view->scene_tree);
-	indicator->border = lab_wlr_scene_rect_create(
-		indicator->tree, 0, 0, rc.theme->osd_border_color);
-	indicator->background = lab_wlr_scene_rect_create(
-		indicator->tree, 0, 0, rc.theme->osd_bg_color);
-	indicator->text = scaled_font_buffer_create(indicator->tree);
-	wlr_scene_node_set_enabled(&indicator->tree->node, false);
-	LABWC_src_ssd_resize_indicator_c_resize_indicator_reconfigure_view(indicator);
-}
-static bool
-LABWC_src_ssd_resize_indicator_c_wants_indicator(struct view *view)
-{
-	assert(view);
-	if (rc.resize_indicator == LAB_RESIZE_INDICATOR_NON_PIXEL) {
-		if (server.input_mode != LAB_INPUT_STATE_RESIZE) {
-			return false;
-		}
-		struct view_size_hints hints = view_get_size_hints(view);
-		if (hints.width_inc && hints.height_inc) {
-			return true;
-		}
-	}
-	return rc.resize_indicator == LAB_RESIZE_INDICATOR_ALWAYS;
-}
-static void
-LABWC_src_ssd_resize_indicator_c_resize_indicator_set_size(struct resize_indicator *indicator, int width)
-{
-	assert(indicator->tree);
-	indicator->width = width
-		+ 2 * PADDING
-		+ 2 * rc.theme->osd_border_width;
-	wlr_scene_rect_set_size(indicator->border, indicator->width, indicator->height);
-	wlr_scene_rect_set_size(indicator->background,
-		indicator->width - 2 * rc.theme->osd_border_width,
-		indicator->height - 2 * rc.theme->osd_border_width);
-}
-void
-resize_indicator_show(struct view *view)
-{
-	assert(view);
-	if (!LABWC_src_ssd_resize_indicator_c_wants_indicator(view)) {
-		return;
-	}
-	struct resize_indicator *indicator = &view->resize_indicator;
-	if (!indicator->tree) {
-		LABWC_src_ssd_resize_indicator_c_resize_indicator_init(view);
-	}
-	wlr_scene_node_raise_to_top(&indicator->tree->node);
-	wlr_scene_node_set_enabled(&indicator->tree->node, true);
-	resize_indicator_update(view);
-}
-void
-resize_indicator_update(struct view *view)
-{
-	assert(view);
-	assert(view == server.grabbed_view);
-	if (!LABWC_src_ssd_resize_indicator_c_wants_indicator(view)) {
-		return;
-	}
-	struct resize_indicator *indicator = &view->resize_indicator;
-	if (!indicator->tree) {
-		resize_indicator_show(view);
-	}
-	char text[32];
-	struct wlr_box view_box;
-	if (resize_outlines_enabled(view)) {
-		view_box = view->resize_outlines.view_geo;
-	} else {
-		view_box = view->current;
-		view_box.height = view_effective_height(view,   false);
-	}
-	if (server.input_mode == LAB_INPUT_STATE_RESIZE) {
-		struct view_size_hints hints = view_get_size_hints(view);
-		snprintf(text, sizeof(text), "%d x %d",
-			MAX(0, view_box.width - hints.base_width)
-				/ MAX(1, hints.width_inc),
-			MAX(0, view_box.height - hints.base_height)
-				/ MAX(1, hints.height_inc));
-	} else if (server.input_mode == LAB_INPUT_STATE_MOVE) {
-		struct border margin = ssd_get_margin(view->ssd);
-		snprintf(text, sizeof(text), "%d , %d",
-			view_box.x - margin.left,
-			view_box.y - margin.top);
-	} else {
-		return;
-	}
-	int width = font_width(&rc.font_osd, text);
-	LABWC_src_ssd_resize_indicator_c_resize_indicator_set_size(indicator, width);
-	int x = view_box.x - view->current.x + (view_box.width - indicator->width) / 2;
-	int y = view_box.y - view->current.y + (view_box.height - indicator->height) / 2;
-	wlr_scene_node_set_position(&indicator->tree->node, x, y);
-	scaled_font_buffer_update(indicator->text, text, width, &rc.font_osd,
-		rc.theme->osd_label_text_color, rc.theme->osd_bg_color);
-}
-void
-resize_indicator_hide(struct view *view)
-{
-	assert(view);
-	struct resize_indicator *indicator = &view->resize_indicator;
-	if (!indicator->tree) {
-		return;
-	}
-	wlr_scene_node_set_enabled(&indicator->tree->node, false);
-}
-#undef PADDING
-void
 ssd_border_create(struct ssd *ssd)
 {
 	assert(ssd);
@@ -12072,13 +10704,6 @@ ssd_titlebar_accent_line_x(void)
 {
 	struct theme *theme = rc.theme;
 	int x = MAX(1, theme->titlebar_height / 16);
-	if (rc.nr_title_buttons_left > 0) {
-		x += theme->window_titlebar_padding_width
-
-			+ rc.nr_title_buttons_left
-			* (theme->window_button_width
-				+ theme->window_button_spacing);
-	}
 	return x;
 }
 static int
@@ -12131,19 +10756,9 @@ ssd_titlebar_create(struct ssd *ssd)
 		ssd->titlebar.tree, accent_line_width, accent_line_height,
 		accent_line_color);
 	ssd_titlebar_accent_line_update(ssd);
-	int x = theme->window_titlebar_padding_width;
 	int y = (theme->titlebar_height - theme->window_button_height) / 2;
-	wl_list_init(&ssd->titlebar.buttons_left);
 	wl_list_init(&ssd->titlebar.buttons_right);
-	for (int b = 0; b < rc.nr_title_buttons_left; b++) {
-		enum lab_node_type type = rc.title_buttons_left[b];
-		struct lab_img **imgs =
-			theme->window.button_imgs[type];
-		attach_ssd_button(&ssd->titlebar.buttons_left, type,
-			ssd->titlebar.tree, imgs, x, y, view);
-		x += theme->window_button_width + theme->window_button_spacing;
-	}
-	x = width - theme->window_titlebar_padding_width + theme->window_button_spacing;
+	int x = width - theme->window_titlebar_padding_width + theme->window_button_spacing;
 	for (int b = rc.nr_title_buttons_right - 1; b >= 0; b--) {
 		x -= theme->window_button_width + theme->window_button_spacing;
 		enum lab_node_type type = rc.title_buttons_right[b];
@@ -12181,12 +10796,6 @@ static void
 LABWC_src_ssd_ssd_titlebar_c_set_alt_button_icon(struct ssd *ssd, enum lab_node_type type, bool enable)
 {
 	struct ssd_button *button;
-	wl_list_for_each(button, &ssd->titlebar.buttons_left, link) {
-		if (button->type == type) {
-			LABWC_src_ssd_ssd_titlebar_c_update_button_state(button,
-				LAB_BS_TOGGLED, enable);
-		}
-	}
 	wl_list_for_each(button, &ssd->titlebar.buttons_right, link) {
 		if (button->type == type) {
 			LABWC_src_ssd_ssd_titlebar_c_update_button_state(button,
@@ -12202,25 +10811,13 @@ LABWC_src_ssd_ssd_titlebar_c_update_visible_buttons(struct ssd *ssd)
 	int width = MAX(view->current.width - 2 * theme->window_titlebar_padding_width, 0);
 	int button_width = theme->window_button_width;
 	int button_spacing = theme->window_button_spacing;
-	int button_count_left = rc.nr_title_buttons_left;
 	int button_count_right = rc.nr_title_buttons_right;
 	assert(button_width > 0);
-	while (width < ((button_width + button_spacing)
-			* (button_count_left + button_count_right))) {
-		if (button_count_left > button_count_right) {
-			button_count_left--;
-		} else {
-			button_count_right--;
-		}
+	while (width < ((button_width + button_spacing) * button_count_right)) {
+		button_count_right--;
 	}
 	int button_count = 0;
 	struct ssd_button *button;
-	wl_list_for_each(button, &ssd->titlebar.buttons_left, link) {
-		wlr_scene_node_set_enabled(button->node,
-			button_count < button_count_left);
-		button_count++;
-	}
-	button_count = 0;
 	wl_list_for_each(button, &ssd->titlebar.buttons_right, link) {
 		wlr_scene_node_set_enabled(button->node,
 			button_count < button_count_right);
@@ -12247,12 +10844,7 @@ ssd_titlebar_update(struct ssd *ssd)
 	int x;
 	wlr_scene_buffer_set_dest_size(ssd->titlebar.bar,
 		MAX(width, 0), theme->titlebar_height);
-	x = theme->window_titlebar_padding_width;
 	struct ssd_button *button;
-	wl_list_for_each(button, &ssd->titlebar.buttons_left, link) {
-		wlr_scene_node_set_position(button->node, x, y);
-		x += theme->window_button_width + theme->window_button_spacing;
-	}
 	x = width - theme->window_titlebar_padding_width + theme->window_button_spacing;
 	wl_list_for_each(button, &ssd->titlebar.buttons_right, link) {
 		x -= theme->window_button_width + theme->window_button_spacing;
@@ -12387,7 +10979,6 @@ ssd_create(struct view *view, bool active)
 	}
 	ssd->margin = ssd_thickness(view);
 	ssd_set_active(ssd, active);
-	ssd_enable_keybind_inhibit_indicator(ssd, view->inhibits_keybinds);
 	ssd->state.geometry = view->current;
 	return ssd;
 }
@@ -12463,31 +11054,13 @@ ssd_destroy(struct ssd *ssd)
 	wlr_scene_node_destroy(&ssd->tree->node);
 	free(ssd);
 }
-enum lab_ssd_mode
-ssd_mode_parse(const char *mode)
-{
-	if (!mode) {
-		return LAB_SSD_MODE_INVALID;
-	}
-	if (!strcasecmp(mode, "none")) {
-		return LAB_SSD_MODE_NONE;
-	} else if (!strcasecmp(mode, "border")) {
-		return LAB_SSD_MODE_BORDER;
-	} else if (!strcasecmp(mode, "full")) {
-		return LAB_SSD_MODE_FULL;
-	} else {
-		return LAB_SSD_MODE_INVALID;
-	}
-}
 static void
 ssd_update_top_border_color(struct ssd *ssd)
 {
 	if (!ssd->border.top) {
 		return;
 	}
-	float *color = ssd->active && ssd->inhibits_keybinds
-		? rc.theme->window_toggled_keybinds_color
-		: rc.theme->window.border_color;
+	float *color = rc.theme->window.border_color;
 	wlr_scene_rect_set_color(ssd->border.top, color);
 }
 void
@@ -12503,15 +11076,6 @@ ssd_set_active(struct ssd *ssd, bool active)
 	}
 	ssd_update_top_border_color(ssd);
 	jtlabwc_border_refresh(ssd->view);
-}
-void
-ssd_enable_keybind_inhibit_indicator(struct ssd *ssd, bool enable)
-{
-	if (!ssd) {
-		return;
-	}
-	ssd->inhibits_keybinds = enable;
-	ssd_update_top_border_color(ssd);
 }
 #ifdef FULLSCREEN_TEARING
 struct LABWC_src_tearing_c_tearing_controller {
@@ -12713,7 +11277,6 @@ LABWC_src_theme_c_theme_builtin(struct theme *theme)
 	theme->window_titlebar_padding_height = 0;
 	theme->window_titlebar_padding_width = 0;
 	LABWC_src_theme_c_parse_hexstr("#404040", theme->window.border_color);
-	LABWC_src_theme_c_parse_hexstr("#ff0000", theme->window_toggled_keybinds_color);
 	theme->window.title_bg.gradient = LAB_GRADIENT_NONE;
 	LABWC_src_theme_c_parse_hexstr("#030303f5", theme->window.title_bg.color);
 	theme->window.title_bg.color_split_to[0] = FLT_MIN;
@@ -12753,22 +11316,14 @@ LABWC_src_theme_c_theme_builtin(struct theme *theme)
 	LABWC_src_theme_c_parse_hexstr("#404040", theme->osd_border_color);
 	LABWC_src_theme_c_parse_hexstr("#ffffff", theme->osd_label_text_color);
 	if (wlr_renderer_is_pixman(server.renderer)) {
-		theme->snapping_overlay_region.bg_enabled = false;
 		theme->snapping_overlay_edge.bg_enabled = false;
-		theme->snapping_overlay_region.border_enabled = true;
 		theme->snapping_overlay_edge.border_enabled = true;
 	} else {
-		theme->snapping_overlay_region.bg_enabled = true;
 		theme->snapping_overlay_edge.bg_enabled = true;
-		theme->snapping_overlay_region.border_enabled = false;
 		theme->snapping_overlay_edge.border_enabled = false;
 	}
-	LABWC_src_theme_c_parse_hexstr("#8080b340", theme->snapping_overlay_region.bg_color);
 	LABWC_src_theme_c_parse_hexstr("#8080b340", theme->snapping_overlay_edge.bg_color);
-	theme->snapping_overlay_region.border_width = INT_MIN;
 	theme->snapping_overlay_edge.border_width = INT_MIN;
-	zero_array(theme->snapping_overlay_region.border_color);
-	theme->snapping_overlay_region.border_color[0][0] = FLT_MIN;
 	zero_array(theme->snapping_overlay_edge.border_color);
 	theme->snapping_overlay_edge.border_color[0][0] = FLT_MIN;
 }
@@ -12904,20 +11459,9 @@ LABWC_src_theme_c_post_processing(struct theme *theme)
 			sizeof(theme->osd_border_color));
 	}
 	(void)theme;
-	if (theme->snapping_overlay_region.border_width == INT_MIN) {
-		theme->snapping_overlay_region.border_width =
-			theme->osd_border_width;
-	}
 	if (theme->snapping_overlay_edge.border_width == INT_MIN) {
 		theme->snapping_overlay_edge.border_width =
 			theme->osd_border_width;
-	}
-	if (theme->snapping_overlay_region.border_color[0][0] == FLT_MIN) {
-		for (int i = 0; i < 3; i++) {
-			memcpy(theme->snapping_overlay_region.border_color[i],
-				theme->osd_border_color,
-				sizeof(theme->snapping_overlay_region.border_color[i]));
-		}
 	}
 	if (theme->snapping_overlay_edge.border_color[0][0] == FLT_MIN) {
 		for (int i = 0; i < 3; i++) {
@@ -13721,7 +12265,6 @@ jtlabwc_appearance_config_load(void)
  * unset accent can be restored without tearing down the whole theme. */
 static struct {
 	float close[LAB_NODE_BUTTON_LAST + 1][4];
-	struct theme_snapping_overlay region;
 	struct theme_snapping_overlay edge;
 } jtlabwc_theme_defaults;
 static bool jtlabwc_theme_defaults_saved;
@@ -13734,7 +12277,6 @@ jtlabwc_control_save_theme_defaults(struct theme *theme)
 	}
 	memcpy(jtlabwc_theme_defaults.close, theme->window.button_colors,
 		sizeof(jtlabwc_theme_defaults.close));
-	jtlabwc_theme_defaults.region = theme->snapping_overlay_region;
 	jtlabwc_theme_defaults.edge = theme->snapping_overlay_edge;
 	jtlabwc_theme_defaults_saved = true;
 }
@@ -13754,19 +12296,13 @@ jtlabwc_control_apply_theme_overrides(struct theme *theme)
 	}
 	if (jtlabwc_snap_color.set) {
 		jtlabwc_control_apply_color(
-			theme->snapping_overlay_region.bg_color, &jtlabwc_snap_color);
-		jtlabwc_control_apply_color(
 			theme->snapping_overlay_edge.bg_color, &jtlabwc_snap_color);
 		for (int i = 0; i < 3; i++) {
-			jtlabwc_control_apply_color(
-				theme->snapping_overlay_region.border_color[i],
-				&jtlabwc_snap_color);
 			jtlabwc_control_apply_color(
 				theme->snapping_overlay_edge.border_color[i],
 				&jtlabwc_snap_color);
 		}
 	} else {
-		theme->snapping_overlay_region = jtlabwc_theme_defaults.region;
 		theme->snapping_overlay_edge = jtlabwc_theme_defaults.edge;
 	}
 }
@@ -13844,17 +12380,6 @@ jtlabwc_control_refresh_close_images(void)
 			continue;
 		}
 		struct ssd_button *button;
-		wl_list_for_each(button, &view->ssd->titlebar.buttons_left, link) {
-			if (button->type != LAB_NODE_BUTTON_CLOSE) {
-				continue;
-			}
-			for (uint8_t state = LAB_BS_DEFAULT;
-					state <= LAB_BS_ALL; state++) {
-				jtlabwc_scaled_img_buffer_set(button->img_buffers[state],
-					rc.theme->window
-						.button_imgs[LAB_NODE_BUTTON_CLOSE][state]);
-			}
-		}
 		wl_list_for_each(button, &view->ssd->titlebar.buttons_right, link) {
 			if (button->type != LAB_NODE_BUTTON_CLOSE) {
 				continue;
@@ -13882,9 +12407,7 @@ jtlabwc_control_refresh_overlay_colors(void)
 	if (!rc.theme || !overlay->rect) {
 		return;
 	}
-	struct theme_snapping_overlay *theme = overlay->active.region
-		? &rc.theme->snapping_overlay_region
-		: &rc.theme->snapping_overlay_edge;
+	struct theme_snapping_overlay *theme = &rc.theme->snapping_overlay_edge;
 	if (overlay->rect->fill) {
 		wlr_scene_rect_set_color(overlay->rect->fill, theme->bg_color);
 	}
@@ -14866,14 +13389,11 @@ view_impl_map(struct view *view)
 		desktop_focus_view(view,   true);
 	}
 	if (!view->been_mapped) {
-		window_rules_apply(view, LAB_WINDOW_RULE_EVENT_ON_FIRST_MAP);
 		if (view->app_id && !strcasecmp(view->app_id, "Waydroid")) {
 			view_set_fullscreen(view, true);
 		}
 	}
-	if (!view->foreign_toplevel && view_is_focusable(view)
-			&& window_rules_get_property(view, "skipTaskbar")
-				!= LAB_PROP_TRUE) {
+	if (!view->foreign_toplevel && view_is_focusable(view)) {
 		view->foreign_toplevel = foreign_toplevel_create(view);
 		struct view *parent = view->impl->get_parent(view);
 		if (parent && parent->foreign_toplevel) {
@@ -14944,154 +13464,6 @@ view_from_wlr_surface(struct wlr_surface *surface)
 	}
 #endif
 	return NULL;
-}
-static const struct wlr_security_context_v1_state *
-LABWC_src_view_c_security_context_from_view(struct view *view)
-{
-	if (view && view->surface && view->surface->resource) {
-		struct wl_client *client = wl_resource_get_client(view->surface->resource);
-		return wlr_security_context_manager_v1_lookup_client(
-			server.security_context_manager_v1, client);
-	}
-	return NULL;
-}
-void
-view_query_free(struct view_query *query)
-{
-	wl_list_remove(&query->link);
-	zfree(query->identifier);
-	zfree(query->title);
-	zfree(query->sandbox_engine);
-	zfree(query->sandbox_app_id);
-	zfree(query->tiled_region);
-	zfree(query->desktop);
-	zfree(query->monitor);
-	zfree(query);
-}
-static bool
-LABWC_src_view_c_query_tristate_match(enum lab_tristate desired, bool actual)
-{
-	switch (desired) {
-	case LAB_STATE_ENABLED:
-		return actual;
-	case LAB_STATE_DISABLED:
-		return !actual;
-	default:
-		return true;
-	}
-}
-static bool
-LABWC_src_view_c_query_str_match(const char *condition, const char *value)
-{
-	if (!condition) {
-		return true;
-	}
-	return value && match_glob(condition, value);
-}
-static bool
-LABWC_src_view_c_view_contains_window_type(struct view *view, enum lab_window_type window_type)
-{
-	assert(view);
-	if (view->impl->contains_window_type) {
-		return view->impl->contains_window_type(view, window_type);
-	}
-	return false;
-}
-bool
-view_matches_query(struct view *view, struct view_query *query)
-{
-	if (!LABWC_src_view_c_query_str_match(query->identifier, view->app_id)) {
-		return false;
-	}
-	if (!LABWC_src_view_c_query_str_match(query->title, view->title)) {
-		return false;
-	}
-	if (query->window_type != LAB_WINDOW_TYPE_INVALID
-			&& !LABWC_src_view_c_view_contains_window_type(view, query->window_type)) {
-		return false;
-	}
-	if (query->sandbox_engine || query->sandbox_app_id) {
-		const struct wlr_security_context_v1_state *ctx =
-			LABWC_src_view_c_security_context_from_view(view);
-		if (!ctx) {
-			return false;
-		}
-		if (!LABWC_src_view_c_query_str_match(query->sandbox_engine, ctx->sandbox_engine)) {
-			return false;
-		}
-		if (!LABWC_src_view_c_query_str_match(query->sandbox_app_id, ctx->app_id)) {
-			return false;
-		}
-	}
-	if (!LABWC_src_view_c_query_tristate_match(query->maximized, view->maximized)) {
-		return false;
-	}
-	if (!LABWC_src_view_c_query_tristate_match(query->iconified, view->minimized)) {
-		return false;
-	}
-	if (!LABWC_src_view_c_query_tristate_match(query->focused, server.active_view == view)) {
-		return false;
-	}
-	if (!LABWC_src_view_c_query_tristate_match(query->omnipresent, view->visible_on_all_workspaces)) {
-		return false;
-	}
-	if (query->tiled == LAB_EDGE_ANY) {
-		if (!view->tiled) {
-			return false;
-		}
-	} else if (query->tiled != LAB_EDGE_NONE) {
-		if (query->tiled != view->tiled) {
-			return false;
-		}
-	}
-	const char *tiled_region =
-		view->tiled_region ? view->tiled_region->name : NULL;
-	if (!LABWC_src_view_c_query_str_match(query->tiled_region, tiled_region)) {
-		return false;
-	}
-	if (query->desktop) {
-		const char *view_workspace = view->workspace->name;
-		struct workspace *current = server.workspaces.current;
-		if (!strcasecmp(query->desktop, "other")) {
-			if (!strcasecmp(view_workspace, current->name)) {
-				return false;
-			}
-		} else {
-			struct workspace *target =
-				workspaces_find(current, query->desktop,   false);
-			if (!target || strcasecmp(view_workspace, target->name)) {
-				return false;
-			}
-		}
-	}
-	if (query->decoration != LAB_SSD_MODE_INVALID
-			&& query->decoration != view->ssd_mode) {
-		return false;
-	}
-	if (query->monitor) {
-		struct output *current = output_nearest_to_cursor();
-		if (!strcasecmp(query->monitor, "current")) {
-			if (current != view->output) {
-				return false;
-			}
-		} else if (!strcasecmp(query->monitor, "left")) {
-			if (output_get_adjacent(current, LAB_EDGE_LEFT, false)
-					!= view->output) {
-				return false;
-			}
-		} else if (!strcasecmp(query->monitor, "right")) {
-			if (output_get_adjacent(current, LAB_EDGE_RIGHT, false)
-					!= view->output) {
-				return false;
-			}
-		} else {
-			if (output_from_name(query->monitor)
-					!= view->output) {
-				return false;
-			}
-		}
-	}
-	return true;
 }
 static struct view *
 LABWC_src_view_c_view_get_root(struct view *view)
@@ -15203,21 +13575,21 @@ view_get_edge_snap_box(struct view *view, struct output *output,
 		enum lab_edge edge)
 {
 	struct wlr_box usable = output_usable_area_in_layout_coords(output);
-	int x1 = rc.gap;
-	int y1 = rc.gap;
-	int x2 = usable.width - rc.gap;
-	int y2 = usable.height - rc.gap;
+	int x1 = 0;
+	int y1 = 0;
+	int x2 = usable.width;
+	int y2 = usable.height;
 	if (edge & LAB_EDGE_RIGHT) {
-		x1 = (usable.width + rc.gap) / 2;
+		x1 = usable.width / 2;
 	}
 	if (edge & LAB_EDGE_LEFT) {
-		x2 = (usable.width - rc.gap) / 2;
+		x2 = usable.width / 2;
 	}
 	if (edge & LAB_EDGE_BOTTOM) {
-		y1 = (usable.height + rc.gap) / 2;
+		y1 = usable.height / 2;
 	}
 	if (edge & LAB_EDGE_TOP) {
-		y2 = (usable.height - rc.gap) / 2;
+		y2 = usable.height / 2;
 	}
 	struct wlr_box dst = {
 		.x = x1 + usable.x,
@@ -15259,14 +13631,6 @@ view_set_activated(struct view *view, bool activated)
 		view->impl->set_activated(view, activated);
 	}
 	wl_signal_emit_mutable(&view->events.activated, &activated);
-	if (rc.kb_layout_per_window) {
-		if (!activated) {
-			view->keyboard_layout =
-				server.seat.keyboard_group->keyboard.modifiers.group;
-		} else {
-			keyboard_update_layout(&server.seat, view->keyboard_layout);
-		}
-	}
 }
 void
 view_set_output(struct view *view, struct output *output)
@@ -15418,9 +13782,6 @@ view_moved(struct view *view)
 	LABWC_src_view_c_view_update_outputs(view);
 	ssd_update_geometry(view->ssd);
 	cursor_update_focus();
-	if (rc.resize_indicator && server.grabbed_view == view) {
-		resize_indicator_update(view);
-	}
 	jtlabwc_client_pos_save(view);
 }
 void
@@ -15433,35 +13794,6 @@ view_move_resize(struct view *view, struct wlr_box geo)
 	if (!view->adjusting_for_layout_change) {
 		view_save_last_placement(view);
 	}
-}
-void
-view_resize_relative(struct view *view, int left, int right, int top, int bottom)
-{
-	assert(view);
-	if (view->fullscreen || view->maximized) {
-		return;
-	}
-	struct wlr_box newgeo = view->pending;
-	newgeo.x -= left;
-	newgeo.width += left + right;
-	newgeo.y -= top;
-	newgeo.height += top + bottom;
-	view_move_resize(view, newgeo);
-	view_set_untiled(view);
-}
-void
-view_move_relative(struct view *view, int x, int y)
-{
-	assert(view);
-	if (view->fullscreen) {
-		return;
-	}
-	view_maximize(view, false);
-	if (view_is_tiled(view)) {
-		view_set_untiled(view);
-		view_move_resize(view, view->natural_geometry);
-	}
-	view_move(view, view->pending.x + x, view->pending.y + y);
 }
 struct view_size_hints
 view_get_size_hints(struct view *view)
@@ -15588,8 +13920,7 @@ LABWC_src_view_c_adjust_floating_geometry(struct view *view, struct wlr_box *geo
 	if (!output_is_usable(view->output)) {
 		return false;
 	}
-	if (window_rules_get_property(view, "fixedPosition") == LAB_PROP_TRUE
-			|| view_has_strut_partial(view)) {
+	if (view_has_strut_partial(view)) {
 		return false;
 	}
 	bool adjusted = false;
@@ -15668,16 +13999,8 @@ view_compute_cascaded_position(struct view *view, struct wlr_box *geom,
 	center.height += margin.top + margin.bottom;
 	struct wlr_box candidate = center;
 	struct wlr_box usable = output_usable_area_in_layout_coords(view->output);
-	int offset_x = rc.placement_cascade_offset_x;
-	int offset_y = rc.placement_cascade_offset_y;
-	struct theme *theme = rc.theme;
-	int default_offset = theme->titlebar_height + theme->border_width + 5;
-	if (offset_x <= 0) {
-		offset_x = default_offset;
-	}
-	if (offset_y <= 0) {
-		offset_y = default_offset;
-	}
+	int offset_x = rc.theme->titlebar_height + rc.theme->border_width + 5;
+	int offset_y = offset_x;
 	bool candidate_updated = true;
 	while (candidate_updated) {
 		candidate_updated = false;
@@ -15773,68 +14096,6 @@ view_apply_natural_geometry(struct view *view)
 	}
 	view_move_resize(view, geometry);
 }
-struct wlr_box
-view_get_region_snap_box(struct view *view, struct region *region)
-{
-	struct wlr_box geo = region->geo;
-	if (rc.gap) {
-		double half_gap = rc.gap / 2.0;
-		struct wlr_fbox offset = {
-			.x = half_gap,
-			.y = half_gap,
-			.width = -rc.gap,
-			.height = -rc.gap
-		};
-		struct wlr_box usable =
-			output_usable_area_in_layout_coords(region->output);
-		if (geo.x == usable.x) {
-			offset.x += half_gap;
-			offset.width -= half_gap;
-		}
-		if (geo.y == usable.y) {
-			offset.y += half_gap;
-			offset.height -= half_gap;
-		}
-		if (geo.x + geo.width == usable.x + usable.width) {
-			offset.width -= half_gap;
-		}
-		if (geo.y + geo.height == usable.y + usable.height) {
-			offset.height -= half_gap;
-		}
-		geo.x = (int)(geo.x + offset.x);
-		geo.y = (int)(geo.y + offset.y);
-		geo.width = (int)(geo.width + offset.width);
-		geo.height = (int)(geo.height + offset.height);
-	}
-	if (view) {
-		struct border margin = ssd_get_margin(view->ssd);
-		geo.x += margin.left;
-		geo.y += margin.top;
-		geo.width -= margin.left + margin.right;
-		geo.height -= margin.top + margin.bottom;
-	}
-	return geo;
-}
-static void
-LABWC_src_view_c_view_apply_region_geometry(struct view *view)
-{
-	assert(view);
-	assert(view->tiled_region || view->tiled_region_evacuate);
-	struct output *output = view->output;
-	assert(output_is_usable(output));
-	if (view->tiled_region_evacuate) {
-		view->tiled_region = regions_from_name(
-			view->tiled_region_evacuate, output);
-		zfree(view->tiled_region_evacuate);
-		if (!view->tiled_region) {
-			view_set_untiled(view);
-			view_apply_natural_geometry(view);
-			return;
-		}
-	}
-	struct wlr_box geo = view_get_region_snap_box(view, view->tiled_region);
-	view_move_resize(view, geo);
-}
 static void
 LABWC_src_view_c_view_apply_tiled_geometry(struct view *view)
 {
@@ -15886,8 +14147,6 @@ LABWC_src_view_c_view_apply_special_geometry(struct view *view)
 		LABWC_src_view_c_view_apply_maximized_geometry(view);
 	} else if (view->tiled) {
 		LABWC_src_view_c_view_apply_tiled_geometry(view);
-	} else if (view->tiled_region || view->tiled_region_evacuate) {
-		LABWC_src_view_c_view_apply_region_geometry(view);
 	} else {
 		assert(false);
 	}
@@ -15911,23 +14170,7 @@ bool
 view_is_tiled(struct view *view)
 {
 	assert(view);
-	return (view->tiled || view->tiled_region
-		|| view->tiled_region_evacuate);
-}
-bool
-view_is_tiled_and_notify_tiled(struct view *view)
-{
-	switch (rc.snap_tiling_events_mode) {
-	case LAB_TILING_EVENTS_NEVER:
-		return false;
-	case LAB_TILING_EVENTS_REGION:
-		return view->tiled_region || view->tiled_region_evacuate;
-	case LAB_TILING_EVENTS_EDGE:
-		return view->tiled;
-	case LAB_TILING_EVENTS_ALWAYS:
-		return view_is_tiled(view);
-	}
-	return false;
+	return view->tiled != LAB_EDGE_NONE;
 }
 bool
 view_is_floating(struct view *view)
@@ -15949,8 +14192,6 @@ view_set_untiled(struct view *view)
 {
 	assert(view);
 	view->tiled = LAB_EDGE_NONE;
-	view->tiled_region = NULL;
-	zfree(view->tiled_region_evacuate);
 	LABWC_src_view_c_view_notify_tiled(view);
 }
 static bool
@@ -15987,14 +14228,6 @@ view_toggle_maximize(struct view *view)
 bool
 view_wants_decorations(struct view *view)
 {
-	switch (window_rules_get_property(view, "serverDecoration")) {
-	case LAB_PROP_TRUE:
-		return true;
-	case LAB_PROP_FALSE:
-		return false;
-	default:
-		break;
-	}
 	switch (view->ssd_preference) {
 	case LAB_SSD_PREF_SERVER:
 		return true;
@@ -16002,15 +14235,6 @@ view_wants_decorations(struct view *view)
 		return false;
 	default:
 		return rc.xdg_shell_server_side_deco;
-	}
-}
-void
-view_set_decorations(struct view *view, enum lab_ssd_mode mode, bool force_ssd)
-{
-	assert(view);
-	if (force_ssd || view_wants_decorations(view)
-			|| mode < view->ssd_mode) {
-		view_set_ssd_mode(view, mode);
 	}
 }
 void
@@ -16048,16 +14272,6 @@ view_toggle_always_on_top(struct view *view)
 	}
 }
 void
-view_toggle_always_on_bottom(struct view *view)
-{
-	assert(view);
-	if (view->layer == VIEW_LAYER_ALWAYS_ON_BOTTOM) {
-		view_set_layer(view, VIEW_LAYER_NORMAL);
-	} else {
-		view_set_layer(view, VIEW_LAYER_ALWAYS_ON_BOTTOM);
-	}
-}
-void
 view_toggle_visible_on_all_workspaces(struct view *view)
 {
 	assert(view);
@@ -16092,10 +14306,6 @@ LABWC_src_view_c_undecorate(struct view *view)
 bool
 view_titlebar_visible(struct view *view)
 {
-	if (view->maximized
-			&& rc.hide_maximized_window_titlebar) {
-		return false;
-	}
 	return view->ssd_mode == LAB_SSD_MODE_FULL;
 }
 void
@@ -16220,118 +14430,12 @@ view_adjust_for_layout_change(struct view *view)
 	view->adjusting_for_layout_change = false;
 }
 void
-view_evacuate_region(struct view *view)
-{
-	assert(view);
-	assert(view->tiled_region);
-	if (!view->tiled_region_evacuate) {
-		view->tiled_region_evacuate = xstrdup(view->tiled_region->name);
-	}
-	view->tiled_region = NULL;
-}
-void
 view_on_output_destroy(struct view *view)
 {
 	assert(view);
 	view->output = NULL;
 }
-static int
-LABWC_src_view_c_shift_view_to_usable_1d(int size,
-		int cur_pos, int cur_lo, int cur_extent,
-		int next_pos, int next_lo, int next_extent,
-		int margin_lo, int margin_hi)
-{
-	int cur_min = cur_lo + rc.gap + margin_lo;
-	int cur_max = cur_lo + cur_extent - rc.gap - margin_hi;
-	int next_min = next_lo + rc.gap + margin_lo;
-	int next_max = next_lo + next_extent - rc.gap - margin_hi;
-	if (cur_pos >= cur_min && cur_pos + size <= cur_max) {
-		if (next_pos >= next_min && next_pos + size > next_max) {
-			next_pos = next_max - size;
-		}
-		return MAX(next_pos, next_min);
-	}
-	int midpoint = next_pos + size / 2;
-	if (next_pos >= next_min && midpoint > next_lo + next_extent) {
-		next_pos = next_max - size;
-	}
-	return MAX(next_pos, next_min);
-}
-void
-view_move_to_edge(struct view *view, enum lab_edge direction)
-{
-	assert(view);
-	if (!output_is_usable(view->output)) {
-		return;
-	}
-	int dx = 0, dy = 0;
-	snap_move_to_edge(view, direction, &dx, &dy);
-	if (dx != 0 || dy != 0) {
-		view_move(view, view->pending.x + dx, view->pending.y + dy);
-		return;
-	}
-	if (view->maximized) {
-		return;
-	}
-	struct output *output =
-		output_get_adjacent(view->output, direction,   false);
-	if (!output_is_usable(output)) {
-		return;
-	}
-	struct wlr_box usable = output_usable_area_in_layout_coords(output);
-	struct border margin = ssd_get_margin(view->ssd);
-	int left = usable.x + rc.gap + margin.left;
-	int right = usable.x + usable.width - rc.gap - margin.right;
-	int top = usable.y + rc.gap + margin.top;
-	int bottom = usable.y + usable.height - rc.gap - margin.bottom;
-	int destination_x = view->pending.x;
-	int destination_y = view->pending.y;
-	direction = lab_edge_invert(direction);
-	switch (direction) {
-	case LAB_EDGE_LEFT:
-		destination_x = left;
-		break;
-	case LAB_EDGE_RIGHT:
-		destination_x = right - view->pending.width;
-		break;
-	case LAB_EDGE_TOP:
-		destination_y = top;
-		break;
-	case LAB_EDGE_BOTTOM:
-		destination_y = bottom
-			- view_effective_height(view,   true);
-		break;
-	default:
-		return;
-	}
-	struct wlr_box original_usable =
-		output_usable_area_in_layout_coords(view->output);
-	destination_x = LABWC_src_view_c_shift_view_to_usable_1d(view->pending.width,
-		view->pending.x, original_usable.x, original_usable.width,
-		destination_x, usable.x, usable.width, margin.left, margin.right);
-	int eff_height = view_effective_height(view,   true);
-	destination_y = LABWC_src_view_c_shift_view_to_usable_1d(eff_height,
-		view->pending.y, original_usable.y, original_usable.height,
-		destination_y, usable.y, usable.height, margin.top, margin.bottom);
-	view_set_untiled(view);
-	view_set_output(view, output);
-	view_move(view, destination_x, destination_y);
-}
 
-void
-view_shrink_to_edge(struct view *view, enum lab_edge direction)
-{
-	assert(view);
-	if (view->fullscreen || view->maximized) {
-		return;
-	}
-	if (!output_is_usable(view->output)) {
-		return;
-	}
-	struct wlr_box geo = view->pending;
-	snap_shrink_to_next_edge(view, direction, &geo);
-	view_move_resize(view, geo);
-}
 void
 view_snap_to_edge(struct view *view, enum lab_edge edge,
 		bool across_outputs, bool combine)
@@ -16375,68 +14479,6 @@ view_snap_to_edge(struct view *view, enum lab_edge edge,
 	view->tiled = edge;
 	LABWC_src_view_c_view_notify_tiled(view);
 	LABWC_src_view_c_view_apply_tiled_geometry(view);
-}
-void
-view_snap_to_region(struct view *view, struct region *region)
-{
-	assert(view);
-	assert(region);
-	if (view->fullscreen) {
-		return;
-	}
-	if (!output_is_usable(view->output)) {
-		return;
-	}
-	bool store_natural_geometry = !LABWC_src_view_c_in_interactive_move(view);
-	if (view->maximized) {
-		view_maximize(view, false);
-	} else if (store_natural_geometry) {
-		view_store_natural_geometry(view);
-	}
-	view_set_untiled(view);
-	view->tiled_region = region;
-	LABWC_src_view_c_view_notify_tiled(view);
-	LABWC_src_view_c_view_apply_region_geometry(view);
-}
-void
-view_move_to_output(struct view *view, struct output *output)
-{
-	assert(view);
-	view_set_output(view, output);
-	if (view_is_floating(view)) {
-		struct wlr_box output_area = output_usable_area_in_layout_coords(output);
-		view->pending.x = output_area.x;
-		view->pending.y = output_area.y;
-		view_place_cascaded(view);
-	} else if (view->fullscreen) {
-		LABWC_src_view_c_view_apply_fullscreen_geometry(view);
-	} else if (view->maximized) {
-		LABWC_src_view_c_view_apply_maximized_geometry(view);
-	} else if (view->tiled) {
-		LABWC_src_view_c_view_apply_tiled_geometry(view);
-	} else if (view->tiled_region) {
-		struct region *region = regions_from_name(view->tiled_region->name, output);
-		if (region) {
-			view_snap_to_region(view, region);
-		} else {
-			/* The target output has no region with that name. Keep the
-			 * view usable instead of passing NULL to the assert in
-			 * view_snap_to_region(). */
-			view_set_untiled(view);
-			view_apply_natural_geometry(view);
-		}
-	} else if (view->tiled_region_evacuate) {
-		/* The region was removed while it held this view. Try to re-attach
-		 * it on the new output; otherwise fall back to natural geometry. */
-		struct region *region =
-			regions_from_name(view->tiled_region_evacuate, output);
-		if (region) {
-			view_snap_to_region(view, region);
-		} else {
-			view_set_untiled(view);
-			view_apply_natural_geometry(view);
-		}
-	}
 }
 static void
 LABWC_src_view_c_for_each_subview(struct view *view, void (*action)(struct view *))
@@ -16578,21 +14620,6 @@ view_reload_ssd(struct view *view)
 	jtlabwc_border_refresh(view);
 }
 void
-view_toggle_keybinds(struct view *view)
-{
-	assert(view);
-	view->inhibits_keybinds = !view->inhibits_keybinds;
-	if (view->ssd_mode) {
-		ssd_enable_keybind_inhibit_indicator(view->ssd,
-			view->inhibits_keybinds);
-	}
-}
-bool
-view_inhibits_actions(struct view *view, struct wl_list *actions)
-{
-	return view && view->inhibits_keybinds && !actions_contain_toggle_keybinds(actions);
-}
-void
 mappable_connect(struct mappable *mappable, struct wlr_surface *surface,
 		wl_notify_func_t notify_map, wl_notify_func_t notify_unmap)
 {
@@ -16680,14 +14707,8 @@ view_destroy(struct view *view)
 	if (server.active_view == view) {
 		server.active_view = NULL;
 	}
-	if (server.pending_auto_raise_view == view) {
-		desktop_cancel_pending_auto_raise();
-	}
 	if (server.session_lock_manager->last_active_view == view) {
 		server.session_lock_manager->last_active_view = NULL;
-	}
-	if (view->tiled_region_evacuate) {
-		zfree(view->tiled_region_evacuate);
 	}
 	LABWC_src_view_c_undecorate(view);
 	LABWC_src_view_c_clear_last_placement(view);
@@ -16710,87 +14731,6 @@ view_destroy(struct view *view)
 	wl_list_remove(&view->link);
 	free(view);
 	cursor_update_focus();
-}
-static bool
-LABWC_src_window_rules_c_other_instances_exist(struct view *self, struct view_query *query)
-{
-	struct wl_list *views = &server.views;
-	struct view *view;
-	wl_list_for_each(view, views, link) {
-		if (view != self && view_matches_query(view, query)) {
-			return true;
-		}
-	}
-	return false;
-}
-static bool
-LABWC_src_window_rules_c_view_matches_rule(struct window_rule *rule, struct view *view)
-{
-	struct view_query query = {
-		.identifier = rule->identifier,
-		.title = rule->title,
-		.window_type = rule->window_type,
-		.sandbox_engine = rule->sandbox_engine,
-		.sandbox_app_id = rule->sandbox_app_id,
-		.maximized = LAB_STATE_UNSPECIFIED,
-		.decoration = LAB_SSD_MODE_INVALID,
-	};
-	if (rule->match_once && LABWC_src_window_rules_c_other_instances_exist(view, &query)) {
-		return false;
-	}
-	return view_matches_query(view, &query);
-}
-void
-window_rules_apply(struct view *view, enum window_rule_event event)
-{
-	struct window_rule *rule;
-	wl_list_for_each(rule, &rc.window_rules, link) {
-		if (rule->event != event) {
-			continue;
-		}
-		if (LABWC_src_window_rules_c_view_matches_rule(rule, view)) {
-			actions_run(view, &rule->actions, NULL);
-		}
-	}
-}
-enum property
-window_rules_get_property(struct view *view, const char *property)
-{
-	assert(property);
-	struct window_rule *rule;
-	wl_list_for_each_reverse(rule, &rc.window_rules, link) {
-		if (LABWC_src_window_rules_c_view_matches_rule(rule, view)) {
-			if (rule->server_decoration
-					&& !strcasecmp(property, "serverDecoration")) {
-				return rule->server_decoration;
-			}
-			if (rule->skip_taskbar
-					&& !strcasecmp(property, "skipTaskbar")) {
-				return rule->skip_taskbar;
-			}
-			if (rule->skip_window_switcher
-					&& !strcasecmp(property, "skipWindowSwitcher")) {
-				return LAB_PROP_FALSE;
-			}
-			if (rule->ignore_focus_request
-					&& !strcasecmp(property, "ignoreFocusRequest")) {
-				return rule->ignore_focus_request;
-			}
-			if (rule->ignore_configure_request
-					&& !strcasecmp(property, "ignoreConfigureRequest")) {
-				return rule->ignore_configure_request;
-			}
-			if (rule->fixed_position
-					&& !strcasecmp(property, "fixedPosition")) {
-				return rule->fixed_position;
-			}
-			if (rule->allow_always_on_top
-					&& !strcasecmp(property, "allowAlwaysOnTop")) {
-				return rule->allow_always_on_top;
-			}
-		}
-	}
-	return LAB_PROP_UNSPECIFIED;
 }
 #define EXT_WORKSPACES_VERSION 1
 static size_t
@@ -17256,7 +15196,6 @@ xwayland_unmanaged_create(struct wlr_xwayland_surface *xsurface, bool mapped)
 #define handle_set_override_redirect LABWC_src_xwayland_c_handle_set_override_redirect
 #define handle_set_strut_partial LABWC_src_xwayland_c_handle_set_strut_partial
 #define handle_set_title LABWC_src_xwayland_c_handle_set_title
-#define handle_set_window_type LABWC_src_xwayland_c_handle_set_window_type
 static void LABWC_src_xwayland_c_set_surface(struct view *view, struct wlr_surface *surface);
 static void LABWC_src_xwayland_c_handle_map(struct wl_listener *listener, void *data);
 static void LABWC_src_xwayland_c_handle_unmap(struct wl_listener *listener, void *data);
@@ -17272,46 +15211,6 @@ LABWC_src_xwayland_c_xwayland_surface_from_view(struct view *view)
 	struct xwayland_view *xwayland_view = LABWC_src_xwayland_c_xwayland_view_from_view(view);
 	assert(xwayland_view->xwayland_surface);
 	return xwayland_view->xwayland_surface;
-}
-static bool
-LABWC_src_xwayland_c_xwayland_view_contains_window_type(struct view *view,
-		enum lab_window_type window_type)
-{
-	static_assert(LAB_WINDOW_TYPE_DESKTOP ==
-			(int)WLR_XWAYLAND_NET_WM_WINDOW_TYPE_DESKTOP
-		&& LAB_WINDOW_TYPE_DOCK ==
-			(int)WLR_XWAYLAND_NET_WM_WINDOW_TYPE_DOCK
-		&& LAB_WINDOW_TYPE_TOOLBAR ==
-			(int)WLR_XWAYLAND_NET_WM_WINDOW_TYPE_TOOLBAR
-		&& LAB_WINDOW_TYPE_MENU ==
-			(int)WLR_XWAYLAND_NET_WM_WINDOW_TYPE_MENU
-		&& LAB_WINDOW_TYPE_UTILITY ==
-			(int)WLR_XWAYLAND_NET_WM_WINDOW_TYPE_UTILITY
-		&& LAB_WINDOW_TYPE_SPLASH ==
-			(int)WLR_XWAYLAND_NET_WM_WINDOW_TYPE_SPLASH
-		&& LAB_WINDOW_TYPE_DIALOG ==
-			(int)WLR_XWAYLAND_NET_WM_WINDOW_TYPE_DIALOG
-		&& LAB_WINDOW_TYPE_DROPDOWN_MENU ==
-			(int)WLR_XWAYLAND_NET_WM_WINDOW_TYPE_DROPDOWN_MENU
-		&& LAB_WINDOW_TYPE_POPUP_MENU ==
-			(int)WLR_XWAYLAND_NET_WM_WINDOW_TYPE_POPUP_MENU
-		&& LAB_WINDOW_TYPE_TOOLTIP ==
-			(int)WLR_XWAYLAND_NET_WM_WINDOW_TYPE_TOOLTIP
-		&& LAB_WINDOW_TYPE_NOTIFICATION ==
-			(int)WLR_XWAYLAND_NET_WM_WINDOW_TYPE_NOTIFICATION
-		&& LAB_WINDOW_TYPE_COMBO ==
-			(int)WLR_XWAYLAND_NET_WM_WINDOW_TYPE_COMBO
-		&& LAB_WINDOW_TYPE_DND ==
-			(int)WLR_XWAYLAND_NET_WM_WINDOW_TYPE_DND
-		&& LAB_WINDOW_TYPE_NORMAL ==
-			(int)WLR_XWAYLAND_NET_WM_WINDOW_TYPE_NORMAL
-		&& LAB_WINDOW_TYPE_LEN ==
-			(int)WLR_XWAYLAND_NET_WM_WINDOW_TYPE_NORMAL + 1,
-		"lab_window_type does not match wlr_xwayland_net_wm_window_type");
-	assert(view);
-	struct wlr_xwayland_surface *surface = LABWC_src_xwayland_c_xwayland_surface_from_view(view);
-	return wlr_xwayland_surface_has_window_type(surface,
-		(enum wlr_xwayland_net_wm_window_type)window_type);
 }
 static struct view_size_hints
 LABWC_src_xwayland_c_xwayland_view_get_size_hints(struct view *view)
@@ -17379,15 +15278,6 @@ LABWC_src_xwayland_c_top_parent_of(struct view *view)
 static bool
 LABWC_src_xwayland_c_want_deco(struct wlr_xwayland_surface *xwayland_surface)
 {
-	struct view *view = (struct view *)xwayland_surface->data;
-	switch (window_rules_get_property(view, "serverDecoration")) {
-	case LAB_PROP_TRUE:
-		return true;
-	case LAB_PROP_FALSE:
-		return false;
-	default:
-		break;
-	}
 	return xwayland_surface->decorations ==
 		WLR_XWAYLAND_SURFACE_DECORATIONS_ALL;
 }
@@ -17479,10 +15369,6 @@ LABWC_src_xwayland_c_handle_associate(struct wl_listener *listener, void *data)
 	}
 	bool maximized = xsurface->maximized_horz || xsurface->maximized_vert;
 	view_maximize(view, maximized);
-	if (window_rules_get_property(view, "allowAlwaysOnTop") == LAB_PROP_TRUE) {
-		view_set_layer(view, xsurface->above
-		? VIEW_LAYER_ALWAYS_ON_TOP : VIEW_LAYER_NORMAL);
-	}
 }
 static void
 LABWC_src_xwayland_c_handle_dissociate(struct wl_listener *listener, void *data)
@@ -17510,7 +15396,6 @@ LABWC_src_xwayland_c_handle_destroy(struct wl_listener *listener, void *data)
 	wl_list_remove(&xwayland_view->set_decorations.link);
 	wl_list_remove(&xwayland_view->set_override_redirect.link);
 	wl_list_remove(&xwayland_view->set_strut_partial.link);
-	wl_list_remove(&xwayland_view->set_window_type.link);
 	wl_list_remove(&xwayland_view->focus_in.link);
 	wl_list_remove(&xwayland_view->on_view.always_on_top.link);
 	view_destroy(view);
@@ -17539,9 +15424,7 @@ LABWC_src_xwayland_c_handle_request_configure(struct wl_listener *listener, void
 		wl_container_of(listener, xwayland_view, request_configure);
 	struct view *view = &xwayland_view->base;
 	struct wlr_xwayland_surface_configure_event *event = data;
-	bool ignore_configure_requests = window_rules_get_property(
-		view, "ignoreConfigureRequest") == LAB_PROP_TRUE;
-	if (view_is_floating(view) && !ignore_configure_requests) {
+	if (view_is_floating(view)) {
 		struct wlr_box box = {.x = event->x, .y = event->y,
 			.width = event->width, .height = event->height};
 		view_adjust_size(view, &box.width, &box.height);
@@ -17556,11 +15439,8 @@ LABWC_src_xwayland_c_handle_request_above(struct wl_listener *listener, void *da
 	struct xwayland_view *xwayland_view =
 		wl_container_of(listener, xwayland_view, request_above);
 	struct view *view = &xwayland_view->base;
-	if (window_rules_get_property(view, "allowAlwaysOnTop") != LAB_PROP_TRUE) {
-		return;
-	}
-	view_set_layer(view, xwayland_view->xwayland_surface->above
-		? VIEW_LAYER_ALWAYS_ON_TOP : VIEW_LAYER_NORMAL);
+	(void)xwayland_view;
+	(void)view;
 }
 static void
 LABWC_src_xwayland_c_handle_request_activate(struct wl_listener *listener, void *data)
@@ -17568,9 +15448,6 @@ LABWC_src_xwayland_c_handle_request_activate(struct wl_listener *listener, void 
 	struct xwayland_view *xwayland_view =
 		wl_container_of(listener, xwayland_view, request_activate);
 	struct view *view = &xwayland_view->base;
-	if (window_rules_get_property(view, "ignoreFocusRequest") == LAB_PROP_TRUE) {
-		return;
-	}
 	desktop_focus_view(view,   true);
 }
 static void
@@ -17639,10 +15516,6 @@ LABWC_src_xwayland_c_handle_set_decorations(struct wl_listener *listener, void *
 	} else {
 		view_set_ssd_mode(view, LAB_SSD_MODE_NONE);
 	}
-}
-static void
-LABWC_src_xwayland_c_handle_set_window_type(struct wl_listener *listener, void *data)
-{
 }
 static void
 LABWC_src_xwayland_c_handle_set_override_redirect(struct wl_listener *listener, void *data)
@@ -17847,7 +15720,6 @@ static const struct view_impl LABWC_src_xwayland_c_xwayland_view_impl = {
 	.wants_focus = LABWC_src_xwayland_c_xwayland_view_wants_focus,
 	.offer_focus = LABWC_src_xwayland_c_xwayland_view_offer_focus,
 	.has_strut_partial = LABWC_src_xwayland_c_xwayland_view_has_strut_partial,
-	.contains_window_type = LABWC_src_xwayland_c_xwayland_view_contains_window_type,
 	.get_pid = LABWC_src_xwayland_c_xwayland_view_get_pid,
 };
 static void
@@ -17891,7 +15763,6 @@ xwayland_view_create(struct wlr_xwayland_surface *xsurface, bool mapped)
 	CONNECT_SIGNAL(xsurface, xwayland_view, set_decorations);
 	CONNECT_SIGNAL(xsurface, xwayland_view, set_override_redirect);
 	CONNECT_SIGNAL(xsurface, xwayland_view, set_strut_partial);
-	CONNECT_SIGNAL(xsurface, xwayland_view, set_window_type);
 	CONNECT_SIGNAL(xsurface, xwayland_view, focus_in);
 	CONNECT_SIGNAL(view, &xwayland_view->on_view, always_on_top);
 	wl_list_insert(&server.views, &view->link);
@@ -18099,7 +15970,6 @@ xwayland_flush(void)
 #undef handle_set_override_redirect
 #undef handle_set_strut_partial
 #undef handle_set_title
-#undef handle_set_window_type
 #endif
 
 
@@ -18270,26 +16140,6 @@ LABWC_src_xdg_c_xdg_toplevel_view_get_size_hints(struct view *view)
 		.min_width = state->min_width,
 		.min_height = state->min_height,
 	};
-}
-static bool
-LABWC_src_xdg_c_xdg_toplevel_view_contains_window_type(struct view *view,
-		enum lab_window_type window_type)
-{
-	assert(view);
-	struct wlr_xdg_toplevel *toplevel = LABWC_src_xdg_c_xdg_toplevel_from_view(view);
-	struct wlr_xdg_toplevel_state *state = &toplevel->current;
-	bool is_dialog = (state->min_width != 0 && state->min_height != 0
-		&& (state->min_width == state->max_width
-		|| state->min_height == state->max_height))
-		|| toplevel->parent;
-	switch (window_type) {
-	case LAB_WINDOW_TYPE_NORMAL:
-		return !is_dialog;
-	case LAB_WINDOW_TYPE_DIALOG:
-		return is_dialog;
-	default:
-		return false;
-	}
 }
 static void
 LABWC_src_xdg_c_handle_new_popup(struct wl_listener *listener, void *data)
@@ -18736,41 +16586,31 @@ LABWC_src_xdg_c_xdg_toplevel_view_set_fullscreen(struct view *view, bool fullscr
 static void
 LABWC_src_xdg_c_xdg_toplevel_view_notify_tiled(struct view *view)
 {
-	if (rc.snap_tiling_events_mode == LAB_TILING_EVENTS_NEVER) {
-		return;
-	}
 	if (!LABWC_src_xdg_c_xdg_toplevel_from_view(view)->base->initialized) {
 		return;
 	}
 	enum lab_edge edge = LAB_EDGE_NONE;
-	bool want_edge = rc.snap_tiling_events_mode & LAB_TILING_EVENTS_EDGE;
-	bool want_region = rc.snap_tiling_events_mode & LAB_TILING_EVENTS_REGION;
-	if (want_edge) {
-		switch (view->tiled) {
-		case LAB_EDGE_LEFT:
-			edge = LAB_EDGES_EXCEPT_RIGHT;
-			break;
-		case LAB_EDGE_RIGHT:
-			edge = LAB_EDGES_EXCEPT_LEFT;
-			break;
-		case LAB_EDGE_TOP:
-			edge = LAB_EDGES_EXCEPT_BOTTOM;
-			break;
-		case LAB_EDGE_BOTTOM:
-			edge = LAB_EDGES_EXCEPT_TOP;
-			break;
-		case LAB_EDGES_TOP_LEFT:
-		case LAB_EDGES_TOP_RIGHT:
-		case LAB_EDGES_BOTTOM_LEFT:
-		case LAB_EDGES_BOTTOM_RIGHT:
-			edge = view->tiled;
-			break;
-		default:
-			edge = LAB_EDGE_NONE;
-		}
-	}
-	if (want_region && view->tiled_region) {
-		edge = LAB_EDGES_ALL;
+	switch (view->tiled) {
+	case LAB_EDGE_LEFT:
+		edge = LAB_EDGES_EXCEPT_RIGHT;
+		break;
+	case LAB_EDGE_RIGHT:
+		edge = LAB_EDGES_EXCEPT_LEFT;
+		break;
+	case LAB_EDGE_TOP:
+		edge = LAB_EDGES_EXCEPT_BOTTOM;
+		break;
+	case LAB_EDGE_BOTTOM:
+		edge = LAB_EDGES_EXCEPT_TOP;
+		break;
+	case LAB_EDGES_TOP_LEFT:
+	case LAB_EDGES_TOP_RIGHT:
+	case LAB_EDGES_BOTTOM_LEFT:
+	case LAB_EDGES_BOTTOM_RIGHT:
+		edge = view->tiled;
+		break;
+	default:
+		edge = LAB_EDGE_NONE;
 	}
 	uint32_t serial =
 		wlr_xdg_toplevel_set_tiled(LABWC_src_xdg_c_xdg_toplevel_from_view(view), edge);
@@ -18840,7 +16680,6 @@ static const struct view_impl LABWC_src_xdg_c_xdg_toplevel_view_impl = {
 	.append_children = LABWC_src_xdg_c_xdg_toplevel_view_append_children,
 	.is_modal_dialog = LABWC_src_xdg_c_xdg_toplevel_view_is_modal_dialog,
 	.get_size_hints = LABWC_src_xdg_c_xdg_toplevel_view_get_size_hints,
-	.contains_window_type = LABWC_src_xdg_c_xdg_toplevel_view_contains_window_type,
 	.get_pid = LABWC_src_xdg_c_xdg_view_get_pid,
 };
 struct LABWC_src_xdg_c_token_data {
@@ -18882,9 +16721,6 @@ LABWC_src_xdg_c_handle_xdg_activation_request(struct wl_listener *listener, void
 		return;
 	}
 	if (!token_data->had_valid_seat) {
-		return;
-	}
-	if (window_rules_get_property(view, "ignoreFocusRequest") == LAB_PROP_TRUE) {
 		return;
 	}
 	desktop_focus_view(view,   true);
@@ -20312,8 +18148,7 @@ interactive_begin(struct view *view, enum input_mode mode, enum lab_edge edges)
 			|| view != server.grabbed_view) {
 		return;
 	}
-	if (window_rules_get_property(view, "fixedPosition") == LAB_PROP_TRUE
-			|| view_has_strut_partial(view)) {
+	if (view_has_strut_partial(view)) {
 		return;
 	}
 	enum lab_cursors cursor_shape = LAB_CURSOR_DEFAULT;
@@ -20323,7 +18158,6 @@ interactive_begin(struct view *view, enum input_mode mode, enum lab_edge edges)
 			return;
 		}
 		view_store_natural_geometry(view);
-		seat->region_prevent_snap = keyboard_get_all_modifiers(seat);
 		cursor_shape = LAB_CURSOR_GRAB;
 		break;
 	case LAB_INPUT_STATE_RESIZE: {
@@ -20349,9 +18183,6 @@ interactive_begin(struct view *view, enum input_mode mode, enum lab_edge edges)
 		view_set_maximized(view, false);
 		view_set_untiled(view);
 		view_move_resize(view, natural_geo);
-	}
-	if (rc.resize_indicator) {
-		resize_indicator_show(view);
 	}
 }
 bool
@@ -20445,19 +18276,6 @@ LABWC_src_interactive_c_snap_to_edge(struct view *view)
 	}
 	return true;
 }
-static bool
-LABWC_src_interactive_c_snap_to_region(struct view *view)
-{
-	if (!regions_should_snap()) {
-		return false;
-	}
-	struct region *region = regions_from_cursor();
-	if (region) {
-		view_snap_to_region(view, region);
-		return true;
-	}
-	return false;
-}
 void
 interactive_finish(struct view *view)
 {
@@ -20466,9 +18284,7 @@ interactive_finish(struct view *view)
 		return;
 	}
 	if (server.input_mode == LAB_INPUT_STATE_MOVE) {
-		if (!LABWC_src_interactive_c_snap_to_region(view)) {
-			LABWC_src_interactive_c_snap_to_edge(view);
-		}
+		LABWC_src_interactive_c_snap_to_edge(view);
 	}
 	interactive_cancel(view);
 	jtlabwc_client_pos_save(view);
@@ -20486,7 +18302,6 @@ interactive_cancel(struct view *view)
 		return;
 	}
 	overlay_finish(&server.seat);
-	resize_indicator_hide(view);
 	seat_focus_override_end(&server.seat,   true);
 }
 uint32_t
@@ -20784,39 +18599,6 @@ mousebind_create(const char *context)
 	wl_list_init(&m->actions);
 	return m;
 }
-uint32_t
-parse_privileged_interface(const char *name)
-{
-	static const char * const ifaces[] = {
-		"wp_drm_lease_device_v1",
-		"zwlr_gamma_control_manager_v1",
-		"zwlr_output_manager_v1",
-		"zwlr_output_power_manager_v1",
-		"zwp_input_method_manager_v2",
-		"zwlr_virtual_pointer_manager_v1",
-		"zwp_virtual_keyboard_manager_v1",
-		"zwlr_export_dmabuf_manager_v1",
-		"zwlr_screencopy_manager_v1",
-		"ext_data_control_manager_v1",
-		"zwlr_data_control_manager_v1",
-		"wp_security_context_manager_v1",
-		"zwlr_foreign_toplevel_manager_v1",
-		"ext_foreign_toplevel_list_v1",
-		"ext_session_lock_manager_v1",
-		"zwlr_layer_shell_v1",
-		"ext_workspace_manager_v1",
-		"ext_image_copy_capture_manager_v1",
-		"ext_output_image_capture_source_manager_v1",
-	};
-	static_assert(ARRAY_SIZE(ifaces) <= 32,
-		"return type too small for amount of privileged protocols");
-	for (size_t i = 0; i < ARRAY_SIZE(ifaces); i++) {
-		if (!strcmp(name, ifaces[i])) {
-			return 1 << i;
-		}
-	}
-	return 0;
-}
 static void
 LABWC_src_config_rcxml_c_init_font_defaults(struct font *font)
 {
@@ -20827,7 +18609,6 @@ LABWC_src_config_rcxml_c_init_font_defaults(struct font *font)
 static void
 LABWC_src_config_rcxml_c_fill_default_title_layout(void)
 {
-	rc.nr_title_buttons_left = 0;
 	rc.nr_title_buttons_right = 0;
 	rc.title_buttons_right[rc.nr_title_buttons_right++] =
 		LAB_NODE_BUTTON_ICONIFY;
@@ -20839,13 +18620,10 @@ LABWC_src_config_rcxml_c_fill_default_title_layout(void)
 static void
 LABWC_src_config_rcxml_c_init_defaults(void)
 {
-	wl_list_init(&rc.usable_area_overrides);
 	wl_list_init(&rc.keybinds);
 	wl_list_init(&rc.mousebinds);
 	wl_list_init(&rc.libinput_categories);
 	wl_list_init(&rc.workspace_config.workspaces);
-	wl_list_init(&rc.regions);
-	wl_list_init(&rc.window_rules);
 	rc.xdg_shell_server_side_deco = true;
 	rc.ssd_keep_border = true;
 #ifdef FULLSCREEN_TEARING
@@ -20854,7 +18632,6 @@ LABWC_src_config_rcxml_c_init_defaults(void)
 	rc.allow_tearing = LAB_TEARING_DISABLED;
 #endif
 	rc.auto_enable_outputs = true;
-	rc.allowed_interfaces = UINT32_MAX;
 	rc.primary_selection = true;
 	LABWC_src_config_rcxml_c_init_font_defaults(&rc.font_activewindow);
 	LABWC_src_config_rcxml_c_init_font_defaults(&rc.font_inactivewindow);
@@ -20865,7 +18642,6 @@ LABWC_src_config_rcxml_c_init_defaults(void)
 	rc.font_menuitem.absolute_size = true;
 	rc.font_menuheader.absolute_size = true;
 	LABWC_src_config_rcxml_c_init_font_defaults(&rc.font_osd);
-	rc.focus_follow_mouse_requires_movement = true;
 	rc.doubleclick_time = 200;
 	rc.repeat_rate = 45;
 	rc.repeat_delay = 250;
@@ -20877,7 +18653,6 @@ LABWC_src_config_rcxml_c_init_defaults(void)
 	rc.snap_overlay_delay_inner = 500;
 	rc.snap_overlay_delay_outer = 500;
 	rc.snap_top_maximize = true;
-	rc.snap_tiling_events_mode = LAB_TILING_EVENTS_ALWAYS;
 	rc.resize_draw_contents = true;
 	rc.resize_corner_range = -1;
 	rc.resize_minimum_area = 8;
@@ -20909,9 +18684,6 @@ LABWC_src_config_rcxml_c_load_default_key_bindings(void)
 			action_arg_from_xml_node(action,
 				current->attributes[j].name,
 				current->attributes[j].value);
-		}
-		if (actions_contain_toggle_keybinds(&k->actions)) {
-			k->override_inhibition = true;
 		}
 	}
 }
