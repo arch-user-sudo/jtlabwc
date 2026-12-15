@@ -9,7 +9,10 @@
  *   jtlabwcctl rainbow [on|off|toggle]
  *                                 cycle the accent through the hue wheel;
  *                                 with no argument, toggle it
- *   jtlabwcctl reload             re-read ~/.config/jt/input.conf
+ *   jtlabwcctl reload             re-read the ~/.config/jt/*.conf files
+ *                                 (appearance, input, keybinds, position,
+ *                                 resolution, framerate, orientation,
+ *                                 scaling, fstearing)
  *   jtlabwcctl fonts              re-read /etc/jt/fonts.conf
  *   jtlabwcctl reset              return to the theme colors
  *
@@ -82,7 +85,9 @@ usage(const char *prog)
 		"  accent COLOR   change both colors and the active titlebar stripe\n"
 		"  COLOR          shorthand for accent\n"
 		"  rainbow        toggle the cycling accent (on/off/toggle optional)\n"
-		"  reload         re-read ~/.config/jt/input.conf\n"
+		"  reload         re-read ~/.config/jt/*.conf (appearance, input,\n"
+		"                 keybinds, position, resolution, framerate,\n"
+		"                 orientation, scaling, fstearing)\n"
 		"  fonts          re-read /etc/jt/fonts.conf\n"
 		"  reset          return to the theme colors\n"
 		"COLOR is #RRGGBB, RRGGBB, or #RRGGBBAA\n",
