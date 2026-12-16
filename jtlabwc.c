@@ -17525,6 +17525,8 @@ wlr_foreign_toplevel_init(struct wlr_foreign_toplevel *wlr_toplevel,
 	if (!wlr_toplevel->handle) {
 		return;
 	}
+	wlr_foreign_toplevel_handle_v1_set_pid(wlr_toplevel->handle,
+		view->impl->get_pid ? (int32_t)view->impl->get_pid(view) : -1);
 	LABWC_src_foreign_toplevel_wlr_foreign_c_handle_new_app_id(&wlr_toplevel->on_view.new_app_id, NULL);
 	LABWC_src_foreign_toplevel_wlr_foreign_c_handle_new_title(&wlr_toplevel->on_view.new_title, NULL);
 	LABWC_src_foreign_toplevel_wlr_foreign_c_handle_new_outputs(&wlr_toplevel->on_view.new_outputs, NULL);
@@ -17628,6 +17630,8 @@ LABWC_src_foreign_toplevel_ext_foreign_c_handle_new_app_id(struct wl_listener *l
 	struct wlr_ext_foreign_toplevel_handle_v1_state state = {
 		.title = ext_toplevel->view->title,
 		.app_id = ext_toplevel->view->app_id,
+		.pid = ext_toplevel->view->impl->get_pid
+			? (int32_t)ext_toplevel->view->impl->get_pid(ext_toplevel->view) : -1,
 	};
 	wlr_ext_foreign_toplevel_handle_v1_update_state(ext_toplevel->handle,
 		&state);
@@ -17641,6 +17645,8 @@ LABWC_src_foreign_toplevel_ext_foreign_c_handle_new_title(struct wl_listener *li
 	struct wlr_ext_foreign_toplevel_handle_v1_state state = {
 		.title = ext_toplevel->view->title,
 		.app_id = ext_toplevel->view->app_id,
+		.pid = ext_toplevel->view->impl->get_pid
+			? (int32_t)ext_toplevel->view->impl->get_pid(ext_toplevel->view) : -1,
 	};
 	wlr_ext_foreign_toplevel_handle_v1_update_state(ext_toplevel->handle,
 		&state);
@@ -17654,6 +17660,7 @@ ext_foreign_toplevel_init(struct ext_foreign_toplevel *ext_toplevel,
 	struct wlr_ext_foreign_toplevel_handle_v1_state state = {
 		.title = view->title,
 		.app_id = view->app_id,
+		.pid = view->impl->get_pid ? (int32_t)view->impl->get_pid(view) : -1,
 	};
 	ext_toplevel->handle = wlr_ext_foreign_toplevel_handle_v1_create(
 		server.foreign_toplevel_list, &state);

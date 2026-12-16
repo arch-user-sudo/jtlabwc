@@ -52,6 +52,7 @@
 #pragma GCC diagnostic ignored "-Woverflow"
 #endif
 
+#include <stdio.h>
 
 /* ===== header: include/wlr/util/addon.h ===== */
 /*
@@ -15341,6 +15342,10 @@ struct wlr_ext_foreign_toplevel_handle_v1 {
 struct wlr_ext_foreign_toplevel_handle_v1_state {
 	const char *title;
 	const char *app_id;
+	/* JTLab: client pid, encoded into the (opaque) toplevel identifier so
+	 * the panel can pair this handle with the matching
+	 * zwlr_foreign_toplevel_handle_v1. */
+	int32_t pid;
 };
 
 struct wlr_ext_foreign_toplevel_list_v1 *wlr_ext_foreign_toplevel_list_v1_create(
@@ -28066,6 +28071,7 @@ struct wlr_foreign_toplevel_handle_v1 {
 
 	char *title;
 	char *app_id;
+	int32_t pid;
 	struct wlr_foreign_toplevel_handle_v1 *parent;
 	struct wl_list outputs; // wlr_foreign_toplevel_v1_output.link
 	uint32_t state; // enum wlr_foreign_toplevel_v1_state
@@ -28136,6 +28142,13 @@ void wlr_foreign_toplevel_handle_v1_set_title(
 	struct wlr_foreign_toplevel_handle_v1 *toplevel, const char *title);
 void wlr_foreign_toplevel_handle_v1_set_app_id(
 	struct wlr_foreign_toplevel_handle_v1 *toplevel, const char *app_id);
+/**
+ * Set the pid of the client owning the toplevel.  This is a JTLab extension
+ * of the protocol (event `pid`, since version 4) used by the panel to
+ * correlate toplevels across the foreign-toplevel protocols.
+ */
+void wlr_foreign_toplevel_handle_v1_set_pid(
+	struct wlr_foreign_toplevel_handle_v1 *toplevel, int32_t pid);
 
 void wlr_foreign_toplevel_handle_v1_output_enter(
 	struct wlr_foreign_toplevel_handle_v1 *toplevel, struct wlr_output *output);
@@ -28517,6 +28530,7 @@ struct zwlr_foreign_toplevel_handle_v1_interface {
 #define ZWLR_FOREIGN_TOPLEVEL_HANDLE_V1_DONE 5
 #define ZWLR_FOREIGN_TOPLEVEL_HANDLE_V1_CLOSED 6
 #define ZWLR_FOREIGN_TOPLEVEL_HANDLE_V1_PARENT 7
+#define ZWLR_FOREIGN_TOPLEVEL_HANDLE_V1_PID 8
 
 /**
  * @ingroup iface_zwlr_foreign_toplevel_handle_v1
@@ -28550,6 +28564,10 @@ struct zwlr_foreign_toplevel_handle_v1_interface {
  * @ingroup iface_zwlr_foreign_toplevel_handle_v1
  */
 #define ZWLR_FOREIGN_TOPLEVEL_HANDLE_V1_PARENT_SINCE_VERSION 3
+/**
+ * @ingroup iface_zwlr_foreign_toplevel_handle_v1
+ */
+#define ZWLR_FOREIGN_TOPLEVEL_HANDLE_V1_PID_SINCE_VERSION 4
 
 /**
  * @ingroup iface_zwlr_foreign_toplevel_handle_v1
@@ -28678,6 +28696,18 @@ static inline void
 zwlr_foreign_toplevel_handle_v1_send_parent(struct wl_resource *resource_, struct wl_resource *parent)
 {
 	wl_resource_post_event(resource_, ZWLR_FOREIGN_TOPLEVEL_HANDLE_V1_PARENT, parent);
+}
+
+/**
+ * @ingroup iface_zwlr_foreign_toplevel_handle_v1
+ * Sends an pid event to the client owning the resource.
+ * @param resource_ The client's resource
+ * @param pid process id of the client owning the toplevel
+ */
+static inline void
+zwlr_foreign_toplevel_handle_v1_send_pid(struct wl_resource *resource_, int32_t pid)
+{
+	wl_resource_post_event(resource_, ZWLR_FOREIGN_TOPLEVEL_HANDLE_V1_PID, pid);
 }
 
 #ifdef  __cplusplus
@@ -53111,7 +53141,7 @@ static const struct wl_message WLR_amalgamate_build_protocol_wlr_foreign_topleve
 };
 
 WL_PRIVATE const struct wl_interface zwlr_foreign_toplevel_manager_v1_interface = {
-	"zwlr_foreign_toplevel_manager_v1", 3,
+	"zwlr_foreign_toplevel_manager_v1", 4,
 	1, WLR_amalgamate_build_protocol_wlr_foreign_toplevel_management_unstable_v1_protocol_c_zwlr_foreign_toplevel_manager_v1_requests,
 	2, WLR_amalgamate_build_protocol_wlr_foreign_toplevel_management_unstable_v1_protocol_c_zwlr_foreign_toplevel_manager_v1_events,
 };
@@ -53138,12 +53168,13 @@ static const struct wl_message WLR_amalgamate_build_protocol_wlr_foreign_topleve
 	{ "done", "", WLR_amalgamate_build_protocol_wlr_foreign_toplevel_management_unstable_v1_protocol_c_wlr_foreign_toplevel_management_unstable_v1_types + 0 },
 	{ "closed", "", WLR_amalgamate_build_protocol_wlr_foreign_toplevel_management_unstable_v1_protocol_c_wlr_foreign_toplevel_management_unstable_v1_types + 0 },
 	{ "parent", "3?o", WLR_amalgamate_build_protocol_wlr_foreign_toplevel_management_unstable_v1_protocol_c_wlr_foreign_toplevel_management_unstable_v1_types + 11 },
+	{ "pid", "4i", WLR_amalgamate_build_protocol_wlr_foreign_toplevel_management_unstable_v1_protocol_c_wlr_foreign_toplevel_management_unstable_v1_types + 0 },
 };
 
 WL_PRIVATE const struct wl_interface zwlr_foreign_toplevel_handle_v1_interface = {
-	"zwlr_foreign_toplevel_handle_v1", 3,
+	"zwlr_foreign_toplevel_handle_v1", 4,
 	10, WLR_amalgamate_build_protocol_wlr_foreign_toplevel_management_unstable_v1_protocol_c_zwlr_foreign_toplevel_handle_v1_requests,
-	8, WLR_amalgamate_build_protocol_wlr_foreign_toplevel_management_unstable_v1_protocol_c_zwlr_foreign_toplevel_handle_v1_events,
+	9, WLR_amalgamate_build_protocol_wlr_foreign_toplevel_management_unstable_v1_protocol_c_zwlr_foreign_toplevel_handle_v1_events,
 };
 
 
@@ -61090,6 +61121,10 @@ static bool WLR_backend_libinput_switch_c_switch_type_from_libinput(enum libinpu
 		*out = WLR_SWITCH_TYPE_KEYPAD_SLIDE;
 		return true;
 #endif
+	default:
+		/* Newer libinput switches (e.g. camera lens cover) have no
+		 * wlr_switch_type equivalent. */
+		break;
 	}
 	return false;
 }
@@ -90178,7 +90213,16 @@ wlr_ext_foreign_toplevel_handle_v1_create(struct wlr_ext_foreign_toplevel_list_v
 		return NULL;
 	}
 
-	if (!generate_token(toplevel->identifier)) {
+	/* JTLab: ext-foreign-toplevel-list has no pid event, but the identifier
+	 * is compositor-defined and opaque.  Encode the client pid there (with a
+	 * serial so multiple windows of one process stay unique) so jtlab can
+	 * pair these handles with the pid-carrying
+	 * zwlr_foreign_toplevel_handle_v1 objects. */
+	static uint32_t ext_toplevel_serial;
+	if (state->pid > 0) {
+		snprintf(toplevel->identifier, TOKEN_SIZE, "pid-%d-%u",
+			(int)state->pid, (unsigned)++ext_toplevel_serial);
+	} else if (!generate_token(toplevel->identifier)) {
 		free(toplevel->identifier);
 		free(toplevel);
 		return NULL;
@@ -91986,7 +92030,7 @@ struct wlr_fixes *wlr_fixes_create(struct wl_display *display, uint32_t version)
 #include <string.h>
 #include <stdlib.h>
 
-#define FOREIGN_TOPLEVEL_MANAGEMENT_V1_VERSION 3
+#define FOREIGN_TOPLEVEL_MANAGEMENT_V1_VERSION 4
 
 #define FOREIGN_TOPLEVEL_HANDLE_V1_STATE_COUNT 32
 
@@ -92202,6 +92246,21 @@ void wlr_foreign_toplevel_handle_v1_set_app_id(
 	struct wl_resource *resource;
 	wl_resource_for_each(resource, &toplevel->resources) {
 		zwlr_foreign_toplevel_handle_v1_send_app_id(resource, app_id);
+	}
+
+	WLR_types_wlr_foreign_toplevel_management_v1_c_toplevel_update_idle_source(toplevel);
+}
+
+void wlr_foreign_toplevel_handle_v1_set_pid(
+		struct wlr_foreign_toplevel_handle_v1 *toplevel, int32_t pid) {
+	toplevel->pid = pid;
+
+	struct wl_resource *resource;
+	wl_resource_for_each(resource, &toplevel->resources) {
+		if (wl_resource_get_version(resource) >=
+				ZWLR_FOREIGN_TOPLEVEL_HANDLE_V1_PID_SINCE_VERSION) {
+			zwlr_foreign_toplevel_handle_v1_send_pid(resource, pid);
+		}
 	}
 
 	WLR_types_wlr_foreign_toplevel_management_v1_c_toplevel_update_idle_source(toplevel);
@@ -92562,6 +92621,10 @@ static void WLR_types_wlr_foreign_toplevel_management_v1_c_toplevel_send_details
 	}
 	if (toplevel->app_id) {
 		zwlr_foreign_toplevel_handle_v1_send_app_id(resource, toplevel->app_id);
+	}
+	if (toplevel->pid > 0 && wl_resource_get_version(resource) >=
+			ZWLR_FOREIGN_TOPLEVEL_HANDLE_V1_PID_SINCE_VERSION) {
+		zwlr_foreign_toplevel_handle_v1_send_pid(resource, toplevel->pid);
 	}
 
 	struct wlr_foreign_toplevel_handle_v1_output *output;
