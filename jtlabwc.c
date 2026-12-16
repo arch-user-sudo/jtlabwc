@@ -129,7 +129,7 @@ struct buf {
 };
 #define BUF_INIT ((struct buf){.data = ""})
 void buf_expand_tilde(struct buf *s);
-void buf_expand_shell_variables(struct buf *s);
+
 void buf_add_fmt(struct buf *s, const char *fmt, ...);
 void buf_add(struct buf *s, const char *data);
 void buf_add_char(struct buf *s, char ch);
@@ -202,11 +202,11 @@ void spawn_sync_no_shell(char const *command);
 static void jtlab_ctl_send(const char *cmd);
 
 bool string_null_or_empty(const char *s);
-char *string_strip(char *s);
+
 void string_truncate_at_pattern(char *buf, const char *pattern);
 char *strdup_printf(const char *fmt, ...);
 char *str_join(const char *const parts[], const char *fmt, const char *sep);
-bool str_endswith(const char *const string, const char *const suffix);
+
 bool str_equal(const char *a, const char *b);
 struct border {
 	int top;
@@ -226,11 +226,8 @@ struct font {
 struct _PangoFontDescription *font_to_pango_desc(struct font *font);
 int font_height(struct font *font);
 int font_width(struct font *font, const char *string);
-void font_get_buffer_size(int max_width, const char *text, struct font *font,
-	int *width, int *height);
-void font_buffer_create(struct lab_data_buffer **buffer, int max_width,
-	int height, const char *text, struct font *font, const float *color,
-	cairo_pattern_t *bg_pattern, double scale, bool use_markup);
+
+
 
 enum lab_edge {
 	LAB_EDGE_NONE = 0,
@@ -793,10 +790,8 @@ bool output_get_tearing_allowance(struct output *output);
 /* Persisted scale for an output from ~/.config/jt/scaling.conf, or 0 when
  * the file has no entry for it.  Defined with the other jt config loaders. */
 double jtlabwc_scaling_for_output(const char *name);
-/* Persisted resolution, frame rate, orientation and position from
- * ~/.config/jt/{resolution,framerate,orientation,position}.conf. */
-bool jtlabwc_resolution_for_output(const char *name, int *width, int *height);
-int jtlabwc_framerate_for_output(const char *name);
+
+
 int jtlabwc_orientation_for_output(const char *name);
 bool jtlabwc_position_for_output(const char *name, int *x, int *y);
 struct wlr_output_mode *jtlabwc_persisted_mode(struct wlr_output *output);
@@ -1064,8 +1059,7 @@ struct view *view_from_wlr_surface(struct wlr_surface *surface);
 	     view = view_next(head, view, criteria))
 struct view *view_next(struct wl_list *head, struct view *view,
 	enum lab_view_criteria criteria);
-void view_array_append(struct wl_array *views,
-	enum lab_view_criteria criteria);
+
 enum view_wants_focus view_wants_focus(struct view *view);
 struct wlr_box view_get_edge_snap_box(struct view *view, struct output *output,
 	enum lab_edge edge);
@@ -1114,7 +1108,7 @@ void view_adjust_for_layout_change(struct view *view);
 void view_snap_to_edge(struct view *view, enum lab_edge direction,
 	bool across_outputs, bool combine);
 void view_move_to_front(struct view *view);
-void view_move_to_back(struct view *view);
+
 bool view_is_modal_dialog(struct view *view);
 struct view *view_get_modal_dialog(struct view *view);
 bool view_on_output(struct view *view, struct output *output);
@@ -1186,8 +1180,8 @@ struct path {
 	char *string;
 	struct wl_list link;
 };
-void paths_config_create(struct wl_list *paths, const char *filename);
-void paths_destroy(struct wl_list *paths);
+
+
 struct wlr_scene_tree;
 struct lab_scene_rect_options {
 	float **border_colors;
@@ -1252,17 +1246,13 @@ struct scaled_font_buffer {
 	struct font font;
 	struct scaled_buffer *scaled_buffer;
 };
-struct scaled_font_buffer *scaled_font_buffer_create(struct wlr_scene_tree *parent);
-void scaled_font_buffer_update(struct scaled_font_buffer *self,
-	const char *text, int max_width, struct font *font, const float *color,
-	const float *bg_color);
-void scaled_font_buffer_update_markup(struct scaled_font_buffer *self,
-	const char *text, int max_width, struct font *font, const float *color,
-	const float *bg_color, bool use_markup);
+
+
+
 struct wlr_fbox;
 void set_cairo_color(cairo_t *cairo, const float *color);
 cairo_pattern_t *color_to_pattern(const float *color);
-bool is_pattern_opaque(cairo_pattern_t *pattern);
+
 #define zfree_pattern(ptr) do { \
 	if (ptr) { \
 		cairo_pattern_destroy(ptr); \
@@ -2990,19 +2980,7 @@ struct LABWC_src_common_dir_c_dir {
 	const char *default_prefix;
 	const char *path;
 };
-static struct LABWC_src_common_dir_c_dir LABWC_src_common_dir_c_config_dirs[] = {
-	{
-		.prefix = "XDG_CONFIG_HOME",
-		.default_prefix = "$HOME/.config",
-		.path = "labwc"
-	}, {
-		.prefix = "XDG_CONFIG_DIRS",
-		.default_prefix = "/etc/xdg",
-		.path = "labwc",
-	}, {
-		.path = NULL,
-	}
-};
+
 struct LABWC_src_common_dir_c_ctx {
 	void (*build_path_fn)(struct LABWC_src_common_dir_c_ctx *ctx, char *prefix, const char *path);
 	const char *filename;
@@ -3011,68 +2989,8 @@ struct LABWC_src_common_dir_c_ctx {
 	struct LABWC_src_common_dir_c_dir *dirs;
 	struct wl_list *list;
 };
-static void
-LABWC_src_common_dir_c_build_config_path(struct LABWC_src_common_dir_c_ctx *ctx, char *prefix, const char *path)
-{
-	assert(prefix);
-	snprintf(ctx->buf, ctx->len, "%s/%s/%s", prefix, path, ctx->filename);
-}
-static void
-LABWC_src_common_dir_c_find_dir(struct LABWC_src_common_dir_c_ctx *ctx)
-{
-	struct buf prefix = BUF_INIT;
-	for (int i = 0; ctx->dirs[i].path; i++) {
-		struct LABWC_src_common_dir_c_dir d = ctx->dirs[i];
-		buf_clear(&prefix);
-		char *pfxenv = getenv(d.prefix);
-		buf_add(&prefix, pfxenv ? pfxenv : d.default_prefix);
-		if (!prefix.len) {
-			continue;
-		}
-		buf_expand_shell_variables(&prefix);
-		gchar **prefixes;
-		prefixes = g_strsplit(prefix.data, ":", -1);
-		for (gchar **p = prefixes; *p; p++) {
-			ctx->build_path_fn(ctx, *p, d.path);
-			struct path *path = znew(*path);
-			path->string = xstrdup(ctx->buf);
-			wl_list_append(ctx->list, &path->link);
-		}
-		g_strfreev(prefixes);
-	}
-	buf_reset(&prefix);
-}
-void
-paths_config_create(struct wl_list *paths, const char *filename)
-{
-	char buf[4096] = { 0 };
-	wl_list_init(paths);
-	if (rc.config_dir) {
-		struct path *path = znew(*path);
-		path->string = strdup_printf("%s/%s", rc.config_dir, filename);
-		wl_list_append(paths, &path->link);
-		return;
-	}
-	struct LABWC_src_common_dir_c_ctx ctx = {
-		.build_path_fn = LABWC_src_common_dir_c_build_config_path,
-		.filename = filename,
-		.buf = buf,
-		.len = sizeof(buf),
-		.dirs = LABWC_src_common_dir_c_config_dirs,
-		.list = paths,
-	};
-	LABWC_src_common_dir_c_find_dir(&ctx);
-}
-void
-paths_destroy(struct wl_list *paths)
-{
-	struct path *path, *next;
-	wl_list_for_each_safe(path, next, paths, link) {
-		free(path->string);
-		wl_list_remove(&path->link);
-		free(path);
-	}
-}
+
+
 enum {
 	STR_FLAG_NONE = 0,
 	STR_FLAG_IGNORE_CASE,
@@ -3082,28 +3000,8 @@ string_null_or_empty(const char *s)
 {
 	return !s || !*s;
 }
-static void
-LABWC_src_common_string_helpers_c_rtrim(char *s)
-{
-	size_t len = strlen(s);
-	if (!len) {
-		return;
-	}
-	char *end = s + len - 1;
-	while (end >= s && isspace((unsigned char)*end)) {
-		end--;
-	}
-	*(end + 1) = '\0';
-}
-char *
-string_strip(char *s)
-{
-	while (isspace((unsigned char)*s)) {
-		s++;
-	}
-	LABWC_src_common_string_helpers_c_rtrim(s);
-	return s;
-}
+
+
 void
 string_truncate_at_pattern(char *buf, const char *pattern)
 {
@@ -3189,28 +3087,8 @@ str_join(const char * const parts[], const char *fmt, const char *sep)
 	}
 	return buf;
 }
-static bool
-LABWC_src_common_string_helpers_c__str_endswith(const char * const string, const char * const suffix, uint32_t flags)
-{
-	size_t len_str = string ? strlen(string) : 0;
-	size_t len_sfx = suffix ? strlen(suffix) : 0;
-	if (len_str < len_sfx) {
-		return false;
-	}
-	if (len_sfx == 0) {
-		return true;
-	}
-	if (flags & STR_FLAG_IGNORE_CASE) {
-		return strcasecmp(string + len_str - len_sfx, suffix) == 0;
-	} else {
-		return strcmp(string + len_str - len_sfx, suffix) == 0;
-	}
-}
-bool
-str_endswith(const char * const string, const char * const suffix)
-{
-	return LABWC_src_common_string_helpers_c__str_endswith(string, suffix, STR_FLAG_NONE);
-}
+
+
 bool
 str_equal(const char *a, const char *b)
 {
@@ -3229,48 +3107,8 @@ buf_expand_tilde(struct buf *s)
 	}
 	buf_move(s, &tmp);
 }
-static void
-LABWC_src_common_buf_c_strip_curly_braces(char *s)
-{
-	size_t len = strlen(s);
-	if (s[0] != '{' || s[len - 1] != '}') {
-		return;
-	}
-	len -= 2;
-	memmove(s, s + 1, len);
-	s[len] = 0;
-}
-static bool
-LABWC_src_common_buf_c_isvalid(char p)
-{
-	return isalnum((unsigned char)p) || p == '_' || p == '{' || p == '}';
-}
-void
-buf_expand_shell_variables(struct buf *s)
-{
-	struct buf tmp = BUF_INIT;
-	struct buf environment_variable = BUF_INIT;
-	for (int i = 0; i < s->len; i++) {
-		if (s->data[i] == '$' && LABWC_src_common_buf_c_isvalid(s->data[i + 1])) {
-			buf_clear(&environment_variable);
-			int len = 0;
-			while (LABWC_src_common_buf_c_isvalid(s->data[i + 1 + len])) {
-				buf_add_char(&environment_variable, s->data[i + 1 + len]);
-				++len;
-			}
-			i += len;
-			LABWC_src_common_buf_c_strip_curly_braces(environment_variable.data);
-			char *p = getenv(environment_variable.data);
-			if (p) {
-				buf_add(&tmp, p);
-			}
-		} else {
-			buf_add_char(&tmp, s->data[i]);
-		}
-	}
-	buf_reset(&environment_variable);
-	buf_move(s, &tmp);
-}
+
+
 static void
 LABWC_src_common_buf_c_buf_expand(struct buf *s, int new_alloc)
 {
@@ -3462,106 +3300,8 @@ xstrdup(const char *str)
 	die_if_null(copy);
 	return copy;
 }
-static struct lab_data_buffer *
-LABWC_src_scaled_buffer_scaled_font_buffer_c__create_buffer(struct scaled_buffer *scaled_buffer, double scale)
-{
-	struct lab_data_buffer *buffer = NULL;
-	struct scaled_font_buffer *self = scaled_buffer->data;
-	cairo_pattern_t *bg_pattern = color_to_pattern(self->bg_color);
-	font_buffer_create(&buffer, self->max_width, self->height, self->text,
-		&self->font, self->color, bg_pattern, scale, self->use_markup);
-	if (!buffer) {
-	}
-	cairo_pattern_destroy(bg_pattern);
-	return buffer;
-}
-static void
-LABWC_src_scaled_buffer_scaled_font_buffer_c__destroy(struct scaled_buffer *scaled_buffer)
-{
-	struct scaled_font_buffer *self = scaled_buffer->data;
-	scaled_buffer->data = NULL;
-	zfree(self->text);
-	zfree(self->font.name);
-	free(self);
-}
-static bool
-LABWC_src_scaled_buffer_scaled_font_buffer_c__equal(struct scaled_buffer *scaled_buffer_a,
-	struct scaled_buffer *scaled_buffer_b)
-{
-	struct scaled_font_buffer *a = scaled_buffer_a->data;
-	struct scaled_font_buffer *b = scaled_buffer_b->data;
-	return str_equal(a->text, b->text)
-		&& a->use_markup == b->use_markup
-		&& a->max_width == b->max_width
-		&& str_equal(a->font.name, b->font.name)
-		&& a->font.size == b->font.size
-		&& a->font.slant == b->font.slant
-		&& a->font.weight == b->font.weight
-		&& !memcmp(a->color, b->color, sizeof(a->color))
-		&& !memcmp(a->bg_color, b->bg_color, sizeof(a->bg_color));
-}
-static const struct scaled_buffer_impl LABWC_src_scaled_buffer_scaled_font_buffer_c_impl = {
-	.create_buffer = LABWC_src_scaled_buffer_scaled_font_buffer_c__create_buffer,
-	.destroy = LABWC_src_scaled_buffer_scaled_font_buffer_c__destroy,
-	.equal = LABWC_src_scaled_buffer_scaled_font_buffer_c__equal,
-};
-struct scaled_font_buffer *
-scaled_font_buffer_create(struct wlr_scene_tree *parent)
-{
-	assert(parent);
-	struct scaled_font_buffer *self = znew(*self);
-	struct scaled_buffer *scaled_buffer = scaled_buffer_create(
-		parent, &LABWC_src_scaled_buffer_scaled_font_buffer_c_impl,   true);
-	if (!scaled_buffer) {
-		free(self);
-		return NULL;
-	}
-	scaled_buffer->data = self;
-	self->scaled_buffer = scaled_buffer;
-	self->scene_buffer = scaled_buffer->scene_buffer;
-	return self;
-}
-static void
-LABWC_src_scaled_buffer_scaled_font_buffer_c__scaled_font_buffer_update(struct scaled_font_buffer *self, const char *text,
-		int max_width, struct font *font, const float *color,
-		const float *bg_color, bool use_markup)
-{
-	assert(self);
-	assert(text);
-	assert(font);
-	assert(color);
-	zfree(self->text);
-	zfree(self->font.name);
-	self->text = xstrdup(text);
-	self->use_markup = use_markup;
-	self->max_width = max_width;
-	if (font->name) {
-		self->font.name = xstrdup(font->name);
-	}
-	self->font.size = font->size;
-	self->font.slant = font->slant;
-	self->font.weight = font->weight;
-	memcpy(self->color, color, sizeof(self->color));
-	memcpy(self->bg_color, bg_color, sizeof(self->bg_color));
-	font_get_buffer_size(self->max_width, self->text, &self->font,
-		&self->width, &self->height);
-	scaled_buffer_request_update(self->scaled_buffer,
-		self->width, self->height);
-}
-void
-scaled_font_buffer_update(struct scaled_font_buffer *self, const char *text,
-		int max_width, struct font *font, const float *color,
-		const float *bg_color)
-{
-	LABWC_src_scaled_buffer_scaled_font_buffer_c__scaled_font_buffer_update(self, text, max_width, font, color, bg_color, false);
-}
-void
-scaled_font_buffer_update_markup(struct scaled_font_buffer *self, const char *text,
-		int max_width, struct font *font, const float *color,
-		const float *bg_color, bool use_markup)
-{
-	LABWC_src_scaled_buffer_scaled_font_buffer_c__scaled_font_buffer_update(self, text, max_width, font, color, bg_color, use_markup);
-}
+
+
 static struct wl_list LABWC_src_scaled_buffer_scaled_buffer_c_all_scaled_buffers = WL_LIST_INIT(&LABWC_src_scaled_buffer_scaled_buffer_c_all_scaled_buffers);
 static void
 LABWC_src_scaled_buffer_scaled_buffer_c__cache_entry_destroy(struct scaled_buffer_cache_entry *cache_entry, bool drop_buffer)
@@ -4275,28 +4015,7 @@ color_to_pattern(const float *color)
 	return cairo_pattern_create_rgba(color[0] / alpha, color[1] / alpha,
 		color[2] / alpha, alpha);
 }
-bool
-is_pattern_opaque(cairo_pattern_t *pattern)
-{
-	double alpha = 0;
-	int stops = 0;
-	if (cairo_pattern_get_rgba(pattern, NULL, NULL, NULL, &alpha)
-			== CAIRO_STATUS_SUCCESS) {
-		return (alpha >= 0.999);
-	}
-	if (cairo_pattern_get_color_stop_count(pattern, &stops)
-			== CAIRO_STATUS_SUCCESS) {
-		for (int s = 0; s < stops; s++) {
-			cairo_pattern_get_color_stop_rgba(pattern, s,
-				NULL, NULL, NULL, NULL, &alpha);
-			if (alpha < 0.999) {
-				return false;
-			}
-		}
-		return true;
-	}
-	return false;
-}
+
 /* Explicit Pango font options override anything derived from the target
  * surface, so every glyph renders without antialiasing. */
 static void
@@ -4364,67 +4083,8 @@ font_width(struct font *font, const char *string)
 	PangoRectangle rectangle = LABWC_src_common_font_c_font_extents(font, string);
 	return rectangle.width;
 }
-void
-font_get_buffer_size(int max_width, const char *text, struct font *font,
-	int *width, int *height)
-{
-	PangoRectangle text_extents = LABWC_src_common_font_c_font_extents(font, text);
-	if (max_width > 0 && text_extents.width > max_width) {
-		text_extents.width = max_width;
-	}
-	*width = text_extents.width;
-	*height = text_extents.height;
-}
-void
-font_buffer_create(struct lab_data_buffer **buffer, int max_width,
-	int height, const char *text, struct font *font, const float *color,
-	cairo_pattern_t *bg_pattern, double scale, bool use_markup)
-{
-	if (string_null_or_empty(text)) {
-		*buffer = NULL;
-		return;
-	}
-	int width, computed_height;
-	font_get_buffer_size(max_width, text, font, &width, &computed_height);
-	if (height <= 0) {
-		height = computed_height;
-	}
-	if (height <= 0 || width <= 0) {
-		*buffer = NULL;
-		return;
-	}
-	*buffer = buffer_create_cairo((uint32_t)width, (uint32_t)height, (float)scale);
-	if (!*buffer) {
-		return;
-	}
-	cairo_surface_t *surf = (*buffer)->surface;
-	cairo_t *cairo = cairo_create(surf);
-	bool opaque_bg = is_pattern_opaque(bg_pattern);
-	if (opaque_bg) {
-		cairo_set_source(cairo, bg_pattern);
-		cairo_paint(cairo);
-	}
-	set_cairo_color(cairo, color);
-	cairo_move_to(cairo, 0, (height - computed_height) / 2);
-	PangoLayout *layout = pango_cairo_create_layout(cairo);
-	pango_context_set_round_glyph_positions(pango_layout_get_context(layout), false);
-	font_no_antialias(pango_layout_get_context(layout));
-	pango_layout_set_width(layout, width * PANGO_SCALE);
-	if (use_markup) {
-		pango_layout_set_markup(layout, text, -1);
-	} else {
-		pango_layout_set_text(layout, text, -1);
-	}
-	pango_layout_set_ellipsize(layout, PANGO_ELLIPSIZE_END);
-	PangoFontDescription *desc = font_to_pango_desc(font);
-	pango_layout_set_font_description(layout, desc);
-	pango_font_description_free(desc);
-	pango_cairo_update_layout(cairo, layout);
-	pango_cairo_show_layout(cairo, layout);
-	g_object_unref(layout);
-	cairo_surface_flush(surf);
-	cairo_destroy(cairo);
-}
+
+
 bool
 lab_set_contains(struct lab_set *set, uint32_t value)
 {
@@ -13061,26 +12721,6 @@ jtlabwc_output_entry_for(const char *name, bool create)
 	return entry;
 }
 
-bool
-jtlabwc_resolution_for_output(const char *name, int *width, int *height)
-{
-	struct jtlabwc_output_entry *entry =
-		jtlabwc_output_entry_for(name, false);
-	if (!entry || entry->width <= 0 || entry->height <= 0) {
-		return false;
-	}
-	*width = entry->width;
-	*height = entry->height;
-	return true;
-}
-
-int
-jtlabwc_framerate_for_output(const char *name)
-{
-	struct jtlabwc_output_entry *entry =
-		jtlabwc_output_entry_for(name, false);
-	return entry ? entry->refresh_mhz : 0;
-}
 
 int
 jtlabwc_orientation_for_output(const char *name)
@@ -14469,19 +14109,7 @@ view_next(struct wl_list *head, struct view *view, enum lab_view_criteria criter
 	}
 	return NULL;
 }
-void
-view_array_append(struct wl_array *views,
-		enum lab_view_criteria criteria)
-{
-	struct view *view;
-	for_each_view(view, &server.views, criteria) {
-		struct view **entry = wl_array_add(views, sizeof(*entry));
-		if (!entry) {
-			continue;
-		}
-		*entry = view;
-	}
-}
+
 enum view_wants_focus
 view_wants_focus(struct view *view)
 {
@@ -15443,13 +15071,7 @@ LABWC_src_view_c_move_to_front(struct view *view)
 	wl_list_insert(&server.views, &view->link);
 	wlr_scene_node_raise_to_top(&view->scene_tree->node);
 }
-static void
-LABWC_src_view_c_move_to_back(struct view *view)
-{
-	wl_list_remove(&view->link);
-	wl_list_append(&server.views, &view->link);
-	wlr_scene_node_lower_to_bottom(&view->scene_tree->node);
-}
+
 void
 view_move_to_front(struct view *view)
 {
@@ -15474,17 +15096,7 @@ view_move_to_front(struct view *view)
 	cursor_update_focus();
 	desktop_update_top_layer_visibility();
 }
-void
-view_move_to_back(struct view *view)
-{
-	assert(view);
-	struct view *root = LABWC_src_view_c_view_get_root(view);
-	assert(root);
-	LABWC_src_view_c_for_each_subview(root, LABWC_src_view_c_move_to_back);
-	LABWC_src_view_c_move_to_back(root);
-	cursor_update_focus();
-	desktop_update_top_layer_visibility();
-}
+
 bool
 view_is_modal_dialog(struct view *view)
 {

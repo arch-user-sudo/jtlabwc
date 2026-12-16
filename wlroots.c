@@ -215,7 +215,6 @@ struct wlr_color_luminances {
  */
 enum wlr_color_transform_type {
 	WLR_COLOR_TRANSFORM_INVERSE_EOTF,
-	WLR_COLOR_TRANSFORM_LCMS2,
 	WLR_COLOR_TRANSFORM_LUT_3X1D,
 	WLR_COLOR_TRANSFORM_MATRIX,
 	WLR_COLOR_TRANSFORM_PIPELINE,
@@ -311,12 +310,7 @@ struct wlr_color_transform_matrix *wlr_color_transform_matrix_from_base(
 struct wlr_color_transform_pipeline *wlr_color_transform_pipeline_from_base(
 	struct wlr_color_transform *tr);
 
-/**
- * Initialize a color transformation to convert linear
- * (with sRGB(?) primaries) to an ICC profile. Returns NULL on failure.
- */
-struct wlr_color_transform *wlr_color_transform_init_linear_to_icc(
-	const void *data, size_t size);
+
 
 /**
  * Initialize a color transformation to apply EOTF⁻¹ encoding. Returns
@@ -785,19 +779,9 @@ bool wlr_texture_read_pixels(struct wlr_texture *texture,
 
 uint32_t wlr_texture_preferred_read_format(struct wlr_texture *texture);
 
-/**
- * Create a new texture from raw pixel data. `stride` is in bytes. The returned
- * texture is mutable.
- */
-struct wlr_texture *wlr_texture_from_pixels(struct wlr_renderer *renderer,
-	uint32_t fmt, uint32_t stride, uint32_t width, uint32_t height,
-	const void *data);
 
-/**
- * Create a new texture from a DMA-BUF. The returned texture is immutable.
- */
-struct wlr_texture *wlr_texture_from_dmabuf(struct wlr_renderer *renderer,
-	struct wlr_dmabuf_attributes *attribs);
+
+
 
 /**
   * Update a texture with a struct wlr_buffer's contents.
@@ -909,13 +893,7 @@ struct wlr_renderer *wlr_renderer_autocreate(struct wlr_backend *backend);
 const struct wlr_drm_format_set *wlr_renderer_get_texture_formats(
 	struct wlr_renderer *r, uint32_t buffer_caps);
 
-/**
- * Initializes wl_shm, linux-dmabuf and other buffer factory protocols.
- *
- * Returns false on failure.
- */
-bool wlr_renderer_init_wl_display(struct wlr_renderer *r,
-	struct wl_display *wl_display);
+
 
 /**
  * Initializes wl_shm on the provided struct wl_display.
@@ -942,12 +920,7 @@ void wlr_renderer_destroy(struct wlr_renderer *renderer);
  */
 struct wlr_render_timer *wlr_render_timer_create(struct wlr_renderer *renderer);
 
-/**
- * Get the render duration in nanoseconds from the timer.
- *
- * Returns -1 if the duration is unavailable.
- */
-int wlr_render_timer_get_duration_ns(struct wlr_render_timer *timer);
+
 
 /**
  * Destroy the render timer.
@@ -1699,33 +1672,8 @@ void wlr_output_state_set_transform(struct wlr_output_state *state,
  */
 void wlr_output_state_set_adaptive_sync_enabled(struct wlr_output_state *state,
 	bool enabled);
-/**
- * Sets the render format for an output.
- *
- * The default value is DRM_FORMAT_XRGB8888.
- *
- * While high bit depth render formats are necessary for a monitor to receive
- * useful high bit data, they do not guarantee it; a DRM_FORMAT_XBGR2101010
- * buffer will only lead to sending 10-bpc image data to the monitor if
- * hardware and software permit this.
- *
- * This only affects the format of the output buffer used when rendering using
- * the output's own swapchain as with wlr_output_begin_render_pass(). It has no
- * impact on the cursor buffer format, or on the formats supported for direct
- * scan-out (see also wlr_output_state_set_buffer()).
- *
- * This state will be applied once wlr_output_commit_state() is called.
- */
-void wlr_output_state_set_render_format(struct wlr_output_state *state,
-	uint32_t format);
-/**
- * Sets the subpixel layout hint for an output. Note that this is only a hint
- * and may be ignored. The default value depends on the backend.
- *
- * This state will be applied once wlr_output_commit_state() is called.
- */
-void wlr_output_state_set_subpixel(struct wlr_output_state *state,
-	enum wl_output_subpixel subpixel);
+
+
 /**
  * Sets the buffer for an output. The buffer contains the contents of the
  * screen. If the compositor wishes to present a new frame, they must commit
@@ -2054,11 +2002,10 @@ struct wlr_backend *wlr_multi_backend_create(struct wl_event_loop *loop);
 bool wlr_multi_backend_add(struct wlr_backend *multi,
 	struct wlr_backend *backend);
 
-void wlr_multi_backend_remove(struct wlr_backend *multi,
-	struct wlr_backend *backend);
+
 
 bool wlr_backend_is_multi(const struct wlr_backend *backend);
-bool wlr_multi_is_empty(struct wlr_backend *backend);
+
 
 void wlr_multi_for_each_backend(struct wlr_backend *backend,
 		void (*callback)(struct wlr_backend *backend, void *data), void *data);
@@ -2086,10 +2033,7 @@ struct wlr_input_device;
 struct wlr_backend *wlr_wl_backend_create(struct wl_event_loop *loop,
 		struct wl_display *remote_display);
 
-/**
- * Returns the remote struct wl_display used by the Wayland backend.
- */
-struct wl_display *wlr_wl_backend_get_remote_display(struct wlr_backend *backend);
+
 
 /**
  * Adds a new output to this backend.
@@ -2104,21 +2048,14 @@ struct wl_display *wlr_wl_backend_get_remote_display(struct wlr_backend *backend
  */
 struct wlr_output *wlr_wl_output_create(struct wlr_backend *backend);
 
-/**
- * Create a new output from an existing struct wl_surface.
- */
-struct wlr_output *wlr_wl_output_create_from_surface(struct wlr_backend *backend,
-		struct wl_surface *surface);
+
 
 /**
  * Check whether the provided backend is a Wayland backend.
  */
 bool wlr_backend_is_wl(const struct wlr_backend *backend);
 
-/**
- * Check whether the provided input device is a Wayland input device.
- */
-bool wlr_input_device_is_wl(struct wlr_input_device *device);
+
 
 /**
  * Check whether the provided output device is a Wayland output device.
@@ -2135,10 +2072,7 @@ void wlr_wl_output_set_title(struct wlr_output *output, const char *title);
  */
 void wlr_wl_output_set_app_id(struct wlr_output *output, const char *app_id);
 
-/**
- * Returns the remote struct wl_surface used by the Wayland output.
- */
-struct wl_surface *wlr_wl_output_get_surface(struct wlr_output *output);
+
 
 #endif
 
@@ -2757,29 +2691,11 @@ struct wlr_drm_lease *wlr_drm_create_lease(struct wlr_output **outputs,
  */
 void wlr_drm_lease_terminate(struct wlr_drm_lease *lease);
 
-/**
- * Add mode to the list of available modes.
- */
-struct wlr_output_mode *wlr_drm_connector_add_mode(struct wlr_output *output,
-	const drmModeModeInfo *mode);
 
-/**
- * Get the raw DRM mode information from a struct wlr_output_mode.
- *
- * The mode passed in must belong to a DRM output.
- */
-const drmModeModeInfo *wlr_drm_mode_get_info(struct wlr_output_mode *mode);
 
-/**
- * Get the connector's panel orientation.
- *
- * On some devices the panel is mounted in the casing in such a way that the
- * top side of the panel does not match with the top side of the device. This
- * function returns the output transform which needs to be applied to compensate
- * for this.
- */
-enum wl_output_transform wlr_drm_connector_get_panel_orientation(
-	struct wlr_output *output);
+
+
+
 
 #endif
 
@@ -2839,10 +2755,7 @@ struct libinput_device *wlr_libinput_get_device_handle(
  */
 struct libinput_tablet_tool *wlr_libinput_get_tablet_tool_handle(
 		struct wlr_tablet_tool *wlr_tablet_tool);
-/**
- * Gets the underlying struct libinput for direct access to the libinput context.
- */
-struct libinput *wlr_backend_get_libinput(struct wlr_backend *wlr_backend);
+
 
 bool wlr_backend_is_libinput(const struct wlr_backend *backend);
 bool wlr_input_device_is_libinput(struct wlr_input_device *device);
@@ -2885,10 +2798,7 @@ struct wlr_output *wlr_x11_output_create(struct wlr_backend *backend);
  */
 bool wlr_backend_is_x11(const struct wlr_backend *backend);
 
-/**
- * Check whether this input device is an X11 input device.
- */
-bool wlr_input_device_is_x11(struct wlr_input_device *device);
+
 
 /**
  * Check whether this output device is an X11 output device.
@@ -2978,13 +2888,7 @@ void wlr_drm_syncobj_timeline_unref(struct wlr_drm_syncobj_timeline *timeline);
  * Export a drm_syncobj FD from a timeline.
  */
 int wlr_drm_syncobj_timeline_export(struct wlr_drm_syncobj_timeline *timeline);
-/**
- * Transfer a point from a timeline to another.
- *
- * Both timelines must have been created with the same DRM FD.
- */
-bool wlr_drm_syncobj_timeline_transfer(struct wlr_drm_syncobj_timeline *dst,
-	uint64_t dst_point, struct wlr_drm_syncobj_timeline *src, uint64_t src_point);
+
 /**
  * Check if a timeline point has been signalled or has materialized.
  *
@@ -3691,21 +3595,6 @@ void wlr_color_transform_init(struct wlr_color_transform *tr,
 	enum wlr_color_transform_type type);
 
 /**
- * Get a struct wlr_color_transform_lcms2 from a generic struct wlr_color_transform.
- * Asserts that the base type is WLR_COLOR_TRANSFORM_LCMS2.
- */
-struct wlr_color_transform_lcms2 *color_transform_lcms2_from_base(
-	struct wlr_color_transform *tr);
-
-void color_transform_lcms2_finish(struct wlr_color_transform_lcms2 *tr);
-
-/**
- * Evaluate a LCMS2 color transform for a given RGB triplet.
- */
-void color_transform_lcms2_eval(struct wlr_color_transform_lcms2 *tr,
-	float out[static 3], const float in[static 3]);
-
-/**
  * Create a simplified / normalized wlr_color_transform pipeline.
  * `transforms` may contain NULL transforms, they will be interpreted as the
  * identity transform, and removed.
@@ -3966,7 +3855,6 @@ void wlr_output_transform_coords(enum wl_output_transform tr, int *x, int *y);
 #endif /* XWAYLAND */
 
 
-
 /* ===== header: include/render/pixel_format.h ===== */
 #ifndef RENDER_PIXEL_FORMAT_H
 #define RENDER_PIXEL_FORMAT_H
@@ -4217,12 +4105,7 @@ void wlr_swapchain_destroy(struct wlr_swapchain *swapchain);
  * unlock it by calling wlr_buffer_unlock.
  */
 struct wlr_buffer *wlr_swapchain_acquire(struct wlr_swapchain *swapchain);
-/**
- * Returns true if this buffer has been created by this swapchain, and false
- * otherwise.
- */
-bool wlr_swapchain_has_buffer(struct wlr_swapchain *swapchain,
-	struct wlr_buffer *buffer);
+
 
 #endif
 
@@ -4450,22 +4333,9 @@ bool wlr_keyboard_set_keymap(struct wlr_keyboard *kb,
 
 bool wlr_keyboard_keymaps_match(struct xkb_keymap *km1, struct xkb_keymap *km2);
 
-/**
- * Interpret pointer button key symbols.
- *
- * Returns a button code (BTN_*) if the key symbol is a pointer button
- * (XKB_KEY_Pointer_Button*), 0 otherwise.
- */
-uint32_t wlr_keyboard_keysym_to_pointer_button(xkb_keysym_t keysym);
 
-/**
- * Interpret pointer motion key symbols.
- *
- * Sets dx and dy to horizontal and vertical motion deltas (0, 1 or -1) if the
- * key symbol is a pointer motion (XKB_KEY_Pointer_*). Otherwise, sets both dx
- * and dy to 0.
- */
-void wlr_keyboard_keysym_to_pointer_motion(xkb_keysym_t keysym, int *dx, int *dy);
+
+
 
 /**
  * Set the keyboard repeat info.
@@ -4843,8 +4713,7 @@ void handle_pointer_motion_abs(struct libinput_event *event,
 	struct wlr_pointer *pointer);
 void handle_pointer_button(struct libinput_event *event,
 	struct wlr_pointer *pointer);
-void handle_pointer_axis(struct libinput_event *event,
-	struct wlr_pointer *pointer);
+
 void handle_pointer_axis_value120(struct libinput_event *event,
 	struct wlr_pointer *pointer, enum wl_pointer_axis_source source);
 void handle_pointer_swipe_begin(struct libinput_event *event,
@@ -4884,7 +4753,7 @@ void handle_touch_cancel(struct libinput_event *event,
 void handle_touch_frame(struct libinput_event *event,
 	struct wlr_touch *touch);
 
-bool button_state_from_libinput(enum libinput_button_state state, enum wlr_button_state *out);
+
 
 #endif
 
@@ -5427,25 +5296,6 @@ wl_drm_add_listener(struct wl_drm *wl_drm,
  */
 #define WL_DRM_CREATE_PRIME_BUFFER_SINCE_VERSION 2
 
-/** @ingroup iface_wl_drm */
-static inline void
-wl_drm_set_user_data(struct wl_drm *wl_drm, void *user_data)
-{
-	wl_proxy_set_user_data((struct wl_proxy *) wl_drm, user_data);
-}
-
-/** @ingroup iface_wl_drm */
-static inline void *
-wl_drm_get_user_data(struct wl_drm *wl_drm)
-{
-	return wl_proxy_get_user_data((struct wl_proxy *) wl_drm);
-}
-
-static inline uint32_t
-wl_drm_get_version(struct wl_drm *wl_drm)
-{
-	return wl_proxy_get_version((struct wl_proxy *) wl_drm);
-}
 
 /** @ingroup iface_wl_drm */
 static inline void
@@ -5454,57 +5304,6 @@ wl_drm_destroy(struct wl_drm *wl_drm)
 	wl_proxy_destroy((struct wl_proxy *) wl_drm);
 }
 
-/**
- * @ingroup iface_wl_drm
- */
-static inline void
-wl_drm_authenticate(struct wl_drm *wl_drm, uint32_t id)
-{
-	wl_proxy_marshal_flags((struct wl_proxy *) wl_drm,
-			 WL_DRM_AUTHENTICATE, NULL, wl_proxy_get_version((struct wl_proxy *) wl_drm), 0, id);
-}
-
-/**
- * @ingroup iface_wl_drm
- */
-static inline struct wl_buffer *
-wl_drm_create_buffer(struct wl_drm *wl_drm, uint32_t name, int32_t width, int32_t height, uint32_t stride, uint32_t format)
-{
-	struct wl_proxy *id;
-
-	id = wl_proxy_marshal_flags((struct wl_proxy *) wl_drm,
-			 WL_DRM_CREATE_BUFFER, &wl_buffer_interface, wl_proxy_get_version((struct wl_proxy *) wl_drm), 0, NULL, name, width, height, stride, format);
-
-	return (struct wl_buffer *) id;
-}
-
-/**
- * @ingroup iface_wl_drm
- */
-static inline struct wl_buffer *
-wl_drm_create_planar_buffer(struct wl_drm *wl_drm, uint32_t name, int32_t width, int32_t height, uint32_t format, int32_t offset0, int32_t stride0, int32_t offset1, int32_t stride1, int32_t offset2, int32_t stride2)
-{
-	struct wl_proxy *id;
-
-	id = wl_proxy_marshal_flags((struct wl_proxy *) wl_drm,
-			 WL_DRM_CREATE_PLANAR_BUFFER, &wl_buffer_interface, wl_proxy_get_version((struct wl_proxy *) wl_drm), 0, NULL, name, width, height, format, offset0, stride0, offset1, stride1, offset2, stride2);
-
-	return (struct wl_buffer *) id;
-}
-
-/**
- * @ingroup iface_wl_drm
- */
-static inline struct wl_buffer *
-wl_drm_create_prime_buffer(struct wl_drm *wl_drm, int32_t name, int32_t width, int32_t height, uint32_t format, int32_t offset0, int32_t stride0, int32_t offset1, int32_t stride1, int32_t offset2, int32_t stride2)
-{
-	struct wl_proxy *id;
-
-	id = wl_proxy_marshal_flags((struct wl_proxy *) wl_drm,
-			 WL_DRM_CREATE_PRIME_BUFFER, &wl_buffer_interface, wl_proxy_get_version((struct wl_proxy *) wl_drm), 0, NULL, name, width, height, format, offset0, stride0, offset1, stride1, offset2, stride2);
-
-	return (struct wl_buffer *) id;
-}
 
 #ifdef  __cplusplus
 }
@@ -5930,19 +5729,6 @@ zwp_linux_dmabuf_v1_add_listener(struct zwp_linux_dmabuf_v1 *zwp_linux_dmabuf_v1
  */
 #define ZWP_LINUX_DMABUF_V1_GET_SURFACE_FEEDBACK_SINCE_VERSION 4
 
-/** @ingroup iface_zwp_linux_dmabuf_v1 */
-static inline void
-zwp_linux_dmabuf_v1_set_user_data(struct zwp_linux_dmabuf_v1 *zwp_linux_dmabuf_v1, void *user_data)
-{
-	wl_proxy_set_user_data((struct wl_proxy *) zwp_linux_dmabuf_v1, user_data);
-}
-
-/** @ingroup iface_zwp_linux_dmabuf_v1 */
-static inline void *
-zwp_linux_dmabuf_v1_get_user_data(struct zwp_linux_dmabuf_v1 *zwp_linux_dmabuf_v1)
-{
-	return wl_proxy_get_user_data((struct wl_proxy *) zwp_linux_dmabuf_v1);
-}
 
 static inline uint32_t
 zwp_linux_dmabuf_v1_get_version(struct zwp_linux_dmabuf_v1 *zwp_linux_dmabuf_v1)
@@ -6001,26 +5787,6 @@ zwp_linux_dmabuf_v1_get_default_feedback(struct zwp_linux_dmabuf_v1 *zwp_linux_d
 	return (struct zwp_linux_dmabuf_feedback_v1 *) id;
 }
 
-/**
- * @ingroup iface_zwp_linux_dmabuf_v1
- *
- * This request creates a new zwp_linux_dmabuf_feedback_v1 object for the
- * specified wl_surface. This object will deliver feedback about dmabuf
- * parameters to use for buffers attached to this surface.
- *
- * If the surface is destroyed before the zwp_linux_dmabuf_feedback_v1 object,
- * the feedback object becomes inert.
- */
-static inline struct zwp_linux_dmabuf_feedback_v1 *
-zwp_linux_dmabuf_v1_get_surface_feedback(struct zwp_linux_dmabuf_v1 *zwp_linux_dmabuf_v1, struct wl_surface *surface)
-{
-	struct wl_proxy *id;
-
-	id = wl_proxy_marshal_flags((struct wl_proxy *) zwp_linux_dmabuf_v1,
-			 ZWP_LINUX_DMABUF_V1_GET_SURFACE_FEEDBACK, &zwp_linux_dmabuf_feedback_v1_interface, wl_proxy_get_version((struct wl_proxy *) zwp_linux_dmabuf_v1), 0, NULL, surface);
-
-	return (struct zwp_linux_dmabuf_feedback_v1 *) id;
-}
 
 #ifndef ZWP_LINUX_BUFFER_PARAMS_V1_ERROR_ENUM
 #define ZWP_LINUX_BUFFER_PARAMS_V1_ERROR_ENUM
@@ -6162,25 +5928,6 @@ zwp_linux_buffer_params_v1_add_listener(struct zwp_linux_buffer_params_v1 *zwp_l
  */
 #define ZWP_LINUX_BUFFER_PARAMS_V1_SET_SAMPLING_DEVICE_SINCE_VERSION 6
 
-/** @ingroup iface_zwp_linux_buffer_params_v1 */
-static inline void
-zwp_linux_buffer_params_v1_set_user_data(struct zwp_linux_buffer_params_v1 *zwp_linux_buffer_params_v1, void *user_data)
-{
-	wl_proxy_set_user_data((struct wl_proxy *) zwp_linux_buffer_params_v1, user_data);
-}
-
-/** @ingroup iface_zwp_linux_buffer_params_v1 */
-static inline void *
-zwp_linux_buffer_params_v1_get_user_data(struct zwp_linux_buffer_params_v1 *zwp_linux_buffer_params_v1)
-{
-	return wl_proxy_get_user_data((struct wl_proxy *) zwp_linux_buffer_params_v1);
-}
-
-static inline uint32_t
-zwp_linux_buffer_params_v1_get_version(struct zwp_linux_buffer_params_v1 *zwp_linux_buffer_params_v1)
-{
-	return wl_proxy_get_version((struct wl_proxy *) zwp_linux_buffer_params_v1);
-}
 
 /**
  * @ingroup iface_zwp_linux_buffer_params_v1
@@ -6295,67 +6042,6 @@ zwp_linux_buffer_params_v1_create(struct zwp_linux_buffer_params_v1 *zwp_linux_b
 			 ZWP_LINUX_BUFFER_PARAMS_V1_CREATE, NULL, wl_proxy_get_version((struct wl_proxy *) zwp_linux_buffer_params_v1), 0, width, height, format, flags);
 }
 
-/**
- * @ingroup iface_zwp_linux_buffer_params_v1
- *
- * This asks for immediate creation of a wl_buffer by importing the
- * added dmabufs.
- *
- * In case of import success, no event is sent from the server, and the
- * wl_buffer is ready to be used by the client.
- *
- * Upon import failure, either of the following may happen, as seen fit
- * by the implementation:
- * - the client is terminated with one of the following fatal protocol
- * errors:
- * - INCOMPLETE, INVALID_FORMAT, INVALID_DIMENSIONS, OUT_OF_BOUNDS,
- * in case of argument errors such as mismatch between the number
- * of planes and the format, bad format, non-positive width or
- * height, or bad offset or stride.
- * - INVALID_WL_BUFFER, in case the cause for failure is unknown or
- * platform specific.
- * - the server creates an invalid wl_buffer, marks it as failed and
- * sends a 'failed' event to the client. The result of using this
- * invalid wl_buffer as an argument in any request by the client is
- * defined by the compositor implementation.
- *
- * This takes the same arguments as a 'create' request, and obeys the
- * same restrictions.
- */
-static inline struct wl_buffer *
-zwp_linux_buffer_params_v1_create_immed(struct zwp_linux_buffer_params_v1 *zwp_linux_buffer_params_v1, int32_t width, int32_t height, uint32_t format, uint32_t flags)
-{
-	struct wl_proxy *buffer_id;
-
-	buffer_id = wl_proxy_marshal_flags((struct wl_proxy *) zwp_linux_buffer_params_v1,
-			 ZWP_LINUX_BUFFER_PARAMS_V1_CREATE_IMMED, &wl_buffer_interface, wl_proxy_get_version((struct wl_proxy *) zwp_linux_buffer_params_v1), 0, NULL, width, height, format, flags);
-
-	return (struct wl_buffer *) buffer_id;
-}
-
-/**
- * @ingroup iface_zwp_linux_buffer_params_v1
- *
- * Set the device the compositor should import the dmabufs to for sampling
- * in the next create or create_immed request.
- *
- * To avoid race conditions when the compositor removes a device from the
- * tranches, it is not a protocol error if the device hasn't been advertised
- * by the compositor in a tranche with the sampling flag, but the import is
- * likely to fail in that case.
- *
- * If the client doesn't know a suitable target device, it shouldn't set one,
- * and the compositor should attempt import on all devices it supports.
- *
- * If the array is too small to contain a dev_t or larger than required, the
- * invalid_dev_t_size error will be emitted.
- */
-static inline void
-zwp_linux_buffer_params_v1_set_sampling_device(struct zwp_linux_buffer_params_v1 *zwp_linux_buffer_params_v1, struct wl_array *device)
-{
-	wl_proxy_marshal_flags((struct wl_proxy *) zwp_linux_buffer_params_v1,
-			 ZWP_LINUX_BUFFER_PARAMS_V1_SET_SAMPLING_DEVICE, NULL, wl_proxy_get_version((struct wl_proxy *) zwp_linux_buffer_params_v1), 0, device);
-}
 
 #ifndef ZWP_LINUX_DMABUF_FEEDBACK_V1_TRANCHE_FLAGS_ENUM
 #define ZWP_LINUX_DMABUF_FEEDBACK_V1_TRANCHE_FLAGS_ENUM
@@ -6619,25 +6305,6 @@ zwp_linux_dmabuf_feedback_v1_add_listener(struct zwp_linux_dmabuf_feedback_v1 *z
  */
 #define ZWP_LINUX_DMABUF_FEEDBACK_V1_DESTROY_SINCE_VERSION 1
 
-/** @ingroup iface_zwp_linux_dmabuf_feedback_v1 */
-static inline void
-zwp_linux_dmabuf_feedback_v1_set_user_data(struct zwp_linux_dmabuf_feedback_v1 *zwp_linux_dmabuf_feedback_v1, void *user_data)
-{
-	wl_proxy_set_user_data((struct wl_proxy *) zwp_linux_dmabuf_feedback_v1, user_data);
-}
-
-/** @ingroup iface_zwp_linux_dmabuf_feedback_v1 */
-static inline void *
-zwp_linux_dmabuf_feedback_v1_get_user_data(struct zwp_linux_dmabuf_feedback_v1 *zwp_linux_dmabuf_feedback_v1)
-{
-	return wl_proxy_get_user_data((struct wl_proxy *) zwp_linux_dmabuf_feedback_v1);
-}
-
-static inline uint32_t
-zwp_linux_dmabuf_feedback_v1_get_version(struct zwp_linux_dmabuf_feedback_v1 *zwp_linux_dmabuf_feedback_v1)
-{
-	return wl_proxy_get_version((struct wl_proxy *) zwp_linux_dmabuf_feedback_v1);
-}
 
 /**
  * @ingroup iface_zwp_linux_dmabuf_feedback_v1
@@ -6883,25 +6550,6 @@ enum wp_linux_drm_syncobj_manager_v1_error {
  */
 #define WP_LINUX_DRM_SYNCOBJ_MANAGER_V1_IMPORT_TIMELINE_SINCE_VERSION 1
 
-/** @ingroup iface_wp_linux_drm_syncobj_manager_v1 */
-static inline void
-wp_linux_drm_syncobj_manager_v1_set_user_data(struct wp_linux_drm_syncobj_manager_v1 *wp_linux_drm_syncobj_manager_v1, void *user_data)
-{
-	wl_proxy_set_user_data((struct wl_proxy *) wp_linux_drm_syncobj_manager_v1, user_data);
-}
-
-/** @ingroup iface_wp_linux_drm_syncobj_manager_v1 */
-static inline void *
-wp_linux_drm_syncobj_manager_v1_get_user_data(struct wp_linux_drm_syncobj_manager_v1 *wp_linux_drm_syncobj_manager_v1)
-{
-	return wl_proxy_get_user_data((struct wl_proxy *) wp_linux_drm_syncobj_manager_v1);
-}
-
-static inline uint32_t
-wp_linux_drm_syncobj_manager_v1_get_version(struct wp_linux_drm_syncobj_manager_v1 *wp_linux_drm_syncobj_manager_v1)
-{
-	return wl_proxy_get_version((struct wl_proxy *) wp_linux_drm_syncobj_manager_v1);
-}
 
 /**
  * @ingroup iface_wp_linux_drm_syncobj_manager_v1
@@ -6968,25 +6616,6 @@ wp_linux_drm_syncobj_manager_v1_import_timeline(struct wp_linux_drm_syncobj_mana
  */
 #define WP_LINUX_DRM_SYNCOBJ_TIMELINE_V1_DESTROY_SINCE_VERSION 1
 
-/** @ingroup iface_wp_linux_drm_syncobj_timeline_v1 */
-static inline void
-wp_linux_drm_syncobj_timeline_v1_set_user_data(struct wp_linux_drm_syncobj_timeline_v1 *wp_linux_drm_syncobj_timeline_v1, void *user_data)
-{
-	wl_proxy_set_user_data((struct wl_proxy *) wp_linux_drm_syncobj_timeline_v1, user_data);
-}
-
-/** @ingroup iface_wp_linux_drm_syncobj_timeline_v1 */
-static inline void *
-wp_linux_drm_syncobj_timeline_v1_get_user_data(struct wp_linux_drm_syncobj_timeline_v1 *wp_linux_drm_syncobj_timeline_v1)
-{
-	return wl_proxy_get_user_data((struct wl_proxy *) wp_linux_drm_syncobj_timeline_v1);
-}
-
-static inline uint32_t
-wp_linux_drm_syncobj_timeline_v1_get_version(struct wp_linux_drm_syncobj_timeline_v1 *wp_linux_drm_syncobj_timeline_v1)
-{
-	return wl_proxy_get_version((struct wl_proxy *) wp_linux_drm_syncobj_timeline_v1);
-}
 
 /**
  * @ingroup iface_wp_linux_drm_syncobj_timeline_v1
@@ -7050,25 +6679,6 @@ enum wp_linux_drm_syncobj_surface_v1_error {
  */
 #define WP_LINUX_DRM_SYNCOBJ_SURFACE_V1_SET_RELEASE_POINT_SINCE_VERSION 1
 
-/** @ingroup iface_wp_linux_drm_syncobj_surface_v1 */
-static inline void
-wp_linux_drm_syncobj_surface_v1_set_user_data(struct wp_linux_drm_syncobj_surface_v1 *wp_linux_drm_syncobj_surface_v1, void *user_data)
-{
-	wl_proxy_set_user_data((struct wl_proxy *) wp_linux_drm_syncobj_surface_v1, user_data);
-}
-
-/** @ingroup iface_wp_linux_drm_syncobj_surface_v1 */
-static inline void *
-wp_linux_drm_syncobj_surface_v1_get_user_data(struct wp_linux_drm_syncobj_surface_v1 *wp_linux_drm_syncobj_surface_v1)
-{
-	return wl_proxy_get_user_data((struct wl_proxy *) wp_linux_drm_syncobj_surface_v1);
-}
-
-static inline uint32_t
-wp_linux_drm_syncobj_surface_v1_get_version(struct wp_linux_drm_syncobj_surface_v1 *wp_linux_drm_syncobj_surface_v1)
-{
-	return wl_proxy_get_version((struct wl_proxy *) wp_linux_drm_syncobj_surface_v1);
-}
 
 /**
  * @ingroup iface_wp_linux_drm_syncobj_surface_v1
@@ -7446,19 +7056,6 @@ extern const struct wl_interface zwp_pointer_gesture_hold_v1_interface;
  */
 #define ZWP_POINTER_GESTURES_V1_GET_HOLD_GESTURE_SINCE_VERSION 3
 
-/** @ingroup iface_zwp_pointer_gestures_v1 */
-static inline void
-zwp_pointer_gestures_v1_set_user_data(struct zwp_pointer_gestures_v1 *zwp_pointer_gestures_v1, void *user_data)
-{
-	wl_proxy_set_user_data((struct wl_proxy *) zwp_pointer_gestures_v1, user_data);
-}
-
-/** @ingroup iface_zwp_pointer_gestures_v1 */
-static inline void *
-zwp_pointer_gestures_v1_get_user_data(struct zwp_pointer_gestures_v1 *zwp_pointer_gestures_v1)
-{
-	return wl_proxy_get_user_data((struct wl_proxy *) zwp_pointer_gestures_v1);
-}
 
 static inline uint32_t
 zwp_pointer_gestures_v1_get_version(struct zwp_pointer_gestures_v1 *zwp_pointer_gestures_v1)
@@ -7507,18 +7104,6 @@ zwp_pointer_gestures_v1_get_pinch_gesture(struct zwp_pointer_gestures_v1 *zwp_po
 	return (struct zwp_pointer_gesture_pinch_v1 *) id;
 }
 
-/**
- * @ingroup iface_zwp_pointer_gestures_v1
- *
- * Destroy the pointer gesture object. Swipe, pinch and hold objects
- * created via this gesture object remain valid.
- */
-static inline void
-zwp_pointer_gestures_v1_release(struct zwp_pointer_gestures_v1 *zwp_pointer_gestures_v1)
-{
-	wl_proxy_marshal_flags((struct wl_proxy *) zwp_pointer_gestures_v1,
-			 ZWP_POINTER_GESTURES_V1_RELEASE, NULL, wl_proxy_get_version((struct wl_proxy *) zwp_pointer_gestures_v1), WL_MARSHAL_FLAG_DESTROY);
-}
 
 /**
  * @ingroup iface_zwp_pointer_gestures_v1
@@ -7624,25 +7209,6 @@ zwp_pointer_gesture_swipe_v1_add_listener(struct zwp_pointer_gesture_swipe_v1 *z
  */
 #define ZWP_POINTER_GESTURE_SWIPE_V1_DESTROY_SINCE_VERSION 1
 
-/** @ingroup iface_zwp_pointer_gesture_swipe_v1 */
-static inline void
-zwp_pointer_gesture_swipe_v1_set_user_data(struct zwp_pointer_gesture_swipe_v1 *zwp_pointer_gesture_swipe_v1, void *user_data)
-{
-	wl_proxy_set_user_data((struct wl_proxy *) zwp_pointer_gesture_swipe_v1, user_data);
-}
-
-/** @ingroup iface_zwp_pointer_gesture_swipe_v1 */
-static inline void *
-zwp_pointer_gesture_swipe_v1_get_user_data(struct zwp_pointer_gesture_swipe_v1 *zwp_pointer_gesture_swipe_v1)
-{
-	return wl_proxy_get_user_data((struct wl_proxy *) zwp_pointer_gesture_swipe_v1);
-}
-
-static inline uint32_t
-zwp_pointer_gesture_swipe_v1_get_version(struct zwp_pointer_gesture_swipe_v1 *zwp_pointer_gesture_swipe_v1)
-{
-	return wl_proxy_get_version((struct wl_proxy *) zwp_pointer_gesture_swipe_v1);
-}
 
 /**
  * @ingroup iface_zwp_pointer_gesture_swipe_v1
@@ -7755,25 +7321,6 @@ zwp_pointer_gesture_pinch_v1_add_listener(struct zwp_pointer_gesture_pinch_v1 *z
  */
 #define ZWP_POINTER_GESTURE_PINCH_V1_DESTROY_SINCE_VERSION 1
 
-/** @ingroup iface_zwp_pointer_gesture_pinch_v1 */
-static inline void
-zwp_pointer_gesture_pinch_v1_set_user_data(struct zwp_pointer_gesture_pinch_v1 *zwp_pointer_gesture_pinch_v1, void *user_data)
-{
-	wl_proxy_set_user_data((struct wl_proxy *) zwp_pointer_gesture_pinch_v1, user_data);
-}
-
-/** @ingroup iface_zwp_pointer_gesture_pinch_v1 */
-static inline void *
-zwp_pointer_gesture_pinch_v1_get_user_data(struct zwp_pointer_gesture_pinch_v1 *zwp_pointer_gesture_pinch_v1)
-{
-	return wl_proxy_get_user_data((struct wl_proxy *) zwp_pointer_gesture_pinch_v1);
-}
-
-static inline uint32_t
-zwp_pointer_gesture_pinch_v1_get_version(struct zwp_pointer_gesture_pinch_v1 *zwp_pointer_gesture_pinch_v1)
-{
-	return wl_proxy_get_version((struct wl_proxy *) zwp_pointer_gesture_pinch_v1);
-}
 
 /**
  * @ingroup iface_zwp_pointer_gesture_pinch_v1
@@ -7855,25 +7402,6 @@ zwp_pointer_gesture_hold_v1_add_listener(struct zwp_pointer_gesture_hold_v1 *zwp
  */
 #define ZWP_POINTER_GESTURE_HOLD_V1_DESTROY_SINCE_VERSION 3
 
-/** @ingroup iface_zwp_pointer_gesture_hold_v1 */
-static inline void
-zwp_pointer_gesture_hold_v1_set_user_data(struct zwp_pointer_gesture_hold_v1 *zwp_pointer_gesture_hold_v1, void *user_data)
-{
-	wl_proxy_set_user_data((struct wl_proxy *) zwp_pointer_gesture_hold_v1, user_data);
-}
-
-/** @ingroup iface_zwp_pointer_gesture_hold_v1 */
-static inline void *
-zwp_pointer_gesture_hold_v1_get_user_data(struct zwp_pointer_gesture_hold_v1 *zwp_pointer_gesture_hold_v1)
-{
-	return wl_proxy_get_user_data((struct wl_proxy *) zwp_pointer_gesture_hold_v1);
-}
-
-static inline uint32_t
-zwp_pointer_gesture_hold_v1_get_version(struct zwp_pointer_gesture_hold_v1 *zwp_pointer_gesture_hold_v1)
-{
-	return wl_proxy_get_version((struct wl_proxy *) zwp_pointer_gesture_hold_v1);
-}
 
 /**
  * @ingroup iface_zwp_pointer_gesture_hold_v1
@@ -8130,25 +7658,6 @@ wp_presentation_add_listener(struct wp_presentation *wp_presentation,
  */
 #define WP_PRESENTATION_FEEDBACK_SINCE_VERSION 1
 
-/** @ingroup iface_wp_presentation */
-static inline void
-wp_presentation_set_user_data(struct wp_presentation *wp_presentation, void *user_data)
-{
-	wl_proxy_set_user_data((struct wl_proxy *) wp_presentation, user_data);
-}
-
-/** @ingroup iface_wp_presentation */
-static inline void *
-wp_presentation_get_user_data(struct wp_presentation *wp_presentation)
-{
-	return wl_proxy_get_user_data((struct wl_proxy *) wp_presentation);
-}
-
-static inline uint32_t
-wp_presentation_get_version(struct wp_presentation *wp_presentation)
-{
-	return wl_proxy_get_version((struct wl_proxy *) wp_presentation);
-}
 
 /**
  * @ingroup iface_wp_presentation
@@ -8361,26 +7870,6 @@ wp_presentation_feedback_add_listener(struct wp_presentation_feedback *wp_presen
 
 /** @ingroup iface_wp_presentation_feedback */
 static inline void
-wp_presentation_feedback_set_user_data(struct wp_presentation_feedback *wp_presentation_feedback, void *user_data)
-{
-	wl_proxy_set_user_data((struct wl_proxy *) wp_presentation_feedback, user_data);
-}
-
-/** @ingroup iface_wp_presentation_feedback */
-static inline void *
-wp_presentation_feedback_get_user_data(struct wp_presentation_feedback *wp_presentation_feedback)
-{
-	return wl_proxy_get_user_data((struct wl_proxy *) wp_presentation_feedback);
-}
-
-static inline uint32_t
-wp_presentation_feedback_get_version(struct wp_presentation_feedback *wp_presentation_feedback)
-{
-	return wl_proxy_get_version((struct wl_proxy *) wp_presentation_feedback);
-}
-
-/** @ingroup iface_wp_presentation_feedback */
-static inline void
 wp_presentation_feedback_destroy(struct wp_presentation_feedback *wp_presentation_feedback)
 {
 	wl_proxy_destroy((struct wl_proxy *) wp_presentation_feedback);
@@ -8557,25 +8046,6 @@ extern const struct wl_interface xdg_activation_token_v1_interface;
  */
 #define XDG_ACTIVATION_V1_ACTIVATE_SINCE_VERSION 1
 
-/** @ingroup iface_xdg_activation_v1 */
-static inline void
-xdg_activation_v1_set_user_data(struct xdg_activation_v1 *xdg_activation_v1, void *user_data)
-{
-	wl_proxy_set_user_data((struct wl_proxy *) xdg_activation_v1, user_data);
-}
-
-/** @ingroup iface_xdg_activation_v1 */
-static inline void *
-xdg_activation_v1_get_user_data(struct xdg_activation_v1 *xdg_activation_v1)
-{
-	return wl_proxy_get_user_data((struct wl_proxy *) xdg_activation_v1);
-}
-
-static inline uint32_t
-xdg_activation_v1_get_version(struct xdg_activation_v1 *xdg_activation_v1)
-{
-	return wl_proxy_get_version((struct wl_proxy *) xdg_activation_v1);
-}
 
 /**
  * @ingroup iface_xdg_activation_v1
@@ -8593,23 +8063,6 @@ xdg_activation_v1_destroy(struct xdg_activation_v1 *xdg_activation_v1)
 			 XDG_ACTIVATION_V1_DESTROY, NULL, wl_proxy_get_version((struct wl_proxy *) xdg_activation_v1), WL_MARSHAL_FLAG_DESTROY);
 }
 
-/**
- * @ingroup iface_xdg_activation_v1
- *
- * Creates an xdg_activation_token_v1 object that will provide
- * the initiating client with a unique token for this activation. This
- * token should be offered to the clients to be activated.
- */
-static inline struct xdg_activation_token_v1 *
-xdg_activation_v1_get_activation_token(struct xdg_activation_v1 *xdg_activation_v1)
-{
-	struct wl_proxy *id;
-
-	id = wl_proxy_marshal_flags((struct wl_proxy *) xdg_activation_v1,
-			 XDG_ACTIVATION_V1_GET_ACTIVATION_TOKEN, &xdg_activation_token_v1_interface, wl_proxy_get_version((struct wl_proxy *) xdg_activation_v1), 0, NULL);
-
-	return (struct xdg_activation_token_v1 *) id;
-}
 
 /**
  * @ingroup iface_xdg_activation_v1
@@ -8659,16 +8112,6 @@ struct xdg_activation_token_v1_listener {
 		     const char *token);
 };
 
-/**
- * @ingroup iface_xdg_activation_token_v1
- */
-static inline int
-xdg_activation_token_v1_add_listener(struct xdg_activation_token_v1 *xdg_activation_token_v1,
-				     const struct xdg_activation_token_v1_listener *listener, void *data)
-{
-	return wl_proxy_add_listener((struct wl_proxy *) xdg_activation_token_v1,
-				     (void (**)(void)) listener, data);
-}
 
 #define XDG_ACTIVATION_TOKEN_V1_SET_SERIAL 0
 #define XDG_ACTIVATION_TOKEN_V1_SET_APP_ID 1
@@ -8702,107 +8145,6 @@ xdg_activation_token_v1_add_listener(struct xdg_activation_token_v1 *xdg_activat
  */
 #define XDG_ACTIVATION_TOKEN_V1_DESTROY_SINCE_VERSION 1
 
-/** @ingroup iface_xdg_activation_token_v1 */
-static inline void
-xdg_activation_token_v1_set_user_data(struct xdg_activation_token_v1 *xdg_activation_token_v1, void *user_data)
-{
-	wl_proxy_set_user_data((struct wl_proxy *) xdg_activation_token_v1, user_data);
-}
-
-/** @ingroup iface_xdg_activation_token_v1 */
-static inline void *
-xdg_activation_token_v1_get_user_data(struct xdg_activation_token_v1 *xdg_activation_token_v1)
-{
-	return wl_proxy_get_user_data((struct wl_proxy *) xdg_activation_token_v1);
-}
-
-static inline uint32_t
-xdg_activation_token_v1_get_version(struct xdg_activation_token_v1 *xdg_activation_token_v1)
-{
-	return wl_proxy_get_version((struct wl_proxy *) xdg_activation_token_v1);
-}
-
-/**
- * @ingroup iface_xdg_activation_token_v1
- *
- * Provides information about the seat and serial event that requested the
- * token.
- *
- * The serial can come from an input or focus event. For instance, if a
- * click triggers the launch of a third-party client, the launcher client
- * should send a set_serial request with the serial and seat from the
- * wl_pointer.button event.
- *
- * Some compositors might refuse to activate toplevels when the token
- * doesn't have a valid and recent enough event serial.
- *
- * Must be sent before commit. This information is optional.
- */
-static inline void
-xdg_activation_token_v1_set_serial(struct xdg_activation_token_v1 *xdg_activation_token_v1, uint32_t serial, struct wl_seat *seat)
-{
-	wl_proxy_marshal_flags((struct wl_proxy *) xdg_activation_token_v1,
-			 XDG_ACTIVATION_TOKEN_V1_SET_SERIAL, NULL, wl_proxy_get_version((struct wl_proxy *) xdg_activation_token_v1), 0, serial, seat);
-}
-
-/**
- * @ingroup iface_xdg_activation_token_v1
- *
- * The requesting client can specify an app_id to associate the token
- * being created with it.
- *
- * Must be sent before commit. This information is optional.
- */
-static inline void
-xdg_activation_token_v1_set_app_id(struct xdg_activation_token_v1 *xdg_activation_token_v1, const char *app_id)
-{
-	wl_proxy_marshal_flags((struct wl_proxy *) xdg_activation_token_v1,
-			 XDG_ACTIVATION_TOKEN_V1_SET_APP_ID, NULL, wl_proxy_get_version((struct wl_proxy *) xdg_activation_token_v1), 0, app_id);
-}
-
-/**
- * @ingroup iface_xdg_activation_token_v1
- *
- * This request sets the surface requesting the activation. Note, this is
- * different from the surface that will be activated.
- *
- * Some compositors might refuse to activate toplevels when the token
- * doesn't have a requesting surface.
- *
- * Must be sent before commit. This information is optional.
- */
-static inline void
-xdg_activation_token_v1_set_surface(struct xdg_activation_token_v1 *xdg_activation_token_v1, struct wl_surface *surface)
-{
-	wl_proxy_marshal_flags((struct wl_proxy *) xdg_activation_token_v1,
-			 XDG_ACTIVATION_TOKEN_V1_SET_SURFACE, NULL, wl_proxy_get_version((struct wl_proxy *) xdg_activation_token_v1), 0, surface);
-}
-
-/**
- * @ingroup iface_xdg_activation_token_v1
- *
- * Requests an activation token based on the different parameters that
- * have been offered through set_serial, set_surface and set_app_id.
- */
-static inline void
-xdg_activation_token_v1_commit(struct xdg_activation_token_v1 *xdg_activation_token_v1)
-{
-	wl_proxy_marshal_flags((struct wl_proxy *) xdg_activation_token_v1,
-			 XDG_ACTIVATION_TOKEN_V1_COMMIT, NULL, wl_proxy_get_version((struct wl_proxy *) xdg_activation_token_v1), 0);
-}
-
-/**
- * @ingroup iface_xdg_activation_token_v1
- *
- * Notify the compositor that the xdg_activation_token_v1 object will no
- * longer be used. The received token stays valid.
- */
-static inline void
-xdg_activation_token_v1_destroy(struct xdg_activation_token_v1 *xdg_activation_token_v1)
-{
-	wl_proxy_marshal_flags((struct wl_proxy *) xdg_activation_token_v1,
-			 XDG_ACTIVATION_TOKEN_V1_DESTROY, NULL, wl_proxy_get_version((struct wl_proxy *) xdg_activation_token_v1), WL_MARSHAL_FLAG_DESTROY);
-}
 
 #ifdef  __cplusplus
 }
@@ -8959,25 +8301,6 @@ extern const struct wl_interface zxdg_toplevel_decoration_v1_interface;
  */
 #define ZXDG_DECORATION_MANAGER_V1_GET_TOPLEVEL_DECORATION_SINCE_VERSION 1
 
-/** @ingroup iface_zxdg_decoration_manager_v1 */
-static inline void
-zxdg_decoration_manager_v1_set_user_data(struct zxdg_decoration_manager_v1 *zxdg_decoration_manager_v1, void *user_data)
-{
-	wl_proxy_set_user_data((struct wl_proxy *) zxdg_decoration_manager_v1, user_data);
-}
-
-/** @ingroup iface_zxdg_decoration_manager_v1 */
-static inline void *
-zxdg_decoration_manager_v1_get_user_data(struct zxdg_decoration_manager_v1 *zxdg_decoration_manager_v1)
-{
-	return wl_proxy_get_user_data((struct wl_proxy *) zxdg_decoration_manager_v1);
-}
-
-static inline uint32_t
-zxdg_decoration_manager_v1_get_version(struct zxdg_decoration_manager_v1 *zxdg_decoration_manager_v1)
-{
-	return wl_proxy_get_version((struct wl_proxy *) zxdg_decoration_manager_v1);
-}
 
 /**
  * @ingroup iface_zxdg_decoration_manager_v1
@@ -9093,16 +8416,6 @@ struct zxdg_toplevel_decoration_v1_listener {
 			  uint32_t mode);
 };
 
-/**
- * @ingroup iface_zxdg_toplevel_decoration_v1
- */
-static inline int
-zxdg_toplevel_decoration_v1_add_listener(struct zxdg_toplevel_decoration_v1 *zxdg_toplevel_decoration_v1,
-					 const struct zxdg_toplevel_decoration_v1_listener *listener, void *data)
-{
-	return wl_proxy_add_listener((struct wl_proxy *) zxdg_toplevel_decoration_v1,
-				     (void (**)(void)) listener, data);
-}
 
 #define ZXDG_TOPLEVEL_DECORATION_V1_DESTROY 0
 #define ZXDG_TOPLEVEL_DECORATION_V1_SET_MODE 1
@@ -9126,25 +8439,6 @@ zxdg_toplevel_decoration_v1_add_listener(struct zxdg_toplevel_decoration_v1 *zxd
  */
 #define ZXDG_TOPLEVEL_DECORATION_V1_UNSET_MODE_SINCE_VERSION 1
 
-/** @ingroup iface_zxdg_toplevel_decoration_v1 */
-static inline void
-zxdg_toplevel_decoration_v1_set_user_data(struct zxdg_toplevel_decoration_v1 *zxdg_toplevel_decoration_v1, void *user_data)
-{
-	wl_proxy_set_user_data((struct wl_proxy *) zxdg_toplevel_decoration_v1, user_data);
-}
-
-/** @ingroup iface_zxdg_toplevel_decoration_v1 */
-static inline void *
-zxdg_toplevel_decoration_v1_get_user_data(struct zxdg_toplevel_decoration_v1 *zxdg_toplevel_decoration_v1)
-{
-	return wl_proxy_get_user_data((struct wl_proxy *) zxdg_toplevel_decoration_v1);
-}
-
-static inline uint32_t
-zxdg_toplevel_decoration_v1_get_version(struct zxdg_toplevel_decoration_v1 *zxdg_toplevel_decoration_v1)
-{
-	return wl_proxy_get_version((struct wl_proxy *) zxdg_toplevel_decoration_v1);
-}
 
 /**
  * @ingroup iface_zxdg_toplevel_decoration_v1
@@ -9192,20 +8486,6 @@ zxdg_toplevel_decoration_v1_set_mode(struct zxdg_toplevel_decoration_v1 *zxdg_to
 			 ZXDG_TOPLEVEL_DECORATION_V1_SET_MODE, NULL, wl_proxy_get_version((struct wl_proxy *) zxdg_toplevel_decoration_v1), 0, mode);
 }
 
-/**
- * @ingroup iface_zxdg_toplevel_decoration_v1
- *
- * Unset the toplevel surface decoration mode. This informs the compositor
- * that the client doesn't prefer a particular decoration mode.
- *
- * This request has the same semantics as set_mode.
- */
-static inline void
-zxdg_toplevel_decoration_v1_unset_mode(struct zxdg_toplevel_decoration_v1 *zxdg_toplevel_decoration_v1)
-{
-	wl_proxy_marshal_flags((struct wl_proxy *) zxdg_toplevel_decoration_v1,
-			 ZXDG_TOPLEVEL_DECORATION_V1_UNSET_MODE, NULL, wl_proxy_get_version((struct wl_proxy *) zxdg_toplevel_decoration_v1), 0);
-}
 
 #ifdef  __cplusplus
 }
@@ -9686,25 +8966,6 @@ xdg_wm_base_add_listener(struct xdg_wm_base *xdg_wm_base,
  */
 #define XDG_WM_BASE_PONG_SINCE_VERSION 1
 
-/** @ingroup iface_xdg_wm_base */
-static inline void
-xdg_wm_base_set_user_data(struct xdg_wm_base *xdg_wm_base, void *user_data)
-{
-	wl_proxy_set_user_data((struct wl_proxy *) xdg_wm_base, user_data);
-}
-
-/** @ingroup iface_xdg_wm_base */
-static inline void *
-xdg_wm_base_get_user_data(struct xdg_wm_base *xdg_wm_base)
-{
-	return wl_proxy_get_user_data((struct wl_proxy *) xdg_wm_base);
-}
-
-static inline uint32_t
-xdg_wm_base_get_version(struct xdg_wm_base *xdg_wm_base)
-{
-	return wl_proxy_get_version((struct wl_proxy *) xdg_wm_base);
-}
 
 /**
  * @ingroup iface_xdg_wm_base
@@ -9722,23 +8983,6 @@ xdg_wm_base_destroy(struct xdg_wm_base *xdg_wm_base)
 			 XDG_WM_BASE_DESTROY, NULL, wl_proxy_get_version((struct wl_proxy *) xdg_wm_base), WL_MARSHAL_FLAG_DESTROY);
 }
 
-/**
- * @ingroup iface_xdg_wm_base
- *
- * Create a positioner object. A positioner object is used to position
- * surfaces relative to some parent surface. See the interface description
- * and xdg_surface.get_popup for details.
- */
-static inline struct xdg_positioner *
-xdg_wm_base_create_positioner(struct xdg_wm_base *xdg_wm_base)
-{
-	struct wl_proxy *id;
-
-	id = wl_proxy_marshal_flags((struct wl_proxy *) xdg_wm_base,
-			 XDG_WM_BASE_CREATE_POSITIONER, &xdg_positioner_interface, wl_proxy_get_version((struct wl_proxy *) xdg_wm_base), 0, NULL);
-
-	return (struct xdg_positioner *) id;
-}
 
 /**
  * @ingroup iface_xdg_wm_base
@@ -9982,205 +9226,6 @@ enum xdg_positioner_constraint_adjustment {
  */
 #define XDG_POSITIONER_SET_PARENT_CONFIGURE_SINCE_VERSION 3
 
-/** @ingroup iface_xdg_positioner */
-static inline void
-xdg_positioner_set_user_data(struct xdg_positioner *xdg_positioner, void *user_data)
-{
-	wl_proxy_set_user_data((struct wl_proxy *) xdg_positioner, user_data);
-}
-
-/** @ingroup iface_xdg_positioner */
-static inline void *
-xdg_positioner_get_user_data(struct xdg_positioner *xdg_positioner)
-{
-	return wl_proxy_get_user_data((struct wl_proxy *) xdg_positioner);
-}
-
-static inline uint32_t
-xdg_positioner_get_version(struct xdg_positioner *xdg_positioner)
-{
-	return wl_proxy_get_version((struct wl_proxy *) xdg_positioner);
-}
-
-/**
- * @ingroup iface_xdg_positioner
- *
- * Notify the compositor that the xdg_positioner will no longer be used.
- */
-static inline void
-xdg_positioner_destroy(struct xdg_positioner *xdg_positioner)
-{
-	wl_proxy_marshal_flags((struct wl_proxy *) xdg_positioner,
-			 XDG_POSITIONER_DESTROY, NULL, wl_proxy_get_version((struct wl_proxy *) xdg_positioner), WL_MARSHAL_FLAG_DESTROY);
-}
-
-/**
- * @ingroup iface_xdg_positioner
- *
- * Set the size of the surface that is to be positioned with the positioner
- * object. The size is in surface-local coordinates and corresponds to the
- * window geometry. See xdg_surface.set_window_geometry.
- *
- * If a zero or negative size is set the invalid_input error is raised.
- */
-static inline void
-xdg_positioner_set_size(struct xdg_positioner *xdg_positioner, int32_t width, int32_t height)
-{
-	wl_proxy_marshal_flags((struct wl_proxy *) xdg_positioner,
-			 XDG_POSITIONER_SET_SIZE, NULL, wl_proxy_get_version((struct wl_proxy *) xdg_positioner), 0, width, height);
-}
-
-/**
- * @ingroup iface_xdg_positioner
- *
- * Specify the anchor rectangle within the parent surface that the child
- * surface will be placed relative to. The rectangle is relative to the
- * window geometry as defined by xdg_surface.set_window_geometry of the
- * parent surface.
- *
- * When the xdg_positioner object is used to position a child surface, the
- * anchor rectangle may not extend outside the window geometry of the
- * positioned child's parent surface.
- *
- * If a negative size is set the invalid_input error is raised.
- */
-static inline void
-xdg_positioner_set_anchor_rect(struct xdg_positioner *xdg_positioner, int32_t x, int32_t y, int32_t width, int32_t height)
-{
-	wl_proxy_marshal_flags((struct wl_proxy *) xdg_positioner,
-			 XDG_POSITIONER_SET_ANCHOR_RECT, NULL, wl_proxy_get_version((struct wl_proxy *) xdg_positioner), 0, x, y, width, height);
-}
-
-/**
- * @ingroup iface_xdg_positioner
- *
- * Defines the anchor point for the anchor rectangle. The specified anchor
- * is used to derive an anchor point that the child surface will be
- * positioned relative to. If a corner anchor is set (e.g. 'top_left' or
- * 'bottom_right'), the anchor point will be at the specified corner;
- * otherwise, the derived anchor point will be centered on the specified
- * edge, or in the center of the anchor rectangle if no edge is specified.
- */
-static inline void
-xdg_positioner_set_anchor(struct xdg_positioner *xdg_positioner, uint32_t anchor)
-{
-	wl_proxy_marshal_flags((struct wl_proxy *) xdg_positioner,
-			 XDG_POSITIONER_SET_ANCHOR, NULL, wl_proxy_get_version((struct wl_proxy *) xdg_positioner), 0, anchor);
-}
-
-/**
- * @ingroup iface_xdg_positioner
- *
- * Defines in what direction a surface should be positioned, relative to
- * the anchor point of the parent surface. If a corner gravity is
- * specified (e.g. 'bottom_right' or 'top_left'), then the child surface
- * will be placed towards the specified gravity; otherwise, the child
- * surface will be centered over the anchor point on any axis that had no
- * gravity specified. If the gravity is not in the ‘gravity’ enum, an
- * invalid_input error is raised.
- */
-static inline void
-xdg_positioner_set_gravity(struct xdg_positioner *xdg_positioner, uint32_t gravity)
-{
-	wl_proxy_marshal_flags((struct wl_proxy *) xdg_positioner,
-			 XDG_POSITIONER_SET_GRAVITY, NULL, wl_proxy_get_version((struct wl_proxy *) xdg_positioner), 0, gravity);
-}
-
-/**
- * @ingroup iface_xdg_positioner
- *
- * Specify how the window should be positioned if the originally intended
- * position caused the surface to be constrained, meaning at least
- * partially outside positioning boundaries set by the compositor. The
- * adjustment is set by constructing a bitmask describing the adjustment to
- * be made when the surface is constrained on that axis.
- *
- * If no bit for one axis is set, the compositor will assume that the child
- * surface should not change its position on that axis when constrained.
- *
- * If more than one bit for one axis is set, the order of how adjustments
- * are applied is specified in the corresponding adjustment descriptions.
- *
- * The default adjustment is none.
- */
-static inline void
-xdg_positioner_set_constraint_adjustment(struct xdg_positioner *xdg_positioner, uint32_t constraint_adjustment)
-{
-	wl_proxy_marshal_flags((struct wl_proxy *) xdg_positioner,
-			 XDG_POSITIONER_SET_CONSTRAINT_ADJUSTMENT, NULL, wl_proxy_get_version((struct wl_proxy *) xdg_positioner), 0, constraint_adjustment);
-}
-
-/**
- * @ingroup iface_xdg_positioner
- *
- * Specify the surface position offset relative to the position of the
- * anchor on the anchor rectangle and the anchor on the surface. For
- * example if the anchor of the anchor rectangle is at (x, y), the surface
- * has the gravity bottom|right, and the offset is (ox, oy), the calculated
- * surface position will be (x + ox, y + oy). The offset position of the
- * surface is the one used for constraint testing. See
- * set_constraint_adjustment.
- *
- * An example use case is placing a popup menu on top of a user interface
- * element, while aligning the user interface element of the parent surface
- * with some user interface element placed somewhere in the popup surface.
- */
-static inline void
-xdg_positioner_set_offset(struct xdg_positioner *xdg_positioner, int32_t x, int32_t y)
-{
-	wl_proxy_marshal_flags((struct wl_proxy *) xdg_positioner,
-			 XDG_POSITIONER_SET_OFFSET, NULL, wl_proxy_get_version((struct wl_proxy *) xdg_positioner), 0, x, y);
-}
-
-/**
- * @ingroup iface_xdg_positioner
- *
- * When set reactive, the surface is reconstrained if the conditions used
- * for constraining changed, e.g. the parent window moved.
- *
- * If the conditions changed and the popup was reconstrained, an
- * xdg_popup.configure event is sent with updated geometry, followed by an
- * xdg_surface.configure event.
- */
-static inline void
-xdg_positioner_set_reactive(struct xdg_positioner *xdg_positioner)
-{
-	wl_proxy_marshal_flags((struct wl_proxy *) xdg_positioner,
-			 XDG_POSITIONER_SET_REACTIVE, NULL, wl_proxy_get_version((struct wl_proxy *) xdg_positioner), 0);
-}
-
-/**
- * @ingroup iface_xdg_positioner
- *
- * Set the parent window geometry the compositor should use when
- * positioning the popup. The compositor may use this information to
- * determine the future state the popup should be constrained using. If
- * this doesn't match the dimension of the parent the popup is eventually
- * positioned against, the behavior is undefined.
- *
- * The arguments are given in the surface-local coordinate space.
- */
-static inline void
-xdg_positioner_set_parent_size(struct xdg_positioner *xdg_positioner, int32_t parent_width, int32_t parent_height)
-{
-	wl_proxy_marshal_flags((struct wl_proxy *) xdg_positioner,
-			 XDG_POSITIONER_SET_PARENT_SIZE, NULL, wl_proxy_get_version((struct wl_proxy *) xdg_positioner), 0, parent_width, parent_height);
-}
-
-/**
- * @ingroup iface_xdg_positioner
- *
- * Set the serial of an xdg_surface.configure event this positioner will be
- * used in response to. The compositor may use this information together
- * with set_parent_size to determine what future state the popup should be
- * constrained using.
- */
-static inline void
-xdg_positioner_set_parent_configure(struct xdg_positioner *xdg_positioner, uint32_t serial)
-{
-	wl_proxy_marshal_flags((struct wl_proxy *) xdg_positioner,
-			 XDG_POSITIONER_SET_PARENT_CONFIGURE, NULL, wl_proxy_get_version((struct wl_proxy *) xdg_positioner), 0, serial);
-}
 
 #ifndef XDG_SURFACE_ERROR_ENUM
 #define XDG_SURFACE_ERROR_ENUM
@@ -10289,25 +9334,6 @@ xdg_surface_add_listener(struct xdg_surface *xdg_surface,
  */
 #define XDG_SURFACE_ACK_CONFIGURE_SINCE_VERSION 1
 
-/** @ingroup iface_xdg_surface */
-static inline void
-xdg_surface_set_user_data(struct xdg_surface *xdg_surface, void *user_data)
-{
-	wl_proxy_set_user_data((struct wl_proxy *) xdg_surface, user_data);
-}
-
-/** @ingroup iface_xdg_surface */
-static inline void *
-xdg_surface_get_user_data(struct xdg_surface *xdg_surface)
-{
-	return wl_proxy_get_user_data((struct wl_proxy *) xdg_surface);
-}
-
-static inline uint32_t
-xdg_surface_get_version(struct xdg_surface *xdg_surface)
-{
-	return wl_proxy_get_version((struct wl_proxy *) xdg_surface);
-}
 
 /**
  * @ingroup iface_xdg_surface
@@ -10343,79 +9369,6 @@ xdg_surface_get_toplevel(struct xdg_surface *xdg_surface)
 	return (struct xdg_toplevel *) id;
 }
 
-/**
- * @ingroup iface_xdg_surface
- *
- * This creates an xdg_popup object for the given xdg_surface and gives
- * the associated wl_surface the xdg_popup role.
- *
- * If null is passed as a parent, a parent surface must be specified using
- * some other protocol, before committing the initial state.
- *
- * See the documentation of xdg_popup for more details about what an
- * xdg_popup is and how it is used.
- */
-static inline struct xdg_popup *
-xdg_surface_get_popup(struct xdg_surface *xdg_surface, struct xdg_surface *parent, struct xdg_positioner *positioner)
-{
-	struct wl_proxy *id;
-
-	id = wl_proxy_marshal_flags((struct wl_proxy *) xdg_surface,
-			 XDG_SURFACE_GET_POPUP, &xdg_popup_interface, wl_proxy_get_version((struct wl_proxy *) xdg_surface), 0, NULL, parent, positioner);
-
-	return (struct xdg_popup *) id;
-}
-
-/**
- * @ingroup iface_xdg_surface
- *
- * The window geometry of a surface is its "visible bounds" from the
- * user's perspective. Client-side decorations often have invisible
- * portions like drop-shadows which should be ignored for the
- * purposes of aligning, placing and constraining windows. Note that
- * in some situations, compositors may clip rendering to the window
- * geometry, so the client should avoid putting functional elements
- * outside of it.
- *
- * The window geometry is double-buffered state, see wl_surface.commit.
- *
- * When maintaining a position, the compositor should treat the (x, y)
- * coordinate of the window geometry as the top left corner of the window.
- * A client changing the (x, y) window geometry coordinate should in
- * general not alter the position of the window.
- *
- * Once the window geometry of the surface is set, it is not possible to
- * unset it, and it will remain the same until set_window_geometry is
- * called again, even if a new subsurface or buffer is attached.
- *
- * If never set, the value is the full bounds of the surface,
- * including any subsurfaces. This updates dynamically on every
- * commit. This unset is meant for extremely simple clients.
- *
- * The arguments are given in the surface-local coordinate space of
- * the wl_surface associated with this xdg_surface, and may extend outside
- * of the wl_surface itself to mark parts of the subsurface tree as part of
- * the window geometry.
- *
- * When applied, the effective window geometry will be the set window
- * geometry clamped to the bounding rectangle of the combined
- * geometry of the surface of the xdg_surface and the associated
- * subsurfaces.
- *
- * The effective geometry will not be recalculated unless a new call to
- * set_window_geometry is done and the new pending surface state is
- * subsequently applied.
- *
- * The width and height of the effective window geometry must be
- * greater than zero. Setting an invalid size will raise an
- * invalid_size error.
- */
-static inline void
-xdg_surface_set_window_geometry(struct xdg_surface *xdg_surface, int32_t x, int32_t y, int32_t width, int32_t height)
-{
-	wl_proxy_marshal_flags((struct wl_proxy *) xdg_surface,
-			 XDG_SURFACE_SET_WINDOW_GEOMETRY, NULL, wl_proxy_get_version((struct wl_proxy *) xdg_surface), 0, x, y, width, height);
-}
 
 /**
  * @ingroup iface_xdg_surface
@@ -10925,25 +9878,6 @@ xdg_toplevel_add_listener(struct xdg_toplevel *xdg_toplevel,
  */
 #define XDG_TOPLEVEL_SET_MINIMIZED_SINCE_VERSION 1
 
-/** @ingroup iface_xdg_toplevel */
-static inline void
-xdg_toplevel_set_user_data(struct xdg_toplevel *xdg_toplevel, void *user_data)
-{
-	wl_proxy_set_user_data((struct wl_proxy *) xdg_toplevel, user_data);
-}
-
-/** @ingroup iface_xdg_toplevel */
-static inline void *
-xdg_toplevel_get_user_data(struct xdg_toplevel *xdg_toplevel)
-{
-	return wl_proxy_get_user_data((struct wl_proxy *) xdg_toplevel);
-}
-
-static inline uint32_t
-xdg_toplevel_get_version(struct xdg_toplevel *xdg_toplevel)
-{
-	return wl_proxy_get_version((struct wl_proxy *) xdg_toplevel);
-}
 
 /**
  * @ingroup iface_xdg_toplevel
@@ -11041,328 +9975,6 @@ xdg_toplevel_set_app_id(struct xdg_toplevel *xdg_toplevel, const char *app_id)
 			 XDG_TOPLEVEL_SET_APP_ID, NULL, wl_proxy_get_version((struct wl_proxy *) xdg_toplevel), 0, app_id);
 }
 
-/**
- * @ingroup iface_xdg_toplevel
- *
- * Clients implementing client-side decorations might want to show
- * a context menu when right-clicking on the decorations, giving the
- * user a menu that they can use to maximize or minimize the window.
- *
- * This request asks the compositor to pop up such a window menu at
- * the given position, relative to the local surface coordinates of
- * the parent surface. There are no guarantees as to what menu items
- * the window menu contains, or even if a window menu will be drawn
- * at all.
- *
- * This request must be used in response to some sort of user action
- * like a button press, key press, or touch down event.
- */
-static inline void
-xdg_toplevel_show_window_menu(struct xdg_toplevel *xdg_toplevel, struct wl_seat *seat, uint32_t serial, int32_t x, int32_t y)
-{
-	wl_proxy_marshal_flags((struct wl_proxy *) xdg_toplevel,
-			 XDG_TOPLEVEL_SHOW_WINDOW_MENU, NULL, wl_proxy_get_version((struct wl_proxy *) xdg_toplevel), 0, seat, serial, x, y);
-}
-
-/**
- * @ingroup iface_xdg_toplevel
- *
- * Start an interactive, user-driven move of the surface.
- *
- * This request must be used in response to some sort of user action
- * like a button press, key press, or touch down event. The passed
- * serial is used to determine the type of interactive move (touch,
- * pointer, etc).
- *
- * The server may ignore move requests depending on the state of
- * the surface (e.g. fullscreen or maximized), or if the passed serial
- * is no longer valid.
- *
- * If triggered, the surface will lose the focus of the device
- * (wl_pointer, wl_touch, etc) used for the move. It is up to the
- * compositor to visually indicate that the move is taking place, such as
- * updating a pointer cursor, during the move. There is no guarantee
- * that the device focus will return when the move is completed.
- */
-static inline void
-xdg_toplevel_move(struct xdg_toplevel *xdg_toplevel, struct wl_seat *seat, uint32_t serial)
-{
-	wl_proxy_marshal_flags((struct wl_proxy *) xdg_toplevel,
-			 XDG_TOPLEVEL_MOVE, NULL, wl_proxy_get_version((struct wl_proxy *) xdg_toplevel), 0, seat, serial);
-}
-
-/**
- * @ingroup iface_xdg_toplevel
- *
- * Start a user-driven, interactive resize of the surface.
- *
- * This request must be used in response to some sort of user action
- * like a button press, key press, or touch down event. The passed
- * serial is used to determine the type of interactive resize (touch,
- * pointer, etc).
- *
- * The server may ignore resize requests depending on the state of
- * the surface (e.g. fullscreen or maximized).
- *
- * If triggered, the client will receive configure events with the
- * "resize" state enum value and the expected sizes. See the "resize"
- * enum value for more details about what is required. The client
- * must also acknowledge configure events using "ack_configure". After
- * the resize is completed, the client will receive another "configure"
- * event without the resize state.
- *
- * If triggered, the surface also will lose the focus of the device
- * (wl_pointer, wl_touch, etc) used for the resize. It is up to the
- * compositor to visually indicate that the resize is taking place,
- * such as updating a pointer cursor, during the resize. There is no
- * guarantee that the device focus will return when the resize is
- * completed.
- *
- * The edges parameter specifies how the surface should be resized, and
- * is one of the values of the resize_edge enum. Values not matching
- * a variant of the enum will cause the invalid_resize_edge protocol error.
- * The compositor may use this information to update the surface position
- * for example when dragging the top left corner. The compositor may also
- * use this information to adapt its behavior, e.g. choose an appropriate
- * cursor image.
- */
-static inline void
-xdg_toplevel_resize(struct xdg_toplevel *xdg_toplevel, struct wl_seat *seat, uint32_t serial, uint32_t edges)
-{
-	wl_proxy_marshal_flags((struct wl_proxy *) xdg_toplevel,
-			 XDG_TOPLEVEL_RESIZE, NULL, wl_proxy_get_version((struct wl_proxy *) xdg_toplevel), 0, seat, serial, edges);
-}
-
-/**
- * @ingroup iface_xdg_toplevel
- *
- * Set a maximum size for the window.
- *
- * The client can specify a maximum size so that the compositor does
- * not try to configure the window beyond this size.
- *
- * The width and height arguments are in window geometry coordinates.
- * See xdg_surface.set_window_geometry.
- *
- * Values set in this way are double-buffered, see wl_surface.commit.
- *
- * The compositor can use this information to allow or disallow
- * different states like maximize or fullscreen and draw accurate
- * animations.
- *
- * Similarly, a tiling window manager may use this information to
- * place and resize client windows in a more effective way.
- *
- * The client should not rely on the compositor to obey the maximum
- * size. The compositor may decide to ignore the values set by the
- * client and request a larger size.
- *
- * If never set, or a value of zero in the request, means that the
- * client has no expected maximum size in the given dimension.
- * As a result, a client wishing to reset the maximum size
- * to an unspecified state can use zero for width and height in the
- * request.
- *
- * Requesting a maximum size to be smaller than the minimum size of
- * a surface is illegal and will result in an invalid_size error.
- *
- * The width and height must be greater than or equal to zero. Using
- * strictly negative values for width or height will result in an
- * invalid_size error.
- */
-static inline void
-xdg_toplevel_set_max_size(struct xdg_toplevel *xdg_toplevel, int32_t width, int32_t height)
-{
-	wl_proxy_marshal_flags((struct wl_proxy *) xdg_toplevel,
-			 XDG_TOPLEVEL_SET_MAX_SIZE, NULL, wl_proxy_get_version((struct wl_proxy *) xdg_toplevel), 0, width, height);
-}
-
-/**
- * @ingroup iface_xdg_toplevel
- *
- * Set a minimum size for the window.
- *
- * The client can specify a minimum size so that the compositor does
- * not try to configure the window below this size.
- *
- * The width and height arguments are in window geometry coordinates.
- * See xdg_surface.set_window_geometry.
- *
- * Values set in this way are double-buffered, see wl_surface.commit.
- *
- * The compositor can use this information to allow or disallow
- * different states like maximize or fullscreen and draw accurate
- * animations.
- *
- * Similarly, a tiling window manager may use this information to
- * place and resize client windows in a more effective way.
- *
- * The client should not rely on the compositor to obey the minimum
- * size. The compositor may decide to ignore the values set by the
- * client and request a smaller size.
- *
- * If never set, or a value of zero in the request, means that the
- * client has no expected minimum size in the given dimension.
- * As a result, a client wishing to reset the minimum size
- * to an unspecified state can use zero for width and height in the
- * request.
- *
- * Requesting a minimum size to be larger than the maximum size of
- * a surface is illegal and will result in an invalid_size error.
- *
- * The width and height must be greater than or equal to zero. Using
- * strictly negative values for width and height will result in an
- * invalid_size error.
- */
-static inline void
-xdg_toplevel_set_min_size(struct xdg_toplevel *xdg_toplevel, int32_t width, int32_t height)
-{
-	wl_proxy_marshal_flags((struct wl_proxy *) xdg_toplevel,
-			 XDG_TOPLEVEL_SET_MIN_SIZE, NULL, wl_proxy_get_version((struct wl_proxy *) xdg_toplevel), 0, width, height);
-}
-
-/**
- * @ingroup iface_xdg_toplevel
- *
- * Maximize the surface.
- *
- * After requesting that the surface should be maximized, the compositor
- * will respond by emitting a configure event. Whether this configure
- * actually sets the window maximized is subject to compositor policies.
- * The client must then update its content, drawing in the configured
- * state. The client must also acknowledge the configure when committing
- * the new content (see ack_configure).
- *
- * It is up to the compositor to decide how and where to maximize the
- * surface, for example which output and what region of the screen should
- * be used.
- *
- * If the surface was already maximized, the compositor will still emit
- * a configure event with the "maximized" state.
- *
- * If the surface is in a fullscreen state, this request has no direct
- * effect. It may alter the state the surface is returned to when
- * unmaximized unless overridden by the compositor.
- */
-static inline void
-xdg_toplevel_set_maximized(struct xdg_toplevel *xdg_toplevel)
-{
-	wl_proxy_marshal_flags((struct wl_proxy *) xdg_toplevel,
-			 XDG_TOPLEVEL_SET_MAXIMIZED, NULL, wl_proxy_get_version((struct wl_proxy *) xdg_toplevel), 0);
-}
-
-/**
- * @ingroup iface_xdg_toplevel
- *
- * Unmaximize the surface.
- *
- * After requesting that the surface should be unmaximized, the compositor
- * will respond by emitting a configure event. Whether this actually
- * un-maximizes the window is subject to compositor policies.
- * If available and applicable, the compositor will include the window
- * geometry dimensions the window had prior to being maximized in the
- * configure event. The client must then update its content, drawing it in
- * the configured state. The client must also acknowledge the configure
- * when committing the new content (see ack_configure).
- *
- * It is up to the compositor to position the surface after it was
- * unmaximized; usually the position the surface had before maximizing, if
- * applicable.
- *
- * If the surface was already not maximized, the compositor will still
- * emit a configure event without the "maximized" state.
- *
- * If the surface is in a fullscreen state, this request has no direct
- * effect. It may alter the state the surface is returned to when
- * unmaximized unless overridden by the compositor.
- */
-static inline void
-xdg_toplevel_unset_maximized(struct xdg_toplevel *xdg_toplevel)
-{
-	wl_proxy_marshal_flags((struct wl_proxy *) xdg_toplevel,
-			 XDG_TOPLEVEL_UNSET_MAXIMIZED, NULL, wl_proxy_get_version((struct wl_proxy *) xdg_toplevel), 0);
-}
-
-/**
- * @ingroup iface_xdg_toplevel
- *
- * Make the surface fullscreen.
- *
- * After requesting that the surface should be fullscreened, the
- * compositor will respond by emitting a configure event. Whether the
- * client is actually put into a fullscreen state is subject to compositor
- * policies. The client must also acknowledge the configure when
- * committing the new content (see ack_configure).
- *
- * The output passed by the request indicates the client's preference as
- * to which display it should be set fullscreen on. If this value is NULL,
- * it's up to the compositor to choose which display will be used to map
- * this surface.
- *
- * If the surface doesn't cover the whole output, the compositor will
- * position the surface in the center of the output and compensate with
- * border fill covering the rest of the output. The content of the
- * border fill is undefined, but should be assumed to be in some way that
- * attempts to blend into the surrounding area (e.g. solid black).
- *
- * If the fullscreened surface is not opaque, the compositor must make
- * sure that other screen content not part of the same surface tree (made
- * up of subsurfaces, popups or similarly coupled surfaces) are not
- * visible below the fullscreened surface.
- */
-static inline void
-xdg_toplevel_set_fullscreen(struct xdg_toplevel *xdg_toplevel, struct wl_output *output)
-{
-	wl_proxy_marshal_flags((struct wl_proxy *) xdg_toplevel,
-			 XDG_TOPLEVEL_SET_FULLSCREEN, NULL, wl_proxy_get_version((struct wl_proxy *) xdg_toplevel), 0, output);
-}
-
-/**
- * @ingroup iface_xdg_toplevel
- *
- * Make the surface no longer fullscreen.
- *
- * After requesting that the surface should be unfullscreened, the
- * compositor will respond by emitting a configure event.
- * Whether this actually removes the fullscreen state of the client is
- * subject to compositor policies.
- *
- * Making a surface unfullscreen sets states for the surface based on the following:
- * * the state(s) it may have had before becoming fullscreen
- * * any state(s) decided by the compositor
- * * any state(s) requested by the client while the surface was fullscreen
- *
- * The compositor may include the previous window geometry dimensions in
- * the configure event, if applicable.
- *
- * The client must also acknowledge the configure when committing the new
- * content (see ack_configure).
- */
-static inline void
-xdg_toplevel_unset_fullscreen(struct xdg_toplevel *xdg_toplevel)
-{
-	wl_proxy_marshal_flags((struct wl_proxy *) xdg_toplevel,
-			 XDG_TOPLEVEL_UNSET_FULLSCREEN, NULL, wl_proxy_get_version((struct wl_proxy *) xdg_toplevel), 0);
-}
-
-/**
- * @ingroup iface_xdg_toplevel
- *
- * Request that the compositor minimize your surface. There is no
- * way to know if the surface is currently minimized, nor is there
- * any way to unset minimization on this surface.
- *
- * If you are looking to throttle redrawing when minimized, please
- * instead use the wl_surface.frame event for this, as this will
- * also work with live previews on windows in Alt-Tab, Expose or
- * similar compositor features.
- */
-static inline void
-xdg_toplevel_set_minimized(struct xdg_toplevel *xdg_toplevel)
-{
-	wl_proxy_marshal_flags((struct wl_proxy *) xdg_toplevel,
-			 XDG_TOPLEVEL_SET_MINIMIZED, NULL, wl_proxy_get_version((struct wl_proxy *) xdg_toplevel), 0);
-}
 
 #ifndef XDG_POPUP_ERROR_ENUM
 #define XDG_POPUP_ERROR_ENUM
@@ -11443,16 +10055,6 @@ struct xdg_popup_listener {
 			     uint32_t token);
 };
 
-/**
- * @ingroup iface_xdg_popup
- */
-static inline int
-xdg_popup_add_listener(struct xdg_popup *xdg_popup,
-		       const struct xdg_popup_listener *listener, void *data)
-{
-	return wl_proxy_add_listener((struct wl_proxy *) xdg_popup,
-				     (void (**)(void)) listener, data);
-}
 
 #define XDG_POPUP_DESTROY 0
 #define XDG_POPUP_GRAB 1
@@ -11484,123 +10086,6 @@ xdg_popup_add_listener(struct xdg_popup *xdg_popup,
  */
 #define XDG_POPUP_REPOSITION_SINCE_VERSION 3
 
-/** @ingroup iface_xdg_popup */
-static inline void
-xdg_popup_set_user_data(struct xdg_popup *xdg_popup, void *user_data)
-{
-	wl_proxy_set_user_data((struct wl_proxy *) xdg_popup, user_data);
-}
-
-/** @ingroup iface_xdg_popup */
-static inline void *
-xdg_popup_get_user_data(struct xdg_popup *xdg_popup)
-{
-	return wl_proxy_get_user_data((struct wl_proxy *) xdg_popup);
-}
-
-static inline uint32_t
-xdg_popup_get_version(struct xdg_popup *xdg_popup)
-{
-	return wl_proxy_get_version((struct wl_proxy *) xdg_popup);
-}
-
-/**
- * @ingroup iface_xdg_popup
- *
- * This destroys the popup. Explicitly destroying the xdg_popup
- * object will also dismiss the popup, and unmap the surface.
- *
- * If this xdg_popup is not the "topmost" popup, the
- * xdg_wm_base.not_the_topmost_popup protocol error will be sent.
- */
-static inline void
-xdg_popup_destroy(struct xdg_popup *xdg_popup)
-{
-	wl_proxy_marshal_flags((struct wl_proxy *) xdg_popup,
-			 XDG_POPUP_DESTROY, NULL, wl_proxy_get_version((struct wl_proxy *) xdg_popup), WL_MARSHAL_FLAG_DESTROY);
-}
-
-/**
- * @ingroup iface_xdg_popup
- *
- * This request makes the created popup take an explicit grab. An explicit
- * grab will be dismissed when the user dismisses the popup, or when the
- * client destroys the xdg_popup. This can be done by the user clicking
- * outside the surface, using the keyboard, or even locking the screen
- * through closing the lid or a timeout.
- *
- * If the compositor denies the grab, the popup will be immediately
- * dismissed.
- *
- * This request must be used in response to some sort of user action like a
- * button press, key press, or touch down event. The serial number of the
- * event should be passed as 'serial'.
- *
- * The parent of a grabbing popup must either be an xdg_toplevel surface or
- * another xdg_popup with an explicit grab. If the parent is another
- * xdg_popup it means that the popups are nested, with this popup now being
- * the topmost popup.
- *
- * Nested popups must be destroyed in the reverse order they were created
- * in, e.g. the only popup you are allowed to destroy at all times is the
- * topmost one.
- *
- * When compositors choose to dismiss a popup, they may dismiss every
- * nested grabbing popup as well. When a compositor dismisses popups, it
- * will follow the same dismissing order as required from the client.
- *
- * If the topmost grabbing popup is destroyed, the grab will be returned to
- * the parent of the popup, if that parent previously had an explicit grab.
- *
- * If the parent is a grabbing popup which has already been dismissed, this
- * popup will be immediately dismissed. If the parent is a popup that did
- * not take an explicit grab, an error will be raised.
- *
- * During a popup grab, the client owning the grab will receive pointer
- * and touch events for all their surfaces as normal (similar to an
- * "owner-events" grab in X11 parlance), while the top most grabbing popup
- * will always have keyboard focus.
- */
-static inline void
-xdg_popup_grab(struct xdg_popup *xdg_popup, struct wl_seat *seat, uint32_t serial)
-{
-	wl_proxy_marshal_flags((struct wl_proxy *) xdg_popup,
-			 XDG_POPUP_GRAB, NULL, wl_proxy_get_version((struct wl_proxy *) xdg_popup), 0, seat, serial);
-}
-
-/**
- * @ingroup iface_xdg_popup
- *
- * Reposition an already-mapped popup. The popup will be placed given the
- * details in the passed xdg_positioner object, and a
- * xdg_popup.repositioned followed by xdg_popup.configure and
- * xdg_surface.configure will be emitted in response. Any parameters set
- * by the previous positioner will be discarded.
- *
- * The passed token will be sent in the corresponding
- * xdg_popup.repositioned event. The new popup position will not take
- * effect until the corresponding configure event is acknowledged by the
- * client. See xdg_popup.repositioned for details. The token itself is
- * opaque, and has no other special meaning.
- *
- * If multiple reposition requests are sent, the compositor may skip all
- * but the last one.
- *
- * If the popup is repositioned in response to a configure event for its
- * parent, the client should send an xdg_positioner.set_parent_configure
- * and possibly an xdg_positioner.set_parent_size request to allow the
- * compositor to properly constrain the popup.
- *
- * If the popup is repositioned together with a parent that is being
- * resized, but not in response to a configure event, the client should
- * send an xdg_positioner.set_parent_size request.
- */
-static inline void
-xdg_popup_reposition(struct xdg_popup *xdg_popup, struct xdg_positioner *positioner, uint32_t token)
-{
-	wl_proxy_marshal_flags((struct wl_proxy *) xdg_popup,
-			 XDG_POPUP_REPOSITION, NULL, wl_proxy_get_version((struct wl_proxy *) xdg_popup), 0, positioner, token);
-}
 
 #ifdef  __cplusplus
 }
@@ -11741,25 +10226,6 @@ extern const struct wl_interface zwp_relative_pointer_v1_interface;
  */
 #define ZWP_RELATIVE_POINTER_MANAGER_V1_GET_RELATIVE_POINTER_SINCE_VERSION 1
 
-/** @ingroup iface_zwp_relative_pointer_manager_v1 */
-static inline void
-zwp_relative_pointer_manager_v1_set_user_data(struct zwp_relative_pointer_manager_v1 *zwp_relative_pointer_manager_v1, void *user_data)
-{
-	wl_proxy_set_user_data((struct wl_proxy *) zwp_relative_pointer_manager_v1, user_data);
-}
-
-/** @ingroup iface_zwp_relative_pointer_manager_v1 */
-static inline void *
-zwp_relative_pointer_manager_v1_get_user_data(struct zwp_relative_pointer_manager_v1 *zwp_relative_pointer_manager_v1)
-{
-	return wl_proxy_get_user_data((struct wl_proxy *) zwp_relative_pointer_manager_v1);
-}
-
-static inline uint32_t
-zwp_relative_pointer_manager_v1_get_version(struct zwp_relative_pointer_manager_v1 *zwp_relative_pointer_manager_v1)
-{
-	return wl_proxy_get_version((struct wl_proxy *) zwp_relative_pointer_manager_v1);
-}
 
 /**
  * @ingroup iface_zwp_relative_pointer_manager_v1
@@ -11872,25 +10338,6 @@ zwp_relative_pointer_v1_add_listener(struct zwp_relative_pointer_v1 *zwp_relativ
  */
 #define ZWP_RELATIVE_POINTER_V1_DESTROY_SINCE_VERSION 1
 
-/** @ingroup iface_zwp_relative_pointer_v1 */
-static inline void
-zwp_relative_pointer_v1_set_user_data(struct zwp_relative_pointer_v1 *zwp_relative_pointer_v1, void *user_data)
-{
-	wl_proxy_set_user_data((struct wl_proxy *) zwp_relative_pointer_v1, user_data);
-}
-
-/** @ingroup iface_zwp_relative_pointer_v1 */
-static inline void *
-zwp_relative_pointer_v1_get_user_data(struct zwp_relative_pointer_v1 *zwp_relative_pointer_v1)
-{
-	return wl_proxy_get_user_data((struct wl_proxy *) zwp_relative_pointer_v1);
-}
-
-static inline uint32_t
-zwp_relative_pointer_v1_get_version(struct zwp_relative_pointer_v1 *zwp_relative_pointer_v1)
-{
-	return wl_proxy_get_version((struct wl_proxy *) zwp_relative_pointer_v1);
-}
 
 /**
  * @ingroup iface_zwp_relative_pointer_v1
@@ -12131,25 +10578,6 @@ enum wp_viewporter_error {
  */
 #define WP_VIEWPORTER_GET_VIEWPORT_SINCE_VERSION 1
 
-/** @ingroup iface_wp_viewporter */
-static inline void
-wp_viewporter_set_user_data(struct wp_viewporter *wp_viewporter, void *user_data)
-{
-	wl_proxy_set_user_data((struct wl_proxy *) wp_viewporter, user_data);
-}
-
-/** @ingroup iface_wp_viewporter */
-static inline void *
-wp_viewporter_get_user_data(struct wp_viewporter *wp_viewporter)
-{
-	return wl_proxy_get_user_data((struct wl_proxy *) wp_viewporter);
-}
-
-static inline uint32_t
-wp_viewporter_get_version(struct wp_viewporter *wp_viewporter)
-{
-	return wl_proxy_get_version((struct wl_proxy *) wp_viewporter);
-}
 
 /**
  * @ingroup iface_wp_viewporter
@@ -12224,25 +10652,6 @@ enum wp_viewport_error {
  */
 #define WP_VIEWPORT_SET_DESTINATION_SINCE_VERSION 1
 
-/** @ingroup iface_wp_viewport */
-static inline void
-wp_viewport_set_user_data(struct wp_viewport *wp_viewport, void *user_data)
-{
-	wl_proxy_set_user_data((struct wl_proxy *) wp_viewport, user_data);
-}
-
-/** @ingroup iface_wp_viewport */
-static inline void *
-wp_viewport_get_user_data(struct wp_viewport *wp_viewport)
-{
-	return wl_proxy_get_user_data((struct wl_proxy *) wp_viewport);
-}
-
-static inline uint32_t
-wp_viewport_get_version(struct wp_viewport *wp_viewport)
-{
-	return wl_proxy_get_version((struct wl_proxy *) wp_viewport);
-}
 
 /**
  * @ingroup iface_wp_viewport
@@ -12638,15 +11047,7 @@ bool wlr_drm_syncobj_merger_add(struct wlr_drm_syncobj_merger *merger,
 bool wlr_drm_syncobj_merger_add_sync_file(struct wlr_drm_syncobj_merger *merger,
 	int fd);
 
-/**
- * Add a new DMA-BUF release to wait for.
- *
- * Waits for write access.
- * If the platform does not support DMA-BUF<->sync file interop, the supplied
- * event_loop is used to schedule a wait.
- */
-bool wlr_drm_syncobj_merger_add_dmabuf(struct wlr_drm_syncobj_merger *merger,
-	struct wlr_buffer *buffer, struct wl_event_loop *event_loop);
+
 
 #endif
 
@@ -12679,30 +11080,11 @@ bool wlr_drm_syncobj_merger_add_dmabuf(struct wlr_drm_syncobj_merger *merger,
 
 struct wlr_egl;
 
-/**
- * Create a struct wlr_egl with an existing EGL display and context.
- *
- * This is typically used by compositors which want to customize EGL
- * initialization.
- */
-struct wlr_egl *wlr_egl_create_with_context(EGLDisplay display,
-	EGLContext context);
 
-/**
- * Get the EGL display used by the struct wlr_egl.
- *
- * This is typically used by compositors which need to perform custom OpenGL
- * operations.
- */
-EGLDisplay wlr_egl_get_display(struct wlr_egl *egl);
 
-/**
- * Get the EGL context used by the struct wlr_egl.
- *
- * This is typically used by compositors which need to perform custom OpenGL
- * operations.
- */
-EGLContext wlr_egl_get_context(struct wlr_egl *egl);
+
+
+
 
 #endif
 
@@ -12767,12 +11149,7 @@ void wlr_region_transform(pixman_region32_t *dst, const pixman_region32_t *src,
 void wlr_region_expand(pixman_region32_t *dst, const pixman_region32_t *src,
 	int distance);
 
-/*
- * Builds the smallest possible region that contains the region rotated about
- * the point (ox, oy).
- */
-void wlr_region_rotated_bounds(pixman_region32_t *dst, const pixman_region32_t *src,
-	float rotation, int ox, int oy);
+
 
 /**
  * Confine a point inside a region.
@@ -12944,9 +11321,9 @@ struct wlr_egl;
 struct wlr_renderer *wlr_gles2_renderer_create_with_drm_fd(int drm_fd);
 struct wlr_renderer *wlr_gles2_renderer_create(struct wlr_egl *egl);
 
-struct wlr_egl *wlr_gles2_renderer_get_egl(struct wlr_renderer *renderer);
-bool wlr_gles2_renderer_check_ext(struct wlr_renderer *renderer, const char *ext);
-GLuint wlr_gles2_renderer_get_buffer_fbo(struct wlr_renderer *renderer, struct wlr_buffer *buffer);
+
+
+
 
 struct wlr_gles2_texture_attribs {
 	GLenum target; /* either GL_TEXTURE_2D or GL_TEXTURE_EXTERNAL_OES */
@@ -12958,8 +11335,7 @@ struct wlr_gles2_texture_attribs {
 bool wlr_renderer_is_gles2(const struct wlr_renderer *wlr_renderer);
 bool wlr_render_timer_is_gles2(const struct wlr_render_timer *timer);
 bool wlr_texture_is_gles2(const struct wlr_texture *texture);
-void wlr_gles2_texture_get_attribs(struct wlr_texture *texture,
-	struct wlr_gles2_texture_attribs *attribs);
+
 
 #endif
 
@@ -14445,9 +12821,8 @@ struct wlr_renderer *wlr_pixman_renderer_create(void);
 bool wlr_renderer_is_pixman(const struct wlr_renderer *wlr_renderer);
 bool wlr_texture_is_pixman(const struct wlr_texture *texture);
 
-pixman_image_t *wlr_pixman_renderer_get_buffer_image(
-    struct wlr_renderer *wlr_renderer, struct wlr_buffer *wlr_buffer);
-pixman_image_t *wlr_pixman_texture_get_image(struct wlr_texture *wlr_texture);
+
+
 
 #endif
 
@@ -14553,12 +12928,7 @@ struct wlr_dmabuf_buffer {
 	bool saved;
 };
 
-/**
- * Wraps a DMA-BUF into a wlr_buffer. The DMA-BUF may be accessed until
- * dmabuf_buffer_drop() is called.
- */
-struct wlr_dmabuf_buffer *dmabuf_buffer_create(
-	struct wlr_dmabuf_attributes *dmabuf);
+
 /**
  * Drops ownership of the buffer (see wlr_buffer_drop() for more details) and
  * takes a reference to the DMA-BUF (by dup'ing its file descriptors) if a
@@ -14866,20 +13236,18 @@ struct wlr_vk_image_attribs {
 
 struct wlr_renderer *wlr_vk_renderer_create_with_drm_fd(int drm_fd);
 
-VkInstance wlr_vk_renderer_get_instance(struct wlr_renderer *renderer);
-VkPhysicalDevice wlr_vk_renderer_get_physical_device(struct wlr_renderer *renderer);
-VkDevice wlr_vk_renderer_get_device(struct wlr_renderer *renderer);
-uint32_t wlr_vk_renderer_get_queue_family(struct wlr_renderer *renderer);
+
+
+
+
 
 bool wlr_renderer_is_vk(const struct wlr_renderer *wlr_renderer);
 bool wlr_texture_is_vk(const struct wlr_texture *texture);
 
-void wlr_vk_texture_get_image_attribs(struct wlr_texture *texture,
-	struct wlr_vk_image_attribs *attribs);
-bool wlr_vk_texture_has_alpha(struct wlr_texture *texture);
+
+
 
 #endif
-
 
 
 #endif /* VULKAN */
@@ -15261,14 +13629,7 @@ struct wlr_surface *wlr_surface_get_root_surface(struct wlr_surface *surface);
 bool wlr_surface_point_accepts_input(struct wlr_surface *surface,
 		double sx, double sy);
 
-/**
- * Find a surface in this surface's tree that accepts input events and has all
- * parents mapped (except this surface, which can be unmapped) at the given
- * surface-local coordinates. Returns the surface and coordinates in the leaf
- * surface coordinate system or NULL if no surface is found at that location.
- */
-struct wlr_surface *wlr_surface_surface_at(struct wlr_surface *surface,
-		double sx, double sy, double *sub_x, double *sub_y);
+
 
 /**
  * Notify the client that the surface has entered an output.
@@ -15318,11 +13679,7 @@ struct wlr_surface *wlr_surface_from_resource(struct wl_resource *resource);
 void wlr_surface_for_each_surface(struct wlr_surface *surface,
 	wlr_surface_iterator_func_t iterator, void *user_data);
 
-/**
- * Get the effective surface damage in surface-local coordinate space.
- */
-void wlr_surface_get_effective_damage(struct wlr_surface *surface,
-	pixman_region32_t *damage);
+
 
 /**
  * Get the source rectangle describing the region of the buffer that needs to
@@ -15833,17 +14190,9 @@ struct wlr_seat_client *wlr_seat_client_for_wl_client(struct wlr_seat *wlr_seat,
  */
 void wlr_seat_set_capabilities(struct wlr_seat *wlr_seat,
 		uint32_t capabilities);
-/**
- * Updates the name of this seat.
- * Will automatically send it to all clients.
- */
-void wlr_seat_set_name(struct wlr_seat *wlr_seat, const char *name);
 
-/**
- * Whether or not the surface has pointer focus
- */
-bool wlr_seat_pointer_surface_has_focus(struct wlr_seat *wlr_seat,
-		struct wlr_surface *surface);
+
+
 
 /**
  * Send a pointer enter event to the given surface and consider it to be the
@@ -16051,10 +14400,7 @@ void wlr_seat_keyboard_start_grab(struct wlr_seat *wlr_seat,
  */
 void wlr_seat_keyboard_end_grab(struct wlr_seat *wlr_seat);
 
-/**
- * Whether or not the keyboard has a grab other than the default grab
- */
-bool wlr_seat_keyboard_has_grab(struct wlr_seat *seat);
+
 
 /**
  * Get the active touch point with the given `touch_id`. If the touch point does
@@ -16063,14 +14409,7 @@ bool wlr_seat_keyboard_has_grab(struct wlr_seat *seat);
 struct wlr_touch_point *wlr_seat_touch_get_point(struct wlr_seat *seat,
 		int32_t touch_id);
 
-/**
- * Notify the seat that the touch point given by `touch_id` has entered a new
- * surface. The surface is required. To clear focus, use
- * wlr_seat_touch_point_clear_focus().
- */
-void wlr_seat_touch_point_focus(struct wlr_seat *seat,
-		struct wlr_surface *surface, uint32_t time_msec,
-		int32_t touch_id, double sx, double sy);
+
 
 /**
  * Clear the focused surface for the touch point given by `touch_id`.
@@ -16150,9 +14489,8 @@ void wlr_seat_touch_notify_motion(struct wlr_seat *seat, uint32_t time_msec,
 void wlr_seat_touch_notify_cancel(struct wlr_seat *seat,
 		struct wlr_seat_client *seat_client);
 
-void wlr_seat_touch_notify_frame(struct wlr_seat *seat);
-void wlr_seat_touch_notify_clear_focus(struct wlr_seat *seat,
-		uint32_t time_msec, int32_t touch_id);
+
+
 
 /**
  * How many touch points are currently down for the seat.
@@ -16172,10 +14510,7 @@ void wlr_seat_touch_start_grab(struct wlr_seat *wlr_seat,
  */
 void wlr_seat_touch_end_grab(struct wlr_seat *wlr_seat);
 
-/**
- * Whether or not the seat has a touch grab other than the default grab.
- */
-bool wlr_seat_touch_has_grab(struct wlr_seat *seat);
+
 
 /**
  * Check whether this serial is valid to start a pointer grab action.
@@ -16183,14 +14518,7 @@ bool wlr_seat_touch_has_grab(struct wlr_seat *seat);
 bool wlr_seat_validate_pointer_grab_serial(struct wlr_seat *seat,
 	struct wlr_surface *origin, uint32_t serial);
 
-/**
- * Check whether this serial is valid to start a touch grab action. If it's the
- * case and point_ptr is non-NULL, `*point_ptr` is set to the touch point matching
- * the serial.
- */
-bool wlr_seat_validate_touch_grab_serial(struct wlr_seat *seat,
-	struct wlr_surface *origin, uint32_t serial,
-	struct wlr_touch_point **point_ptr);
+
 
 /**
  * Return a new serial (from wl_display_serial_next()) for the client, and
@@ -16225,10 +14553,7 @@ struct wlr_seat_client *wlr_seat_client_from_resource(
 struct wlr_seat_client *wlr_seat_client_from_pointer_resource(
 	struct wl_resource *resource);
 
-/**
- * Check whether a surface has bound to touch events.
- */
-bool wlr_surface_accepts_touch(struct wlr_surface *surface, struct wlr_seat *wlr_seat);
+
 
 #endif
 
@@ -16438,12 +14763,7 @@ void wlr_seat_start_drag(struct wlr_seat *seat, struct wlr_drag *drag,
 void wlr_seat_start_pointer_drag(struct wlr_seat *seat, struct wlr_drag *drag,
 	uint32_t serial);
 
-/**
- * Starts a touch drag on the seat. This starts implicit keyboard and touch
- * grabs.
- */
-void wlr_seat_start_touch_drag(struct wlr_seat *seat, struct wlr_drag *drag,
-	uint32_t serial, struct wlr_touch_point *point);
+
 
 /**
  * Initializes the data source with the provided implementation.
@@ -16679,13 +14999,7 @@ struct wlr_ext_image_capture_source_v1 *wlr_ext_image_capture_source_v1_create_w
 	struct wlr_scene_node *node, struct wl_event_loop *event_loop,
 	struct wlr_allocator *allocator, struct wlr_renderer *renderer);
 
-/**
- * Returns the corresponding wlr_output for a image capture source
- * managed by wlr_ext_output_image_capture_source_manager_v1
- * or NULL if the image capture source is not managed by
- * wlr_ext_output_image_capture_source_manager_v1.
- */
-struct wlr_output *wlr_output_try_from_ext_image_capture_source_v1(struct wlr_ext_image_capture_source_v1 *source);
+
 
 #endif
 
@@ -17195,12 +15509,7 @@ void wlr_damage_ring_finish(struct wlr_damage_ring *ring);
 void wlr_damage_ring_add(struct wlr_damage_ring *ring,
 	const pixman_region32_t *damage);
 
-/**
- * Add a box to the current damage. The box must be in the buffer-local
- * coordinate space.
- */
-void wlr_damage_ring_add_box(struct wlr_damage_ring *ring,
-	const struct wlr_box *box);
+
 
 /**
  * Damage the ring fully.
@@ -17561,13 +15870,7 @@ void wlr_scene_node_reparent(struct wlr_scene_node *node,
  * True is returned if the node and all of its ancestors are enabled.
  */
 bool wlr_scene_node_coords(struct wlr_scene_node *node, int *lx, int *ly);
-/**
- * Call `iterator` on each buffer in the scene-graph, with the buffer's
- * position in layout coordinates. The function is called from root to leaves
- * (in rendering order).
- */
-void wlr_scene_node_for_each_buffer(struct wlr_scene_node *node,
-	wlr_scene_buffer_iterator_func_t iterator, void *user_data);
+
 /**
  * Find the topmost node in this scene-graph that contains the point at the
  * given layout-local coordinates. (For surface nodes, this means accepting
@@ -17669,11 +15972,7 @@ struct wlr_scene_rect *wlr_scene_rect_from_node(struct wlr_scene_node *node);
 struct wlr_scene_surface *wlr_scene_surface_try_from_buffer(
 	struct wlr_scene_buffer *scene_buffer);
 
-/**
- * Call wlr_surface_send_frame_done() if the surface is visible.
- */
-void wlr_scene_surface_send_frame_done(struct wlr_scene_surface *scene_surface,
-	const struct timespec *when);
+
 
 /**
  * Add a node displaying a solid-colored rectangle to the scene-graph.
@@ -17711,14 +16010,7 @@ struct wlr_scene_buffer *wlr_scene_buffer_create(struct wlr_scene_tree *parent,
 void wlr_scene_buffer_set_buffer(struct wlr_scene_buffer *scene_buffer,
 	struct wlr_buffer *buffer);
 
-/**
- * Sets the buffer's backing buffer with a custom damage region.
- *
- * The damage region is in buffer-local coordinates. If the region is NULL,
- * the whole buffer node will be damaged.
- */
-void wlr_scene_buffer_set_buffer_with_damage(struct wlr_scene_buffer *scene_buffer,
-	struct wlr_buffer *buffer, const pixman_region32_t *region);
+
 
 /**
  * Options for wlr_scene_buffer_set_buffer_with_options().
@@ -17856,13 +16148,7 @@ bool wlr_scene_output_commit(struct wlr_scene_output *scene_output,
 bool wlr_scene_output_build_state(struct wlr_scene_output *scene_output,
 	struct wlr_output_state *state, const struct wlr_scene_output_state_options *options);
 
-/**
- * Retrieve the duration in nanoseconds between the last wlr_scene_output_commit() call and the end
- * of its operations, including those on the GPU that may have finished after the call returned.
- *
- * Returns -1 if the duration is unavailable.
- */
-int64_t wlr_scene_timer_get_duration_ns(struct wlr_scene_timer *timer);
+
 void wlr_scene_timer_finish(struct wlr_scene_timer *timer);
 
 /**
@@ -17872,13 +16158,7 @@ void wlr_scene_timer_finish(struct wlr_scene_timer *timer);
  */
 void wlr_scene_output_send_frame_done(struct wlr_scene_output *scene_output,
 	struct timespec *now);
-/**
- * Call `iterator` on each buffer in the scene-graph visible on the output,
- * with the buffer's position in layout coordinates. The function is called
- * from root to leaves (in rendering order).
- */
-void wlr_scene_output_for_each_buffer(struct wlr_scene_output *scene_output,
-	wlr_scene_buffer_iterator_func_t iterator, void *user_data);
+
 /**
  * Get a scene-graph output from a struct wlr_output.
  *
@@ -17914,15 +16194,7 @@ void wlr_scene_output_layout_add_output(struct wlr_scene_output_layout *sol,
 struct wlr_scene_tree *wlr_scene_subsurface_tree_create(
 	struct wlr_scene_tree *parent, struct wlr_surface *surface);
 
-/**
- * Sets a cropping region for any subsurface trees that are children of this
- * scene node. The clip coordinate space will be that of the root surface of
- * the subsurface tree.
- *
- * A NULL or empty clip will disable clipping
- */
-void wlr_scene_subsurface_tree_set_clip(struct wlr_scene_node *node,
-	const struct wlr_box *clip);
+
 
 /**
  * Add a node displaying an xdg_surface and all of its sub-surfaces to the
@@ -18187,26 +16459,7 @@ enum zwlr_layer_shell_v1_error {
 
 #ifndef ZWLR_LAYER_SHELL_V1_ERROR_ENUM_IS_VALID
 #define ZWLR_LAYER_SHELL_V1_ERROR_ENUM_IS_VALID
-/**
- * @ingroup iface_zwlr_layer_shell_v1
- * Validate a zwlr_layer_shell_v1 error value.
- *
- * @return true on success, false on error.
- * @ref zwlr_layer_shell_v1_error
- */
-static inline bool
-zwlr_layer_shell_v1_error_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case ZWLR_LAYER_SHELL_V1_ERROR_ROLE:
-		return version >= 1;
-	case ZWLR_LAYER_SHELL_V1_ERROR_INVALID_LAYER:
-		return version >= 1;
-	case ZWLR_LAYER_SHELL_V1_ERROR_ALREADY_CONSTRUCTED:
-		return version >= 1;
-	default:
-		return false;
-	}
-}
+
 #endif /* ZWLR_LAYER_SHELL_V1_ERROR_ENUM_IS_VALID */
 
 #ifndef ZWLR_LAYER_SHELL_V1_LAYER_ENUM
@@ -18449,30 +16702,7 @@ enum zwlr_layer_surface_v1_error {
 
 #ifndef ZWLR_LAYER_SURFACE_V1_ERROR_ENUM_IS_VALID
 #define ZWLR_LAYER_SURFACE_V1_ERROR_ENUM_IS_VALID
-/**
- * @ingroup iface_zwlr_layer_surface_v1
- * Validate a zwlr_layer_surface_v1 error value.
- *
- * @return true on success, false on error.
- * @ref zwlr_layer_surface_v1_error
- */
-static inline bool
-zwlr_layer_surface_v1_error_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case ZWLR_LAYER_SURFACE_V1_ERROR_INVALID_SURFACE_STATE:
-		return version >= 1;
-	case ZWLR_LAYER_SURFACE_V1_ERROR_INVALID_SIZE:
-		return version >= 1;
-	case ZWLR_LAYER_SURFACE_V1_ERROR_INVALID_ANCHOR:
-		return version >= 1;
-	case ZWLR_LAYER_SURFACE_V1_ERROR_INVALID_KEYBOARD_INTERACTIVITY:
-		return version >= 1;
-	case ZWLR_LAYER_SURFACE_V1_ERROR_INVALID_EXCLUSIVE_EDGE:
-		return version >= 1;
-	default:
-		return false;
-	}
-}
+
 #endif /* ZWLR_LAYER_SURFACE_V1_ERROR_ENUM_IS_VALID */
 
 #ifndef ZWLR_LAYER_SURFACE_V1_ANCHOR_ENUM
@@ -18949,40 +17179,13 @@ void wlr_layer_surface_v1_destroy(struct wlr_layer_surface_v1 *surface);
 struct wlr_layer_surface_v1 *wlr_layer_surface_v1_try_from_wlr_surface(
 		struct wlr_surface *surface);
 
-/**
- * Calls the iterator function for each mapped sub-surface and popup of this
- * surface (whether or not this surface is mapped).
- */
-void wlr_layer_surface_v1_for_each_surface(struct wlr_layer_surface_v1 *surface,
-		wlr_surface_iterator_func_t iterator, void *user_data);
 
-/**
- * Call `iterator` on each popup's surface and popup's subsurface in the
- * layer surface's tree, with the surfaces's position relative to the root
- * layer surface. The function is called from root to leaves (in rendering
- * order).
- */
-void wlr_layer_surface_v1_for_each_popup_surface(
-		struct wlr_layer_surface_v1 *surface,
-		wlr_surface_iterator_func_t iterator, void *user_data);
 
-/**
- * Find a surface within this layer-surface tree at the given surface-local
- * coordinates. Returns the surface and coordinates in the leaf surface
- * coordinate system or NULL if no surface is found at that location.
- */
-struct wlr_surface *wlr_layer_surface_v1_surface_at(
-		struct wlr_layer_surface_v1 *surface, double sx, double sy,
-		double *sub_x, double *sub_y);
 
-/**
- * Find a surface within this layer-surface's popup tree at the given
- * surface-local coordinates. Returns the surface and coordinates in the leaf
- * surface coordinate system or NULL if no surface is found at that location.
- */
-struct wlr_surface *wlr_layer_surface_v1_popup_surface_at(
-		struct wlr_layer_surface_v1 *surface, double sx, double sy,
-		double *sub_x, double *sub_y);
+
+
+
+
 
 /**
  * Get the corresponding struct wlr_layer_surface_v1 from a resource.
@@ -19142,11 +17345,7 @@ void wlr_output_layout_closest_point(struct wlr_output_layout *layout,
 void wlr_output_layout_get_box(struct wlr_output_layout *layout,
 	struct wlr_output *reference, struct wlr_box *dest_box);
 
-/**
- * Get the output closest to the center of the layout extents.
- */
-struct wlr_output *wlr_output_layout_get_center_output(
-	struct wlr_output_layout *layout);
+
 
 enum wlr_direction {
 	WLR_DIRECTION_UP = 1 << 0,
@@ -19512,14 +17711,12 @@ struct wlr_color_representation_v1_surface_state {
 const struct wlr_color_representation_v1_surface_state *wlr_color_representation_v1_get_surface_state(
 	struct wlr_surface *surface);
 
-enum wlr_alpha_mode wlr_color_representation_v1_alpha_mode_to_wlr(
-	enum wp_color_representation_surface_v1_alpha_mode wp_val);
+
 enum wlr_color_encoding wlr_color_representation_v1_color_encoding_to_wlr(
 	enum wp_color_representation_surface_v1_coefficients wp_val);
 enum wlr_color_range wlr_color_representation_v1_color_range_to_wlr(
 	enum wp_color_representation_surface_v1_range wp_val);
-enum wlr_color_chroma_location wlr_color_representation_v1_chroma_location_to_wlr(
-	enum wp_color_representation_surface_v1_chroma_location wp_val);
+
 
 #endif // WLR_TYPES_WLR_COLOR_REPRESENTATION_V1_H
 
@@ -19637,22 +17834,7 @@ bool wlr_linux_drm_syncobj_v1_state_add_release_point(
 	struct wlr_drm_syncobj_timeline *release_timeline, uint64_t release_point,
 	struct wl_event_loop *event_loop);
 
-/**
- * Register the DMA-BUF release of a buffer for buffer usage.
- * Non-dmabuf buffers are considered to be immediately available (no wait).
- *
- * This function may be called multiple times for the same commit. The client's
- * release point will be signalled when all registered points are signalled, and
- * a new buffer has been committed.
- *
- * Because the platform may not support DMA-BUF fence merges, a wl_event_loop
- * must be supplied to schedule a wait internally, if needed
- *
- * Waits for write access
- */
-bool wlr_linux_drm_syncobj_v1_state_add_release_from_implicit_sync(
-	struct wlr_linux_drm_syncobj_surface_v1_state *state,
-	struct wlr_buffer *buffer, struct wl_event_loop *event_loop);
+
 
 #endif
 
@@ -20120,26 +18302,20 @@ void wlr_xwayland_surface_set_maximized(struct wlr_xwayland_surface *surface,
 void wlr_xwayland_surface_set_fullscreen(struct wlr_xwayland_surface *surface,
 	bool fullscreen);
 
-void wlr_xwayland_surface_set_sticky(
-	struct wlr_xwayland_surface *surface, bool sticky);
 
-void wlr_xwayland_surface_set_shaded(
-	struct wlr_xwayland_surface *surface, bool shaded);
 
-void wlr_xwayland_surface_set_skip_taskbar(
-	struct wlr_xwayland_surface *surface, bool skip_taskbar);
 
-void wlr_xwayland_surface_set_skip_pager(
-	struct wlr_xwayland_surface *surface, bool skip_pager);
+
+
+
+
 
 void wlr_xwayland_surface_set_above(
 	struct wlr_xwayland_surface *surface, bool above);
 
-void wlr_xwayland_surface_set_below(
-	struct wlr_xwayland_surface *surface, bool below);
 
-void wlr_xwayland_surface_set_demands_attention(
-	struct wlr_xwayland_surface *surface, bool demands_attention);
+
+
 
 void wlr_xwayland_set_seat(struct wlr_xwayland *xwayland,
 	struct wlr_seat *seat);
@@ -20153,11 +18329,7 @@ void wlr_xwayland_set_seat(struct wlr_xwayland *xwayland,
 struct wlr_xwayland_surface *wlr_xwayland_surface_try_from_wlr_surface(
 	struct wlr_surface *surface);
 
-/**
- * Get the effective input region for an Xwayland surface for input handling.
- */
-void wlr_xwayland_surface_get_input_region(
-	const struct wlr_xwayland_surface *xsurface, pixman_region32_t *region);
+
 
 /**
  * Check whether a surface-local point is inside the effective input region of
@@ -20178,7 +18350,7 @@ bool wlr_xwayland_surface_point_accepts_input(
  */
 void wlr_xwayland_surface_offer_focus(struct wlr_xwayland_surface *xsurface);
 
-void wlr_xwayland_surface_ping(struct wlr_xwayland_surface *surface);
+
 
 /**
  * Returns true if the surface has the given window type.
@@ -20305,8 +18477,7 @@ struct wlr_gamma_control_manager_v1 *wlr_gamma_control_manager_v1_create(
 	struct wl_display *display);
 struct wlr_gamma_control_v1 *wlr_gamma_control_manager_v1_get_control(
 	struct wlr_gamma_control_manager_v1 *manager, struct wlr_output *output);
-bool wlr_gamma_control_v1_apply(struct wlr_gamma_control_v1 *gamma_control,
-	struct wlr_output_state *output_state);
+
 struct wlr_color_transform *wlr_gamma_control_v1_get_color_transform(
 	struct wlr_gamma_control_v1 *gamma_control);
 void wlr_gamma_control_v1_send_failed_and_destroy(struct wlr_gamma_control_v1 *gamma_control);
@@ -20714,11 +18885,7 @@ struct wlr_xdg_toplevel *wlr_xdg_toplevel_from_resource(
 struct wlr_xdg_positioner *wlr_xdg_positioner_from_resource(
 		struct wl_resource *resource);
 
-/**
- * Send a ping to the surface. If the surface does not respond in a reasonable
- * amount of time, the ping_timeout event will be emitted.
- */
-void wlr_xdg_surface_ping(struct wlr_xdg_surface *surface);
+
 
 /**
  * Configure the toplevel. Returns the associated configure serial.
@@ -20754,12 +18921,7 @@ uint32_t wlr_xdg_toplevel_set_maximized(struct wlr_xdg_toplevel *toplevel,
 uint32_t wlr_xdg_toplevel_set_fullscreen(struct wlr_xdg_toplevel *toplevel,
 		bool fullscreen);
 
-/**
- * Request that this toplevel consider itself to be resizing or not
- * resizing. Returns the associated configure serial.
- */
-uint32_t wlr_xdg_toplevel_set_resizing(struct wlr_xdg_toplevel *toplevel,
-		bool resizing);
+
 
 /**
  * Request that this toplevel consider itself in a tiled layout and some
@@ -20784,20 +18946,9 @@ uint32_t wlr_xdg_toplevel_set_bounds(struct wlr_xdg_toplevel *toplevel,
 uint32_t wlr_xdg_toplevel_set_wm_capabilities(struct wlr_xdg_toplevel *toplevel,
 		uint32_t caps);
 
-/**
- * Request that this toplevel consider itself suspended or not
- * suspended. Returns the associated configure serial.
- */
-uint32_t wlr_xdg_toplevel_set_suspended(struct wlr_xdg_toplevel *toplevel,
-		bool suspended);
 
-/**
- * Request that this toplevel consider itself constrained and doesn't attempt to
- * resize from some edges. `constrained_edges` is a bitfield of enum wlr_edges.
- * Returns the associated configure serial.
- */
-uint32_t wlr_xdg_toplevel_set_constrained(struct wlr_xdg_toplevel *toplevel,
-		uint32_t constrained_edges);
+
+
 
 /**
  * Request that this toplevel closes.
@@ -20818,11 +18969,7 @@ bool wlr_xdg_toplevel_set_parent(struct wlr_xdg_toplevel *toplevel,
  */
 void wlr_xdg_popup_destroy(struct wlr_xdg_popup *popup);
 
-/**
- * Get the position for this popup in the surface parent's coordinate system.
- */
-void wlr_xdg_popup_get_position(struct wlr_xdg_popup *popup,
-		double *popup_sx, double *popup_sy);
+
 
 /**
  * Returns true if a positioner is complete.
@@ -20857,23 +19004,9 @@ void wlr_xdg_popup_get_toplevel_coords(struct wlr_xdg_popup *popup,
 void wlr_xdg_popup_unconstrain_from_box(struct wlr_xdg_popup *popup,
 		const struct wlr_box *toplevel_space_box);
 
-/**
- * Find a surface within this xdg-surface tree at the given surface-local
- * coordinates. Returns the surface and coordinates in the leaf surface
- * coordinate system or NULL if no surface is found at that location.
- */
-struct wlr_surface *wlr_xdg_surface_surface_at(
-		struct wlr_xdg_surface *surface, double sx, double sy,
-		double *sub_x, double *sub_y);
 
-/**
- * Find a surface within this xdg-surface's popup tree at the given
- * surface-local coordinates. Returns the surface and coordinates in the leaf
- * surface coordinate system or NULL if no surface is found at that location.
- */
-struct wlr_surface *wlr_xdg_surface_popup_surface_at(
-		struct wlr_xdg_surface *surface, double sx, double sy,
-		double *sub_x, double *sub_y);
+
+
 
 /**
  * Get a struct wlr_xdg_surface from a struct wlr_surface.
@@ -20892,32 +19025,11 @@ struct wlr_xdg_surface *wlr_xdg_surface_try_from_wlr_surface(struct wlr_surface 
  */
 struct wlr_xdg_toplevel *wlr_xdg_toplevel_try_from_wlr_surface(struct wlr_surface *surface);
 
-/**
- * Get a struct wlr_xdg_popup from a struct wlr_surface.
- *
- * Returns NULL if the surface doesn't have the xdg_surface role, the
- * xdg_surface is not a popup, or the xdg_surface/xdg_popup objects have
- * been destroyed.
- */
-struct wlr_xdg_popup *wlr_xdg_popup_try_from_wlr_surface(struct wlr_surface *surface);
 
-/**
- * Call `iterator` on each mapped surface and popup in the xdg-surface tree
- * (whether or not this xdg-surface is mapped), with the surface's position
- * relative to the root xdg-surface. The function is called from root to leaves
- * (in rendering order).
- */
-void wlr_xdg_surface_for_each_surface(struct wlr_xdg_surface *surface,
-		wlr_surface_iterator_func_t iterator, void *user_data);
 
-/**
- * Call `iterator` on each mapped popup's surface and popup's subsurface in the
- * xdg-surface tree (whether or not this xdg-surface is mapped), with the
- * surfaces's position relative to the root xdg-surface. The function is called
- * from root to leaves (in rendering order).
- */
-void wlr_xdg_surface_for_each_popup_surface(struct wlr_xdg_surface *surface,
-		wlr_surface_iterator_func_t iterator, void *user_data);
+
+
+
 
 /**
  * Schedule a surface configuration. This should only be called by protocols
@@ -21157,22 +19269,7 @@ enum wp_alpha_modifier_v1_error {
 
 #ifndef WP_ALPHA_MODIFIER_V1_ERROR_ENUM_IS_VALID
 #define WP_ALPHA_MODIFIER_V1_ERROR_ENUM_IS_VALID
-/**
- * @ingroup iface_wp_alpha_modifier_v1
- * Validate a wp_alpha_modifier_v1 error value.
- *
- * @return true on success, false on error.
- * @ref wp_alpha_modifier_v1_error
- */
-static inline bool
-wp_alpha_modifier_v1_error_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case WP_ALPHA_MODIFIER_V1_ERROR_ALREADY_CONSTRUCTED:
-		return version >= 1;
-	default:
-		return false;
-	}
-}
+
 #endif /* WP_ALPHA_MODIFIER_V1_ERROR_ENUM_IS_VALID */
 
 /**
@@ -21224,22 +19321,7 @@ enum wp_alpha_modifier_surface_v1_error {
 
 #ifndef WP_ALPHA_MODIFIER_SURFACE_V1_ERROR_ENUM_IS_VALID
 #define WP_ALPHA_MODIFIER_SURFACE_V1_ERROR_ENUM_IS_VALID
-/**
- * @ingroup iface_wp_alpha_modifier_surface_v1
- * Validate a wp_alpha_modifier_surface_v1 error value.
- *
- * @return true on success, false on error.
- * @ref wp_alpha_modifier_surface_v1_error
- */
-static inline bool
-wp_alpha_modifier_surface_v1_error_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case WP_ALPHA_MODIFIER_SURFACE_V1_ERROR_NO_SURFACE:
-		return version >= 1;
-	default:
-		return false;
-	}
-}
+
 #endif /* WP_ALPHA_MODIFIER_SURFACE_V1_ERROR_ENUM_IS_VALID */
 
 /**
@@ -21836,24 +19918,7 @@ enum wp_color_manager_v1_error {
 
 #ifndef WP_COLOR_MANAGER_V1_ERROR_ENUM_IS_VALID
 #define WP_COLOR_MANAGER_V1_ERROR_ENUM_IS_VALID
-/**
- * @ingroup iface_wp_color_manager_v1
- * Validate a wp_color_manager_v1 error value.
- *
- * @return true on success, false on error.
- * @ref wp_color_manager_v1_error
- */
-static inline bool
-wp_color_manager_v1_error_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case WP_COLOR_MANAGER_V1_ERROR_UNSUPPORTED_FEATURE:
-		return version >= 1;
-	case WP_COLOR_MANAGER_V1_ERROR_SURFACE_EXISTS:
-		return version >= 1;
-	default:
-		return false;
-	}
-}
+
 #endif /* WP_COLOR_MANAGER_V1_ERROR_ENUM_IS_VALID */
 
 #ifndef WP_COLOR_MANAGER_V1_RENDER_INTENT_ENUM
@@ -21911,32 +19976,7 @@ enum wp_color_manager_v1_render_intent {
 
 #ifndef WP_COLOR_MANAGER_V1_RENDER_INTENT_ENUM_IS_VALID
 #define WP_COLOR_MANAGER_V1_RENDER_INTENT_ENUM_IS_VALID
-/**
- * @ingroup iface_wp_color_manager_v1
- * Validate a wp_color_manager_v1 render_intent value.
- *
- * @return true on success, false on error.
- * @ref wp_color_manager_v1_render_intent
- */
-static inline bool
-wp_color_manager_v1_render_intent_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case WP_COLOR_MANAGER_V1_RENDER_INTENT_PERCEPTUAL:
-		return version >= 1;
-	case WP_COLOR_MANAGER_V1_RENDER_INTENT_RELATIVE:
-		return version >= 1;
-	case WP_COLOR_MANAGER_V1_RENDER_INTENT_SATURATION:
-		return version >= 1;
-	case WP_COLOR_MANAGER_V1_RENDER_INTENT_ABSOLUTE:
-		return version >= 1;
-	case WP_COLOR_MANAGER_V1_RENDER_INTENT_RELATIVE_BPC:
-		return version >= 1;
-	case WP_COLOR_MANAGER_V1_RENDER_INTENT_ABSOLUTE_NO_ADAPTATION:
-		return version >= 2;
-	default:
-		return false;
-	}
-}
+
 #endif /* WP_COLOR_MANAGER_V1_RENDER_INTENT_ENUM_IS_VALID */
 
 #ifndef WP_COLOR_MANAGER_V1_FEATURE_ENUM
@@ -21997,38 +20037,7 @@ enum wp_color_manager_v1_feature {
 
 #ifndef WP_COLOR_MANAGER_V1_FEATURE_ENUM_IS_VALID
 #define WP_COLOR_MANAGER_V1_FEATURE_ENUM_IS_VALID
-/**
- * @ingroup iface_wp_color_manager_v1
- * Validate a wp_color_manager_v1 feature value.
- *
- * @return true on success, false on error.
- * @ref wp_color_manager_v1_feature
- */
-static inline bool
-wp_color_manager_v1_feature_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case WP_COLOR_MANAGER_V1_FEATURE_ICC_V2_V4:
-		return version >= 1;
-	case WP_COLOR_MANAGER_V1_FEATURE_PARAMETRIC:
-		return version >= 1;
-	case WP_COLOR_MANAGER_V1_FEATURE_SET_PRIMARIES:
-		return version >= 1;
-	case WP_COLOR_MANAGER_V1_FEATURE_SET_TF_POWER:
-		return version >= 1;
-	case WP_COLOR_MANAGER_V1_FEATURE_SET_LUMINANCES:
-		return version >= 1;
-	case WP_COLOR_MANAGER_V1_FEATURE_SET_MASTERING_DISPLAY_PRIMARIES:
-		return version >= 1;
-	case WP_COLOR_MANAGER_V1_FEATURE_EXTENDED_TARGET_VOLUME:
-		return version >= 1;
-	case WP_COLOR_MANAGER_V1_FEATURE_WINDOWS_SCRGB:
-		return version >= 1;
-	case WP_COLOR_MANAGER_V1_FEATURE_WINDOWS_BT2100:
-		return version >= 1;
-	default:
-		return false;
-	}
-}
+
 #endif /* WP_COLOR_MANAGER_V1_FEATURE_ENUM_IS_VALID */
 
 #ifndef WP_COLOR_MANAGER_V1_PRIMARIES_ENUM
@@ -22128,40 +20137,7 @@ enum wp_color_manager_v1_primaries {
 
 #ifndef WP_COLOR_MANAGER_V1_PRIMARIES_ENUM_IS_VALID
 #define WP_COLOR_MANAGER_V1_PRIMARIES_ENUM_IS_VALID
-/**
- * @ingroup iface_wp_color_manager_v1
- * Validate a wp_color_manager_v1 primaries value.
- *
- * @return true on success, false on error.
- * @ref wp_color_manager_v1_primaries
- */
-static inline bool
-wp_color_manager_v1_primaries_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case WP_COLOR_MANAGER_V1_PRIMARIES_SRGB:
-		return version >= 1;
-	case WP_COLOR_MANAGER_V1_PRIMARIES_PAL_M:
-		return version >= 1;
-	case WP_COLOR_MANAGER_V1_PRIMARIES_PAL:
-		return version >= 1;
-	case WP_COLOR_MANAGER_V1_PRIMARIES_NTSC:
-		return version >= 1;
-	case WP_COLOR_MANAGER_V1_PRIMARIES_GENERIC_FILM:
-		return version >= 1;
-	case WP_COLOR_MANAGER_V1_PRIMARIES_BT2020:
-		return version >= 1;
-	case WP_COLOR_MANAGER_V1_PRIMARIES_CIE1931_XYZ:
-		return version >= 1;
-	case WP_COLOR_MANAGER_V1_PRIMARIES_DCI_P3:
-		return version >= 1;
-	case WP_COLOR_MANAGER_V1_PRIMARIES_DISPLAY_P3:
-		return version >= 1;
-	case WP_COLOR_MANAGER_V1_PRIMARIES_ADOBE_RGB:
-		return version >= 1;
-	default:
-		return false;
-	}
-}
+
 #endif /* WP_COLOR_MANAGER_V1_PRIMARIES_ENUM_IS_VALID */
 
 #ifndef WP_COLOR_MANAGER_V1_TRANSFER_FUNCTION_ENUM
@@ -22787,26 +20763,7 @@ enum wp_color_management_surface_v1_error {
 
 #ifndef WP_COLOR_MANAGEMENT_SURFACE_V1_ERROR_ENUM_IS_VALID
 #define WP_COLOR_MANAGEMENT_SURFACE_V1_ERROR_ENUM_IS_VALID
-/**
- * @ingroup iface_wp_color_management_surface_v1
- * Validate a wp_color_management_surface_v1 error value.
- *
- * @return true on success, false on error.
- * @ref wp_color_management_surface_v1_error
- */
-static inline bool
-wp_color_management_surface_v1_error_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case WP_COLOR_MANAGEMENT_SURFACE_V1_ERROR_RENDER_INTENT:
-		return version >= 1;
-	case WP_COLOR_MANAGEMENT_SURFACE_V1_ERROR_IMAGE_DESCRIPTION:
-		return version >= 1;
-	case WP_COLOR_MANAGEMENT_SURFACE_V1_ERROR_INERT:
-		return version >= 1;
-	default:
-		return false;
-	}
-}
+
 #endif /* WP_COLOR_MANAGEMENT_SURFACE_V1_ERROR_ENUM_IS_VALID */
 
 /**
@@ -22922,24 +20879,7 @@ enum wp_color_management_surface_feedback_v1_error {
 
 #ifndef WP_COLOR_MANAGEMENT_SURFACE_FEEDBACK_V1_ERROR_ENUM_IS_VALID
 #define WP_COLOR_MANAGEMENT_SURFACE_FEEDBACK_V1_ERROR_ENUM_IS_VALID
-/**
- * @ingroup iface_wp_color_management_surface_feedback_v1
- * Validate a wp_color_management_surface_feedback_v1 error value.
- *
- * @return true on success, false on error.
- * @ref wp_color_management_surface_feedback_v1_error
- */
-static inline bool
-wp_color_management_surface_feedback_v1_error_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case WP_COLOR_MANAGEMENT_SURFACE_FEEDBACK_V1_ERROR_INERT:
-		return version >= 1;
-	case WP_COLOR_MANAGEMENT_SURFACE_FEEDBACK_V1_ERROR_UNSUPPORTED_FEATURE:
-		return version >= 1;
-	default:
-		return false;
-	}
-}
+
 #endif /* WP_COLOR_MANAGEMENT_SURFACE_FEEDBACK_V1_ERROR_ENUM_IS_VALID */
 
 /**
@@ -23097,30 +21037,7 @@ enum wp_image_description_creator_icc_v1_error {
 
 #ifndef WP_IMAGE_DESCRIPTION_CREATOR_ICC_V1_ERROR_ENUM_IS_VALID
 #define WP_IMAGE_DESCRIPTION_CREATOR_ICC_V1_ERROR_ENUM_IS_VALID
-/**
- * @ingroup iface_wp_image_description_creator_icc_v1
- * Validate a wp_image_description_creator_icc_v1 error value.
- *
- * @return true on success, false on error.
- * @ref wp_image_description_creator_icc_v1_error
- */
-static inline bool
-wp_image_description_creator_icc_v1_error_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case WP_IMAGE_DESCRIPTION_CREATOR_ICC_V1_ERROR_INCOMPLETE_SET:
-		return version >= 1;
-	case WP_IMAGE_DESCRIPTION_CREATOR_ICC_V1_ERROR_ALREADY_SET:
-		return version >= 1;
-	case WP_IMAGE_DESCRIPTION_CREATOR_ICC_V1_ERROR_BAD_FD:
-		return version >= 1;
-	case WP_IMAGE_DESCRIPTION_CREATOR_ICC_V1_ERROR_BAD_SIZE:
-		return version >= 1;
-	case WP_IMAGE_DESCRIPTION_CREATOR_ICC_V1_ERROR_OUT_OF_FILE:
-		return version >= 1;
-	default:
-		return false;
-	}
-}
+
 #endif /* WP_IMAGE_DESCRIPTION_CREATOR_ICC_V1_ERROR_ENUM_IS_VALID */
 
 /**
@@ -23259,32 +21176,7 @@ enum wp_image_description_creator_params_v1_error {
 
 #ifndef WP_IMAGE_DESCRIPTION_CREATOR_PARAMS_V1_ERROR_ENUM_IS_VALID
 #define WP_IMAGE_DESCRIPTION_CREATOR_PARAMS_V1_ERROR_ENUM_IS_VALID
-/**
- * @ingroup iface_wp_image_description_creator_params_v1
- * Validate a wp_image_description_creator_params_v1 error value.
- *
- * @return true on success, false on error.
- * @ref wp_image_description_creator_params_v1_error
- */
-static inline bool
-wp_image_description_creator_params_v1_error_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case WP_IMAGE_DESCRIPTION_CREATOR_PARAMS_V1_ERROR_INCOMPLETE_SET:
-		return version >= 1;
-	case WP_IMAGE_DESCRIPTION_CREATOR_PARAMS_V1_ERROR_ALREADY_SET:
-		return version >= 1;
-	case WP_IMAGE_DESCRIPTION_CREATOR_PARAMS_V1_ERROR_UNSUPPORTED_FEATURE:
-		return version >= 1;
-	case WP_IMAGE_DESCRIPTION_CREATOR_PARAMS_V1_ERROR_INVALID_TF:
-		return version >= 1;
-	case WP_IMAGE_DESCRIPTION_CREATOR_PARAMS_V1_ERROR_INVALID_PRIMARIES_NAMED:
-		return version >= 1;
-	case WP_IMAGE_DESCRIPTION_CREATOR_PARAMS_V1_ERROR_INVALID_LUMINANCE:
-		return version >= 1;
-	default:
-		return false;
-	}
-}
+
 #endif /* WP_IMAGE_DESCRIPTION_CREATOR_PARAMS_V1_ERROR_ENUM_IS_VALID */
 
 /**
@@ -23703,24 +21595,7 @@ enum wp_image_description_v1_error {
 
 #ifndef WP_IMAGE_DESCRIPTION_V1_ERROR_ENUM_IS_VALID
 #define WP_IMAGE_DESCRIPTION_V1_ERROR_ENUM_IS_VALID
-/**
- * @ingroup iface_wp_image_description_v1
- * Validate a wp_image_description_v1 error value.
- *
- * @return true on success, false on error.
- * @ref wp_image_description_v1_error
- */
-static inline bool
-wp_image_description_v1_error_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case WP_IMAGE_DESCRIPTION_V1_ERROR_NOT_READY:
-		return version >= 1;
-	case WP_IMAGE_DESCRIPTION_V1_ERROR_NO_INFORMATION:
-		return version >= 1;
-	default:
-		return false;
-	}
-}
+
 #endif /* WP_IMAGE_DESCRIPTION_V1_ERROR_ENUM_IS_VALID */
 
 #ifndef WP_IMAGE_DESCRIPTION_V1_CAUSE_ENUM
@@ -23751,28 +21626,7 @@ enum wp_image_description_v1_cause {
 
 #ifndef WP_IMAGE_DESCRIPTION_V1_CAUSE_ENUM_IS_VALID
 #define WP_IMAGE_DESCRIPTION_V1_CAUSE_ENUM_IS_VALID
-/**
- * @ingroup iface_wp_image_description_v1
- * Validate a wp_image_description_v1 cause value.
- *
- * @return true on success, false on error.
- * @ref wp_image_description_v1_cause
- */
-static inline bool
-wp_image_description_v1_cause_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case WP_IMAGE_DESCRIPTION_V1_CAUSE_LOW_VERSION:
-		return version >= 1;
-	case WP_IMAGE_DESCRIPTION_V1_CAUSE_UNSUPPORTED:
-		return version >= 1;
-	case WP_IMAGE_DESCRIPTION_V1_CAUSE_OPERATING_SYSTEM:
-		return version >= 1;
-	case WP_IMAGE_DESCRIPTION_V1_CAUSE_NO_OUTPUT:
-		return version >= 1;
-	default:
-		return false;
-	}
-}
+
 #endif /* WP_IMAGE_DESCRIPTION_V1_CAUSE_ENUM_IS_VALID */
 
 /**
@@ -23942,18 +21796,6 @@ wp_image_description_info_v1_send_done(struct wl_resource *resource_)
 	wl_resource_post_event(resource_, WP_IMAGE_DESCRIPTION_INFO_V1_DONE);
 }
 
-/**
- * @ingroup iface_wp_image_description_info_v1
- * Sends an icc_file event to the client owning the resource.
- * @param resource_ The client's resource
- * @param icc ICC profile file descriptor
- * @param icc_size ICC profile size, in bytes
- */
-static inline void
-wp_image_description_info_v1_send_icc_file(struct wl_resource *resource_, int32_t icc, uint32_t icc_size)
-{
-	wl_resource_post_event(resource_, WP_IMAGE_DESCRIPTION_INFO_V1_ICC_FILE, icc, icc_size);
-}
 
 /**
  * @ingroup iface_wp_image_description_info_v1
@@ -23986,17 +21828,6 @@ wp_image_description_info_v1_send_primaries_named(struct wl_resource *resource_,
 	wl_resource_post_event(resource_, WP_IMAGE_DESCRIPTION_INFO_V1_PRIMARIES_NAMED, primaries);
 }
 
-/**
- * @ingroup iface_wp_image_description_info_v1
- * Sends an tf_power event to the client owning the resource.
- * @param resource_ The client's resource
- * @param eexp the exponent * 10000
- */
-static inline void
-wp_image_description_info_v1_send_tf_power(struct wl_resource *resource_, uint32_t eexp)
-{
-	wl_resource_post_event(resource_, WP_IMAGE_DESCRIPTION_INFO_V1_TF_POWER, eexp);
-}
 
 /**
  * @ingroup iface_wp_image_description_info_v1
@@ -24056,29 +21887,6 @@ wp_image_description_info_v1_send_target_luminance(struct wl_resource *resource_
 	wl_resource_post_event(resource_, WP_IMAGE_DESCRIPTION_INFO_V1_TARGET_LUMINANCE, min_lum, max_lum);
 }
 
-/**
- * @ingroup iface_wp_image_description_info_v1
- * Sends an target_max_cll event to the client owning the resource.
- * @param resource_ The client's resource
- * @param max_cll Maximum content light-level (cd/m²)
- */
-static inline void
-wp_image_description_info_v1_send_target_max_cll(struct wl_resource *resource_, uint32_t max_cll)
-{
-	wl_resource_post_event(resource_, WP_IMAGE_DESCRIPTION_INFO_V1_TARGET_MAX_CLL, max_cll);
-}
-
-/**
- * @ingroup iface_wp_image_description_info_v1
- * Sends an target_max_fall event to the client owning the resource.
- * @param resource_ The client's resource
- * @param max_fall Maximum frame-average light level (cd/m²)
- */
-static inline void
-wp_image_description_info_v1_send_target_max_fall(struct wl_resource *resource_, uint32_t max_fall)
-{
-	wl_resource_post_event(resource_, WP_IMAGE_DESCRIPTION_INFO_V1_TARGET_MAX_FALL, max_fall);
-}
 
 /**
  * @ingroup iface_wp_image_description_reference_v1
@@ -24276,22 +22084,7 @@ enum wp_color_representation_manager_v1_error {
 
 #ifndef WP_COLOR_REPRESENTATION_MANAGER_V1_ERROR_ENUM_IS_VALID
 #define WP_COLOR_REPRESENTATION_MANAGER_V1_ERROR_ENUM_IS_VALID
-/**
- * @ingroup iface_wp_color_representation_manager_v1
- * Validate a wp_color_representation_manager_v1 error value.
- *
- * @return true on success, false on error.
- * @ref wp_color_representation_manager_v1_error
- */
-static inline bool
-wp_color_representation_manager_v1_error_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case WP_COLOR_REPRESENTATION_MANAGER_V1_ERROR_SURFACE_EXISTS:
-		return version >= 1;
-	default:
-		return false;
-	}
-}
+
 #endif /* WP_COLOR_REPRESENTATION_MANAGER_V1_ERROR_ENUM_IS_VALID */
 
 /**
@@ -24420,30 +22213,7 @@ enum wp_color_representation_surface_v1_error {
 
 #ifndef WP_COLOR_REPRESENTATION_SURFACE_V1_ERROR_ENUM_IS_VALID
 #define WP_COLOR_REPRESENTATION_SURFACE_V1_ERROR_ENUM_IS_VALID
-/**
- * @ingroup iface_wp_color_representation_surface_v1
- * Validate a wp_color_representation_surface_v1 error value.
- *
- * @return true on success, false on error.
- * @ref wp_color_representation_surface_v1_error
- */
-static inline bool
-wp_color_representation_surface_v1_error_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case WP_COLOR_REPRESENTATION_SURFACE_V1_ERROR_ALPHA_MODE:
-		return version >= 1;
-	case WP_COLOR_REPRESENTATION_SURFACE_V1_ERROR_COEFFICIENTS:
-		return version >= 1;
-	case WP_COLOR_REPRESENTATION_SURFACE_V1_ERROR_PIXEL_FORMAT:
-		return version >= 1;
-	case WP_COLOR_REPRESENTATION_SURFACE_V1_ERROR_INERT:
-		return version >= 1;
-	case WP_COLOR_REPRESENTATION_SURFACE_V1_ERROR_CHROMA_LOCATION:
-		return version >= 1;
-	default:
-		return false;
-	}
-}
+
 #endif /* WP_COLOR_REPRESENTATION_SURFACE_V1_ERROR_ENUM_IS_VALID */
 
 #ifndef WP_COLOR_REPRESENTATION_SURFACE_V1_ALPHA_MODE_ENUM
@@ -24480,26 +22250,7 @@ enum wp_color_representation_surface_v1_alpha_mode {
 
 #ifndef WP_COLOR_REPRESENTATION_SURFACE_V1_ALPHA_MODE_ENUM_IS_VALID
 #define WP_COLOR_REPRESENTATION_SURFACE_V1_ALPHA_MODE_ENUM_IS_VALID
-/**
- * @ingroup iface_wp_color_representation_surface_v1
- * Validate a wp_color_representation_surface_v1 alpha_mode value.
- *
- * @return true on success, false on error.
- * @ref wp_color_representation_surface_v1_alpha_mode
- */
-static inline bool
-wp_color_representation_surface_v1_alpha_mode_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case WP_COLOR_REPRESENTATION_SURFACE_V1_ALPHA_MODE_PREMULTIPLIED_ELECTRICAL:
-		return version >= 1;
-	case WP_COLOR_REPRESENTATION_SURFACE_V1_ALPHA_MODE_PREMULTIPLIED_OPTICAL:
-		return version >= 1;
-	case WP_COLOR_REPRESENTATION_SURFACE_V1_ALPHA_MODE_STRAIGHT:
-		return version >= 1;
-	default:
-		return false;
-	}
-}
+
 #endif /* WP_COLOR_REPRESENTATION_SURFACE_V1_ALPHA_MODE_ENUM_IS_VALID */
 
 #ifndef WP_COLOR_REPRESENTATION_SURFACE_V1_COEFFICIENTS_ENUM
@@ -24609,36 +22360,7 @@ enum wp_color_representation_surface_v1_coefficients {
 
 #ifndef WP_COLOR_REPRESENTATION_SURFACE_V1_COEFFICIENTS_ENUM_IS_VALID
 #define WP_COLOR_REPRESENTATION_SURFACE_V1_COEFFICIENTS_ENUM_IS_VALID
-/**
- * @ingroup iface_wp_color_representation_surface_v1
- * Validate a wp_color_representation_surface_v1 coefficients value.
- *
- * @return true on success, false on error.
- * @ref wp_color_representation_surface_v1_coefficients
- */
-static inline bool
-wp_color_representation_surface_v1_coefficients_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case WP_COLOR_REPRESENTATION_SURFACE_V1_COEFFICIENTS_IDENTITY:
-		return version >= 1;
-	case WP_COLOR_REPRESENTATION_SURFACE_V1_COEFFICIENTS_BT709:
-		return version >= 1;
-	case WP_COLOR_REPRESENTATION_SURFACE_V1_COEFFICIENTS_FCC:
-		return version >= 1;
-	case WP_COLOR_REPRESENTATION_SURFACE_V1_COEFFICIENTS_BT601:
-		return version >= 1;
-	case WP_COLOR_REPRESENTATION_SURFACE_V1_COEFFICIENTS_SMPTE240:
-		return version >= 1;
-	case WP_COLOR_REPRESENTATION_SURFACE_V1_COEFFICIENTS_BT2020:
-		return version >= 1;
-	case WP_COLOR_REPRESENTATION_SURFACE_V1_COEFFICIENTS_BT2020_CL:
-		return version >= 1;
-	case WP_COLOR_REPRESENTATION_SURFACE_V1_COEFFICIENTS_ICTCP:
-		return version >= 1;
-	default:
-		return false;
-	}
-}
+
 #endif /* WP_COLOR_REPRESENTATION_SURFACE_V1_COEFFICIENTS_ENUM_IS_VALID */
 
 #ifndef WP_COLOR_REPRESENTATION_SURFACE_V1_RANGE_ENUM
@@ -24665,24 +22387,7 @@ enum wp_color_representation_surface_v1_range {
 
 #ifndef WP_COLOR_REPRESENTATION_SURFACE_V1_RANGE_ENUM_IS_VALID
 #define WP_COLOR_REPRESENTATION_SURFACE_V1_RANGE_ENUM_IS_VALID
-/**
- * @ingroup iface_wp_color_representation_surface_v1
- * Validate a wp_color_representation_surface_v1 range value.
- *
- * @return true on success, false on error.
- * @ref wp_color_representation_surface_v1_range
- */
-static inline bool
-wp_color_representation_surface_v1_range_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case WP_COLOR_REPRESENTATION_SURFACE_V1_RANGE_FULL:
-		return version >= 1;
-	case WP_COLOR_REPRESENTATION_SURFACE_V1_RANGE_LIMITED:
-		return version >= 1;
-	default:
-		return false;
-	}
-}
+
 #endif /* WP_COLOR_REPRESENTATION_SURFACE_V1_RANGE_ENUM_IS_VALID */
 
 #ifndef WP_COLOR_REPRESENTATION_SURFACE_V1_CHROMA_LOCATION_ENUM
@@ -25023,17 +22728,7 @@ struct wlr_cursor *wlr_cursor_create(void);
 
 void wlr_cursor_destroy(struct wlr_cursor *cur);
 
-/**
- * Warp the cursor to the given x and y in layout coordinates. If x and y are
- * out of the layout boundaries or constraints, no warp will happen.
- *
- * `dev` may be passed to respect device mapping constraints. If `dev` is NULL,
- * device mapping constraints will be ignored.
- *
- * Returns true when the cursor warp was successful.
- */
-bool wlr_cursor_warp(struct wlr_cursor *cur, struct wlr_input_device *dev,
-	double lx, double ly);
+
 
 /**
  * Convert absolute 0..1 coordinates to layout coordinates.
@@ -25119,13 +22814,7 @@ void wlr_cursor_detach_input_device(struct wlr_cursor *cur,
 void wlr_cursor_attach_output_layout(struct wlr_cursor *cur,
 	struct wlr_output_layout *l);
 
-/**
- * Attaches this cursor to the given output, which must be among the outputs in
- * the current output_layout for this cursor. This call is invalid for a cursor
- * without an associated output layout.
- */
-void wlr_cursor_map_to_output(struct wlr_cursor *cur,
-	struct wlr_output *output);
+
 
 /**
  * Maps all input from a specific input device to a given output. The input
@@ -25135,11 +22824,7 @@ void wlr_cursor_map_to_output(struct wlr_cursor *cur,
 void wlr_cursor_map_input_to_output(struct wlr_cursor *cur,
 	struct wlr_input_device *dev, struct wlr_output *output);
 
-/**
- * Maps this cursor to an arbitrary region on the associated
- * struct wlr_output_layout.
- */
-void wlr_cursor_map_to_region(struct wlr_cursor *cur, const struct wlr_box *box);
+
 
 /**
  * Maps inputs from this input device to an arbitrary region on the associated
@@ -25204,12 +22889,7 @@ struct wlr_cursor_shape_manager_v1_request_set_shape_event {
 struct wlr_cursor_shape_manager_v1 *wlr_cursor_shape_manager_v1_create(
 	struct wl_display *display, uint32_t version);
 
-/**
- * Get the name of a cursor shape.
- *
- * The name can be used to load a cursor by name.
- */
-const char *wlr_cursor_shape_v1_name(enum wp_cursor_shape_device_v1_shape shape);
+
 
 #endif
 
@@ -25646,22 +23326,7 @@ enum wp_cursor_shape_device_v1_error {
 
 #ifndef WP_CURSOR_SHAPE_DEVICE_V1_ERROR_ENUM_IS_VALID
 #define WP_CURSOR_SHAPE_DEVICE_V1_ERROR_ENUM_IS_VALID
-/**
- * @ingroup iface_wp_cursor_shape_device_v1
- * Validate a wp_cursor_shape_device_v1 error value.
- *
- * @return true on success, false on error.
- * @ref wp_cursor_shape_device_v1_error
- */
-static inline bool
-wp_cursor_shape_device_v1_error_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case WP_CURSOR_SHAPE_DEVICE_V1_ERROR_INVALID_SHAPE:
-		return version >= 1;
-	default:
-		return false;
-	}
-}
+
 #endif /* WP_CURSOR_SHAPE_DEVICE_V1_ERROR_ENUM_IS_VALID */
 
 /**
@@ -26005,22 +23670,7 @@ enum zwlr_data_control_device_v1_error {
 
 #ifndef ZWLR_DATA_CONTROL_DEVICE_V1_ERROR_ENUM_IS_VALID
 #define ZWLR_DATA_CONTROL_DEVICE_V1_ERROR_ENUM_IS_VALID
-/**
- * @ingroup iface_zwlr_data_control_device_v1
- * Validate a zwlr_data_control_device_v1 error value.
- *
- * @return true on success, false on error.
- * @ref zwlr_data_control_device_v1_error
- */
-static inline bool
-zwlr_data_control_device_v1_error_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case ZWLR_DATA_CONTROL_DEVICE_V1_ERROR_USED_SOURCE:
-		return version >= 1;
-	default:
-		return false;
-	}
-}
+
 #endif /* ZWLR_DATA_CONTROL_DEVICE_V1_ERROR_ENUM_IS_VALID */
 
 /**
@@ -26162,22 +23812,7 @@ enum zwlr_data_control_source_v1_error {
 
 #ifndef ZWLR_DATA_CONTROL_SOURCE_V1_ERROR_ENUM_IS_VALID
 #define ZWLR_DATA_CONTROL_SOURCE_V1_ERROR_ENUM_IS_VALID
-/**
- * @ingroup iface_zwlr_data_control_source_v1
- * Validate a zwlr_data_control_source_v1 error value.
- *
- * @return true on success, false on error.
- * @ref zwlr_data_control_source_v1_error
- */
-static inline bool
-zwlr_data_control_source_v1_error_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case ZWLR_DATA_CONTROL_SOURCE_V1_ERROR_INVALID_OFFER:
-		return version >= 1;
-	default:
-		return false;
-	}
-}
+
 #endif /* ZWLR_DATA_CONTROL_SOURCE_V1_ERROR_ENUM_IS_VALID */
 
 /**
@@ -26402,26 +24037,7 @@ enum wl_drm_error {
 
 #ifndef WL_DRM_ERROR_ENUM_IS_VALID
 #define WL_DRM_ERROR_ENUM_IS_VALID
-/**
- * @ingroup iface_wl_drm
- * Validate a wl_drm error value.
- *
- * @return true on success, false on error.
- * @ref wl_drm_error
- */
-static inline bool
-wl_drm_error_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case WL_DRM_ERROR_AUTHENTICATE_FAIL:
-		return version >= 1;
-	case WL_DRM_ERROR_INVALID_FORMAT:
-		return version >= 1;
-	case WL_DRM_ERROR_INVALID_NAME:
-		return version >= 1;
-	default:
-		return false;
-	}
-}
+
 #endif /* WL_DRM_ERROR_ENUM_IS_VALID */
 
 #ifndef WL_DRM_FORMAT_ENUM
@@ -26494,142 +24110,7 @@ enum wl_drm_format {
 
 #ifndef WL_DRM_FORMAT_ENUM_IS_VALID
 #define WL_DRM_FORMAT_ENUM_IS_VALID
-/**
- * @ingroup iface_wl_drm
- * Validate a wl_drm format value.
- *
- * @return true on success, false on error.
- * @ref wl_drm_format
- */
-static inline bool
-wl_drm_format_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case WL_DRM_FORMAT_C8:
-		return version >= 1;
-	case WL_DRM_FORMAT_RGB332:
-		return version >= 1;
-	case WL_DRM_FORMAT_BGR233:
-		return version >= 1;
-	case WL_DRM_FORMAT_XRGB4444:
-		return version >= 1;
-	case WL_DRM_FORMAT_XBGR4444:
-		return version >= 1;
-	case WL_DRM_FORMAT_RGBX4444:
-		return version >= 1;
-	case WL_DRM_FORMAT_BGRX4444:
-		return version >= 1;
-	case WL_DRM_FORMAT_ARGB4444:
-		return version >= 1;
-	case WL_DRM_FORMAT_ABGR4444:
-		return version >= 1;
-	case WL_DRM_FORMAT_RGBA4444:
-		return version >= 1;
-	case WL_DRM_FORMAT_BGRA4444:
-		return version >= 1;
-	case WL_DRM_FORMAT_XRGB1555:
-		return version >= 1;
-	case WL_DRM_FORMAT_XBGR1555:
-		return version >= 1;
-	case WL_DRM_FORMAT_RGBX5551:
-		return version >= 1;
-	case WL_DRM_FORMAT_BGRX5551:
-		return version >= 1;
-	case WL_DRM_FORMAT_ARGB1555:
-		return version >= 1;
-	case WL_DRM_FORMAT_ABGR1555:
-		return version >= 1;
-	case WL_DRM_FORMAT_RGBA5551:
-		return version >= 1;
-	case WL_DRM_FORMAT_BGRA5551:
-		return version >= 1;
-	case WL_DRM_FORMAT_RGB565:
-		return version >= 1;
-	case WL_DRM_FORMAT_BGR565:
-		return version >= 1;
-	case WL_DRM_FORMAT_RGB888:
-		return version >= 1;
-	case WL_DRM_FORMAT_BGR888:
-		return version >= 1;
-	case WL_DRM_FORMAT_XRGB8888:
-		return version >= 1;
-	case WL_DRM_FORMAT_XBGR8888:
-		return version >= 1;
-	case WL_DRM_FORMAT_RGBX8888:
-		return version >= 1;
-	case WL_DRM_FORMAT_BGRX8888:
-		return version >= 1;
-	case WL_DRM_FORMAT_ARGB8888:
-		return version >= 1;
-	case WL_DRM_FORMAT_ABGR8888:
-		return version >= 1;
-	case WL_DRM_FORMAT_RGBA8888:
-		return version >= 1;
-	case WL_DRM_FORMAT_BGRA8888:
-		return version >= 1;
-	case WL_DRM_FORMAT_XRGB2101010:
-		return version >= 1;
-	case WL_DRM_FORMAT_XBGR2101010:
-		return version >= 1;
-	case WL_DRM_FORMAT_RGBX1010102:
-		return version >= 1;
-	case WL_DRM_FORMAT_BGRX1010102:
-		return version >= 1;
-	case WL_DRM_FORMAT_ARGB2101010:
-		return version >= 1;
-	case WL_DRM_FORMAT_ABGR2101010:
-		return version >= 1;
-	case WL_DRM_FORMAT_RGBA1010102:
-		return version >= 1;
-	case WL_DRM_FORMAT_BGRA1010102:
-		return version >= 1;
-	case WL_DRM_FORMAT_YUYV:
-		return version >= 1;
-	case WL_DRM_FORMAT_YVYU:
-		return version >= 1;
-	case WL_DRM_FORMAT_UYVY:
-		return version >= 1;
-	case WL_DRM_FORMAT_VYUY:
-		return version >= 1;
-	case WL_DRM_FORMAT_AYUV:
-		return version >= 1;
-	case WL_DRM_FORMAT_XYUV8888:
-		return version >= 1;
-	case WL_DRM_FORMAT_NV12:
-		return version >= 1;
-	case WL_DRM_FORMAT_NV21:
-		return version >= 1;
-	case WL_DRM_FORMAT_NV16:
-		return version >= 1;
-	case WL_DRM_FORMAT_NV61:
-		return version >= 1;
-	case WL_DRM_FORMAT_YUV410:
-		return version >= 1;
-	case WL_DRM_FORMAT_YVU410:
-		return version >= 1;
-	case WL_DRM_FORMAT_YUV411:
-		return version >= 1;
-	case WL_DRM_FORMAT_YVU411:
-		return version >= 1;
-	case WL_DRM_FORMAT_YUV420:
-		return version >= 1;
-	case WL_DRM_FORMAT_YVU420:
-		return version >= 1;
-	case WL_DRM_FORMAT_YUV422:
-		return version >= 1;
-	case WL_DRM_FORMAT_YVU422:
-		return version >= 1;
-	case WL_DRM_FORMAT_YUV444:
-		return version >= 1;
-	case WL_DRM_FORMAT_YVU444:
-		return version >= 1;
-	case WL_DRM_FORMAT_ABGR16F:
-		return version >= 1;
-	case WL_DRM_FORMAT_XBGR16F:
-		return version >= 1;
-	default:
-		return false;
-	}
-}
+
 #endif /* WL_DRM_FORMAT_ENUM_IS_VALID */
 
 #ifndef WL_DRM_CAPABILITY_ENUM
@@ -26651,22 +24132,7 @@ enum wl_drm_capability {
 
 #ifndef WL_DRM_CAPABILITY_ENUM_IS_VALID
 #define WL_DRM_CAPABILITY_ENUM_IS_VALID
-/**
- * @ingroup iface_wl_drm
- * Validate a wl_drm capability value.
- *
- * @return true on success, false on error.
- * @ref wl_drm_capability
- */
-static inline bool
-wl_drm_capability_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case WL_DRM_CAPABILITY_PRIME:
-		return version >= 1;
-	default:
-		return false;
-	}
-}
+
 #endif /* WL_DRM_CAPABILITY_ENUM_IS_VALID */
 
 /**
@@ -26966,11 +24432,7 @@ struct wlr_drm_lease_v1 *wlr_drm_lease_request_v1_grant(
  */
 void wlr_drm_lease_request_v1_reject(struct wlr_drm_lease_request_v1 *request);
 
-/**
- * Revokes a client's lease request. The output will still be available to
- * lease until withdrawn by the compositor.
- */
-void wlr_drm_lease_v1_revoke(struct wlr_drm_lease_v1 *lease);
+
 
 #endif
 
@@ -27424,26 +24886,7 @@ enum wp_drm_lease_request_v1_error {
 
 #ifndef WP_DRM_LEASE_REQUEST_V1_ERROR_ENUM_IS_VALID
 #define WP_DRM_LEASE_REQUEST_V1_ERROR_ENUM_IS_VALID
-/**
- * @ingroup iface_wp_drm_lease_request_v1
- * Validate a wp_drm_lease_request_v1 error value.
- *
- * @return true on success, false on error.
- * @ref wp_drm_lease_request_v1_error
- */
-static inline bool
-wp_drm_lease_request_v1_error_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case WP_DRM_LEASE_REQUEST_V1_ERROR_WRONG_DEVICE:
-		return version >= 1;
-	case WP_DRM_LEASE_REQUEST_V1_ERROR_DUPLICATE_CONNECTOR:
-		return version >= 1;
-	case WP_DRM_LEASE_REQUEST_V1_ERROR_EMPTY_LEASE:
-		return version >= 1;
-	default:
-		return false;
-	}
-}
+
 #endif /* WP_DRM_LEASE_REQUEST_V1_ERROR_ENUM_IS_VALID */
 
 /**
@@ -27793,22 +25236,7 @@ enum zwlr_export_dmabuf_frame_v1_flags {
 
 #ifndef ZWLR_EXPORT_DMABUF_FRAME_V1_FLAGS_ENUM_IS_VALID
 #define ZWLR_EXPORT_DMABUF_FRAME_V1_FLAGS_ENUM_IS_VALID
-/**
- * @ingroup iface_zwlr_export_dmabuf_frame_v1
- * Validate a zwlr_export_dmabuf_frame_v1 flags value.
- *
- * @return true on success, false on error.
- * @ref zwlr_export_dmabuf_frame_v1_flags
- */
-static inline bool
-zwlr_export_dmabuf_frame_v1_flags_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case ZWLR_EXPORT_DMABUF_FRAME_V1_FLAGS_TRANSIENT:
-		return version >= 1;
-	default:
-		return false;
-	}
-}
+
 #endif /* ZWLR_EXPORT_DMABUF_FRAME_V1_FLAGS_ENUM_IS_VALID */
 
 #ifndef ZWLR_EXPORT_DMABUF_FRAME_V1_CANCEL_REASON_ENUM
@@ -27837,26 +25265,7 @@ enum zwlr_export_dmabuf_frame_v1_cancel_reason {
 
 #ifndef ZWLR_EXPORT_DMABUF_FRAME_V1_CANCEL_REASON_ENUM_IS_VALID
 #define ZWLR_EXPORT_DMABUF_FRAME_V1_CANCEL_REASON_ENUM_IS_VALID
-/**
- * @ingroup iface_zwlr_export_dmabuf_frame_v1
- * Validate a zwlr_export_dmabuf_frame_v1 cancel_reason value.
- *
- * @return true on success, false on error.
- * @ref zwlr_export_dmabuf_frame_v1_cancel_reason
- */
-static inline bool
-zwlr_export_dmabuf_frame_v1_cancel_reason_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case ZWLR_EXPORT_DMABUF_FRAME_V1_CANCEL_REASON_TEMPORARY:
-		return version >= 1;
-	case ZWLR_EXPORT_DMABUF_FRAME_V1_CANCEL_REASON_PERMANENT:
-		return version >= 1;
-	case ZWLR_EXPORT_DMABUF_FRAME_V1_CANCEL_REASON_RESIZING:
-		return version >= 1;
-	default:
-		return false;
-	}
-}
+
 #endif /* ZWLR_EXPORT_DMABUF_FRAME_V1_CANCEL_REASON_ENUM_IS_VALID */
 
 /**
@@ -28247,22 +25656,7 @@ enum ext_data_control_device_v1_error {
 
 #ifndef EXT_DATA_CONTROL_DEVICE_V1_ERROR_ENUM_IS_VALID
 #define EXT_DATA_CONTROL_DEVICE_V1_ERROR_ENUM_IS_VALID
-/**
- * @ingroup iface_ext_data_control_device_v1
- * Validate a ext_data_control_device_v1 error value.
- *
- * @return true on success, false on error.
- * @ref ext_data_control_device_v1_error
- */
-static inline bool
-ext_data_control_device_v1_error_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case EXT_DATA_CONTROL_DEVICE_V1_ERROR_USED_SOURCE:
-		return version >= 1;
-	default:
-		return false;
-	}
-}
+
 #endif /* EXT_DATA_CONTROL_DEVICE_V1_ERROR_ENUM_IS_VALID */
 
 /**
@@ -28403,22 +25797,7 @@ enum ext_data_control_source_v1_error {
 
 #ifndef EXT_DATA_CONTROL_SOURCE_V1_ERROR_ENUM_IS_VALID
 #define EXT_DATA_CONTROL_SOURCE_V1_ERROR_ENUM_IS_VALID
-/**
- * @ingroup iface_ext_data_control_source_v1
- * Validate a ext_data_control_source_v1 error value.
- *
- * @return true on success, false on error.
- * @ref ext_data_control_source_v1_error
- */
-static inline bool
-ext_data_control_source_v1_error_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case EXT_DATA_CONTROL_SOURCE_V1_ERROR_INVALID_OFFER:
-		return version >= 1;
-	default:
-		return false;
-	}
-}
+
 #endif /* EXT_DATA_CONTROL_SOURCE_V1_ERROR_ENUM_IS_VALID */
 
 /**
@@ -29134,22 +26513,7 @@ enum ext_image_copy_capture_manager_v1_error {
 
 #ifndef EXT_IMAGE_COPY_CAPTURE_MANAGER_V1_ERROR_ENUM_IS_VALID
 #define EXT_IMAGE_COPY_CAPTURE_MANAGER_V1_ERROR_ENUM_IS_VALID
-/**
- * @ingroup iface_ext_image_copy_capture_manager_v1
- * Validate a ext_image_copy_capture_manager_v1 error value.
- *
- * @return true on success, false on error.
- * @ref ext_image_copy_capture_manager_v1_error
- */
-static inline bool
-ext_image_copy_capture_manager_v1_error_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case EXT_IMAGE_COPY_CAPTURE_MANAGER_V1_ERROR_INVALID_OPTION:
-		return version >= 1;
-	default:
-		return false;
-	}
-}
+
 #endif /* EXT_IMAGE_COPY_CAPTURE_MANAGER_V1_ERROR_ENUM_IS_VALID */
 
 #ifndef EXT_IMAGE_COPY_CAPTURE_MANAGER_V1_OPTIONS_ENUM
@@ -29164,20 +26528,7 @@ enum ext_image_copy_capture_manager_v1_options {
 
 #ifndef EXT_IMAGE_COPY_CAPTURE_MANAGER_V1_OPTIONS_ENUM_IS_VALID
 #define EXT_IMAGE_COPY_CAPTURE_MANAGER_V1_OPTIONS_ENUM_IS_VALID
-/**
- * @ingroup iface_ext_image_copy_capture_manager_v1
- * Validate a ext_image_copy_capture_manager_v1 options value.
- *
- * @return true on success, false on error.
- * @ref ext_image_copy_capture_manager_v1_options
- */
-static inline bool
-ext_image_copy_capture_manager_v1_options_is_valid(uint32_t value, uint32_t version) {
-	uint32_t valid = 0;
-	if (version >= 1)
-		valid |= EXT_IMAGE_COPY_CAPTURE_MANAGER_V1_OPTIONS_PAINT_CURSORS;
-	return (value & ~valid) == 0;
-}
+
 #endif /* EXT_IMAGE_COPY_CAPTURE_MANAGER_V1_OPTIONS_ENUM_IS_VALID */
 
 /**
@@ -29250,22 +26601,7 @@ enum ext_image_copy_capture_session_v1_error {
 
 #ifndef EXT_IMAGE_COPY_CAPTURE_SESSION_V1_ERROR_ENUM_IS_VALID
 #define EXT_IMAGE_COPY_CAPTURE_SESSION_V1_ERROR_ENUM_IS_VALID
-/**
- * @ingroup iface_ext_image_copy_capture_session_v1
- * Validate a ext_image_copy_capture_session_v1 error value.
- *
- * @return true on success, false on error.
- * @ref ext_image_copy_capture_session_v1_error
- */
-static inline bool
-ext_image_copy_capture_session_v1_error_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case EXT_IMAGE_COPY_CAPTURE_SESSION_V1_ERROR_DUPLICATE_FRAME:
-		return version >= 1;
-	default:
-		return false;
-	}
-}
+
 #endif /* EXT_IMAGE_COPY_CAPTURE_SESSION_V1_ERROR_ENUM_IS_VALID */
 
 /**
@@ -29432,26 +26768,7 @@ enum ext_image_copy_capture_frame_v1_error {
 
 #ifndef EXT_IMAGE_COPY_CAPTURE_FRAME_V1_ERROR_ENUM_IS_VALID
 #define EXT_IMAGE_COPY_CAPTURE_FRAME_V1_ERROR_ENUM_IS_VALID
-/**
- * @ingroup iface_ext_image_copy_capture_frame_v1
- * Validate a ext_image_copy_capture_frame_v1 error value.
- *
- * @return true on success, false on error.
- * @ref ext_image_copy_capture_frame_v1_error
- */
-static inline bool
-ext_image_copy_capture_frame_v1_error_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case EXT_IMAGE_COPY_CAPTURE_FRAME_V1_ERROR_NO_BUFFER:
-		return version >= 1;
-	case EXT_IMAGE_COPY_CAPTURE_FRAME_V1_ERROR_INVALID_BUFFER_DAMAGE:
-		return version >= 1;
-	case EXT_IMAGE_COPY_CAPTURE_FRAME_V1_ERROR_ALREADY_CAPTURED:
-		return version >= 1;
-	default:
-		return false;
-	}
-}
+
 #endif /* EXT_IMAGE_COPY_CAPTURE_FRAME_V1_ERROR_ENUM_IS_VALID */
 
 #ifndef EXT_IMAGE_COPY_CAPTURE_FRAME_V1_FAILURE_REASON_ENUM
@@ -29484,26 +26801,7 @@ enum ext_image_copy_capture_frame_v1_failure_reason {
 
 #ifndef EXT_IMAGE_COPY_CAPTURE_FRAME_V1_FAILURE_REASON_ENUM_IS_VALID
 #define EXT_IMAGE_COPY_CAPTURE_FRAME_V1_FAILURE_REASON_ENUM_IS_VALID
-/**
- * @ingroup iface_ext_image_copy_capture_frame_v1
- * Validate a ext_image_copy_capture_frame_v1 failure_reason value.
- *
- * @return true on success, false on error.
- * @ref ext_image_copy_capture_frame_v1_failure_reason
- */
-static inline bool
-ext_image_copy_capture_frame_v1_failure_reason_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case EXT_IMAGE_COPY_CAPTURE_FRAME_V1_FAILURE_REASON_UNKNOWN:
-		return version >= 1;
-	case EXT_IMAGE_COPY_CAPTURE_FRAME_V1_FAILURE_REASON_BUFFER_CONSTRAINTS:
-		return version >= 1;
-	case EXT_IMAGE_COPY_CAPTURE_FRAME_V1_FAILURE_REASON_STOPPED:
-		return version >= 1;
-	default:
-		return false;
-	}
-}
+
 #endif /* EXT_IMAGE_COPY_CAPTURE_FRAME_V1_FAILURE_REASON_ENUM_IS_VALID */
 
 /**
@@ -29709,22 +27007,7 @@ enum ext_image_copy_capture_cursor_session_v1_error {
 
 #ifndef EXT_IMAGE_COPY_CAPTURE_CURSOR_SESSION_V1_ERROR_ENUM_IS_VALID
 #define EXT_IMAGE_COPY_CAPTURE_CURSOR_SESSION_V1_ERROR_ENUM_IS_VALID
-/**
- * @ingroup iface_ext_image_copy_capture_cursor_session_v1
- * Validate a ext_image_copy_capture_cursor_session_v1 error value.
- *
- * @return true on success, false on error.
- * @ref ext_image_copy_capture_cursor_session_v1_error
- */
-static inline bool
-ext_image_copy_capture_cursor_session_v1_error_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case EXT_IMAGE_COPY_CAPTURE_CURSOR_SESSION_V1_ERROR_DUPLICATE_SESSION:
-		return version >= 1;
-	default:
-		return false;
-	}
-}
+
 #endif /* EXT_IMAGE_COPY_CAPTURE_CURSOR_SESSION_V1_ERROR_ENUM_IS_VALID */
 
 /**
@@ -29980,15 +27263,11 @@ void wlr_ext_workspace_handle_v1_set_group(
 	struct wlr_ext_workspace_group_handle_v1 *group);
 void wlr_ext_workspace_handle_v1_set_name(
 	struct wlr_ext_workspace_handle_v1 *workspace, const char *name);
-void wlr_ext_workspace_handle_v1_set_coordinates(
-	struct wlr_ext_workspace_handle_v1 *workspace,
-	const uint32_t *coords, size_t coords_len);
+
 void wlr_ext_workspace_handle_v1_set_active(
 	struct wlr_ext_workspace_handle_v1 *workspace, bool enabled);
-void wlr_ext_workspace_handle_v1_set_urgent(
-	struct wlr_ext_workspace_handle_v1 *workspace, bool enabled);
-void wlr_ext_workspace_handle_v1_set_hidden(
-	struct wlr_ext_workspace_handle_v1 *workspace, bool enabled);
+
+
 
 #endif
 
@@ -30310,20 +27589,7 @@ enum ext_workspace_group_handle_v1_group_capabilities {
 
 #ifndef EXT_WORKSPACE_GROUP_HANDLE_V1_GROUP_CAPABILITIES_ENUM_IS_VALID
 #define EXT_WORKSPACE_GROUP_HANDLE_V1_GROUP_CAPABILITIES_ENUM_IS_VALID
-/**
- * @ingroup iface_ext_workspace_group_handle_v1
- * Validate a ext_workspace_group_handle_v1 group_capabilities value.
- *
- * @return true on success, false on error.
- * @ref ext_workspace_group_handle_v1_group_capabilities
- */
-static inline bool
-ext_workspace_group_handle_v1_group_capabilities_is_valid(uint32_t value, uint32_t version) {
-	uint32_t valid = 0;
-	if (version >= 1)
-		valid |= EXT_WORKSPACE_GROUP_HANDLE_V1_GROUP_CAPABILITIES_CREATE_WORKSPACE;
-	return (value & ~valid) == 0;
-}
+
 #endif /* EXT_WORKSPACE_GROUP_HANDLE_V1_GROUP_CAPABILITIES_ENUM_IS_VALID */
 
 /**
@@ -30495,24 +27761,7 @@ enum ext_workspace_handle_v1_state {
 
 #ifndef EXT_WORKSPACE_HANDLE_V1_STATE_ENUM_IS_VALID
 #define EXT_WORKSPACE_HANDLE_V1_STATE_ENUM_IS_VALID
-/**
- * @ingroup iface_ext_workspace_handle_v1
- * Validate a ext_workspace_handle_v1 state value.
- *
- * @return true on success, false on error.
- * @ref ext_workspace_handle_v1_state
- */
-static inline bool
-ext_workspace_handle_v1_state_is_valid(uint32_t value, uint32_t version) {
-	uint32_t valid = 0;
-	if (version >= 1)
-		valid |= EXT_WORKSPACE_HANDLE_V1_STATE_ACTIVE;
-	if (version >= 1)
-		valid |= EXT_WORKSPACE_HANDLE_V1_STATE_URGENT;
-	if (version >= 1)
-		valid |= EXT_WORKSPACE_HANDLE_V1_STATE_HIDDEN;
-	return (value & ~valid) == 0;
-}
+
 #endif /* EXT_WORKSPACE_HANDLE_V1_STATE_ENUM_IS_VALID */
 
 #ifndef EXT_WORKSPACE_HANDLE_V1_WORKSPACE_CAPABILITIES_ENUM
@@ -30539,26 +27788,7 @@ enum ext_workspace_handle_v1_workspace_capabilities {
 
 #ifndef EXT_WORKSPACE_HANDLE_V1_WORKSPACE_CAPABILITIES_ENUM_IS_VALID
 #define EXT_WORKSPACE_HANDLE_V1_WORKSPACE_CAPABILITIES_ENUM_IS_VALID
-/**
- * @ingroup iface_ext_workspace_handle_v1
- * Validate a ext_workspace_handle_v1 workspace_capabilities value.
- *
- * @return true on success, false on error.
- * @ref ext_workspace_handle_v1_workspace_capabilities
- */
-static inline bool
-ext_workspace_handle_v1_workspace_capabilities_is_valid(uint32_t value, uint32_t version) {
-	uint32_t valid = 0;
-	if (version >= 1)
-		valid |= EXT_WORKSPACE_HANDLE_V1_WORKSPACE_CAPABILITIES_ACTIVATE;
-	if (version >= 1)
-		valid |= EXT_WORKSPACE_HANDLE_V1_WORKSPACE_CAPABILITIES_DEACTIVATE;
-	if (version >= 1)
-		valid |= EXT_WORKSPACE_HANDLE_V1_WORKSPACE_CAPABILITIES_REMOVE;
-	if (version >= 1)
-		valid |= EXT_WORKSPACE_HANDLE_V1_WORKSPACE_CAPABILITIES_ASSIGN;
-	return (value & ~valid) == 0;
-}
+
 #endif /* EXT_WORKSPACE_HANDLE_V1_WORKSPACE_CAPABILITIES_ENUM_IS_VALID */
 
 /**
@@ -31137,28 +28367,7 @@ enum zwlr_foreign_toplevel_handle_v1_state {
 
 #ifndef ZWLR_FOREIGN_TOPLEVEL_HANDLE_V1_STATE_ENUM_IS_VALID
 #define ZWLR_FOREIGN_TOPLEVEL_HANDLE_V1_STATE_ENUM_IS_VALID
-/**
- * @ingroup iface_zwlr_foreign_toplevel_handle_v1
- * Validate a zwlr_foreign_toplevel_handle_v1 state value.
- *
- * @return true on success, false on error.
- * @ref zwlr_foreign_toplevel_handle_v1_state
- */
-static inline bool
-zwlr_foreign_toplevel_handle_v1_state_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case ZWLR_FOREIGN_TOPLEVEL_HANDLE_V1_STATE_MAXIMIZED:
-		return version >= 1;
-	case ZWLR_FOREIGN_TOPLEVEL_HANDLE_V1_STATE_MINIMIZED:
-		return version >= 1;
-	case ZWLR_FOREIGN_TOPLEVEL_HANDLE_V1_STATE_ACTIVATED:
-		return version >= 1;
-	case ZWLR_FOREIGN_TOPLEVEL_HANDLE_V1_STATE_FULLSCREEN:
-		return version >= 2;
-	default:
-		return false;
-	}
-}
+
 #endif /* ZWLR_FOREIGN_TOPLEVEL_HANDLE_V1_STATE_ENUM_IS_VALID */
 
 #ifndef ZWLR_FOREIGN_TOPLEVEL_HANDLE_V1_ERROR_ENUM
@@ -31173,22 +28382,7 @@ enum zwlr_foreign_toplevel_handle_v1_error {
 
 #ifndef ZWLR_FOREIGN_TOPLEVEL_HANDLE_V1_ERROR_ENUM_IS_VALID
 #define ZWLR_FOREIGN_TOPLEVEL_HANDLE_V1_ERROR_ENUM_IS_VALID
-/**
- * @ingroup iface_zwlr_foreign_toplevel_handle_v1
- * Validate a zwlr_foreign_toplevel_handle_v1 error value.
- *
- * @return true on success, false on error.
- * @ref zwlr_foreign_toplevel_handle_v1_error
- */
-static inline bool
-zwlr_foreign_toplevel_handle_v1_error_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case ZWLR_FOREIGN_TOPLEVEL_HANDLE_V1_ERROR_INVALID_RECTANGLE:
-		return version >= 1;
-	default:
-		return false;
-	}
-}
+
 #endif /* ZWLR_FOREIGN_TOPLEVEL_HANDLE_V1_ERROR_ENUM_IS_VALID */
 
 /**
@@ -31616,22 +28810,7 @@ enum wp_fractional_scale_manager_v1_error {
 
 #ifndef WP_FRACTIONAL_SCALE_MANAGER_V1_ERROR_ENUM_IS_VALID
 #define WP_FRACTIONAL_SCALE_MANAGER_V1_ERROR_ENUM_IS_VALID
-/**
- * @ingroup iface_wp_fractional_scale_manager_v1
- * Validate a wp_fractional_scale_manager_v1 error value.
- *
- * @return true on success, false on error.
- * @ref wp_fractional_scale_manager_v1_error
- */
-static inline bool
-wp_fractional_scale_manager_v1_error_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case WP_FRACTIONAL_SCALE_MANAGER_V1_ERROR_FRACTIONAL_SCALE_EXISTS:
-		return version >= 1;
-	default:
-		return false;
-	}
-}
+
 #endif /* WP_FRACTIONAL_SCALE_MANAGER_V1_ERROR_ENUM_IS_VALID */
 
 /**
@@ -31892,22 +29071,7 @@ enum zwlr_gamma_control_v1_error {
 
 #ifndef ZWLR_GAMMA_CONTROL_V1_ERROR_ENUM_IS_VALID
 #define ZWLR_GAMMA_CONTROL_V1_ERROR_ENUM_IS_VALID
-/**
- * @ingroup iface_zwlr_gamma_control_v1
- * Validate a zwlr_gamma_control_v1 error value.
- *
- * @return true on success, false on error.
- * @ref zwlr_gamma_control_v1_error
- */
-static inline bool
-zwlr_gamma_control_v1_error_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case ZWLR_GAMMA_CONTROL_V1_ERROR_INVALID_GAMMA:
-		return version >= 1;
-	default:
-		return false;
-	}
-}
+
 #endif /* ZWLR_GAMMA_CONTROL_V1_ERROR_ENUM_IS_VALID */
 
 /**
@@ -32383,22 +29547,7 @@ enum zwp_input_method_v2_error {
 
 #ifndef ZWP_INPUT_METHOD_V2_ERROR_ENUM_IS_VALID
 #define ZWP_INPUT_METHOD_V2_ERROR_ENUM_IS_VALID
-/**
- * @ingroup iface_zwp_input_method_v2
- * Validate a zwp_input_method_v2 error value.
- *
- * @return true on success, false on error.
- * @ref zwp_input_method_v2_error
- */
-static inline bool
-zwp_input_method_v2_error_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case ZWP_INPUT_METHOD_V2_ERROR_ROLE:
-		return version >= 1;
-	default:
-		return false;
-	}
-}
+
 #endif /* ZWP_INPUT_METHOD_V2_ERROR_ENUM_IS_VALID */
 
 /**
@@ -32920,7 +30069,6 @@ ssize_t set_remove(uint32_t values[], size_t *len, size_t cap, uint32_t target);
 #endif
 
 
-
 /* ===== header: include/wlr/types/wlr_keyboard_group.h ===== */
 /*
  * This an unstable interface of wlroots. No guarantees are made regarding the
@@ -32974,8 +30122,7 @@ struct wlr_keyboard_group *wlr_keyboard_group_from_wlr_keyboard(
 bool wlr_keyboard_group_add_keyboard(struct wlr_keyboard_group *group,
 		struct wlr_keyboard *keyboard);
 
-void wlr_keyboard_group_remove_keyboard(struct wlr_keyboard_group *group,
-		struct wlr_keyboard *keyboard);
+
 
 void wlr_keyboard_group_destroy(struct wlr_keyboard_group *group);
 
@@ -33459,38 +30606,7 @@ enum zwp_linux_buffer_params_v1_error {
 
 #ifndef ZWP_LINUX_BUFFER_PARAMS_V1_ERROR_ENUM_IS_VALID
 #define ZWP_LINUX_BUFFER_PARAMS_V1_ERROR_ENUM_IS_VALID
-/**
- * @ingroup iface_zwp_linux_buffer_params_v1
- * Validate a zwp_linux_buffer_params_v1 error value.
- *
- * @return true on success, false on error.
- * @ref zwp_linux_buffer_params_v1_error
- */
-static inline bool
-zwp_linux_buffer_params_v1_error_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case ZWP_LINUX_BUFFER_PARAMS_V1_ERROR_ALREADY_USED:
-		return version >= 1;
-	case ZWP_LINUX_BUFFER_PARAMS_V1_ERROR_PLANE_IDX:
-		return version >= 1;
-	case ZWP_LINUX_BUFFER_PARAMS_V1_ERROR_PLANE_SET:
-		return version >= 1;
-	case ZWP_LINUX_BUFFER_PARAMS_V1_ERROR_INCOMPLETE:
-		return version >= 1;
-	case ZWP_LINUX_BUFFER_PARAMS_V1_ERROR_INVALID_FORMAT:
-		return version >= 1;
-	case ZWP_LINUX_BUFFER_PARAMS_V1_ERROR_INVALID_DIMENSIONS:
-		return version >= 1;
-	case ZWP_LINUX_BUFFER_PARAMS_V1_ERROR_OUT_OF_BOUNDS:
-		return version >= 1;
-	case ZWP_LINUX_BUFFER_PARAMS_V1_ERROR_INVALID_WL_BUFFER:
-		return version >= 1;
-	case ZWP_LINUX_BUFFER_PARAMS_V1_ERROR_INVALID_DEV_T_SIZE:
-		return version >= 1;
-	default:
-		return false;
-	}
-}
+
 #endif /* ZWP_LINUX_BUFFER_PARAMS_V1_ERROR_ENUM_IS_VALID */
 
 #ifndef ZWP_LINUX_BUFFER_PARAMS_V1_FLAGS_ENUM
@@ -33827,22 +30943,7 @@ enum zwp_linux_dmabuf_feedback_v1_tranche_flags {
 
 #ifndef ZWP_LINUX_DMABUF_FEEDBACK_V1_TRANCHE_FLAGS_ENUM_IS_VALID
 #define ZWP_LINUX_DMABUF_FEEDBACK_V1_TRANCHE_FLAGS_ENUM_IS_VALID
-/**
- * @ingroup iface_zwp_linux_dmabuf_feedback_v1
- * Validate a zwp_linux_dmabuf_feedback_v1 tranche_flags value.
- *
- * @return true on success, false on error.
- * @ref zwp_linux_dmabuf_feedback_v1_tranche_flags
- */
-static inline bool
-zwp_linux_dmabuf_feedback_v1_tranche_flags_is_valid(uint32_t value, uint32_t version) {
-	uint32_t valid = 0;
-	if (version >= 4)
-		valid |= ZWP_LINUX_DMABUF_FEEDBACK_V1_TRANCHE_FLAGS_SCANOUT;
-	if (version >= 6)
-		valid |= ZWP_LINUX_DMABUF_FEEDBACK_V1_TRANCHE_FLAGS_SAMPLING;
-	return (value & ~valid) == 0;
-}
+
 #endif /* ZWP_LINUX_DMABUF_FEEDBACK_V1_TRANCHE_FLAGS_ENUM_IS_VALID */
 
 /**
@@ -34215,24 +31316,7 @@ enum wp_linux_drm_syncobj_manager_v1_error {
 
 #ifndef WP_LINUX_DRM_SYNCOBJ_MANAGER_V1_ERROR_ENUM_IS_VALID
 #define WP_LINUX_DRM_SYNCOBJ_MANAGER_V1_ERROR_ENUM_IS_VALID
-/**
- * @ingroup iface_wp_linux_drm_syncobj_manager_v1
- * Validate a wp_linux_drm_syncobj_manager_v1 error value.
- *
- * @return true on success, false on error.
- * @ref wp_linux_drm_syncobj_manager_v1_error
- */
-static inline bool
-wp_linux_drm_syncobj_manager_v1_error_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case WP_LINUX_DRM_SYNCOBJ_MANAGER_V1_ERROR_SURFACE_EXISTS:
-		return version >= 1;
-	case WP_LINUX_DRM_SYNCOBJ_MANAGER_V1_ERROR_INVALID_TIMELINE:
-		return version >= 1;
-	default:
-		return false;
-	}
-}
+
 #endif /* WP_LINUX_DRM_SYNCOBJ_MANAGER_V1_ERROR_ENUM_IS_VALID */
 
 /**
@@ -34357,32 +31441,7 @@ enum wp_linux_drm_syncobj_surface_v1_error {
 
 #ifndef WP_LINUX_DRM_SYNCOBJ_SURFACE_V1_ERROR_ENUM_IS_VALID
 #define WP_LINUX_DRM_SYNCOBJ_SURFACE_V1_ERROR_ENUM_IS_VALID
-/**
- * @ingroup iface_wp_linux_drm_syncobj_surface_v1
- * Validate a wp_linux_drm_syncobj_surface_v1 error value.
- *
- * @return true on success, false on error.
- * @ref wp_linux_drm_syncobj_surface_v1_error
- */
-static inline bool
-wp_linux_drm_syncobj_surface_v1_error_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case WP_LINUX_DRM_SYNCOBJ_SURFACE_V1_ERROR_NO_SURFACE:
-		return version >= 1;
-	case WP_LINUX_DRM_SYNCOBJ_SURFACE_V1_ERROR_UNSUPPORTED_BUFFER:
-		return version >= 1;
-	case WP_LINUX_DRM_SYNCOBJ_SURFACE_V1_ERROR_NO_BUFFER:
-		return version >= 1;
-	case WP_LINUX_DRM_SYNCOBJ_SURFACE_V1_ERROR_NO_ACQUIRE_POINT:
-		return version >= 1;
-	case WP_LINUX_DRM_SYNCOBJ_SURFACE_V1_ERROR_NO_RELEASE_POINT:
-		return version >= 1;
-	case WP_LINUX_DRM_SYNCOBJ_SURFACE_V1_ERROR_CONFLICTING_POINTS:
-		return version >= 1;
-	default:
-		return false;
-	}
-}
+
 #endif /* WP_LINUX_DRM_SYNCOBJ_SURFACE_V1_ERROR_ENUM_IS_VALID */
 
 /**
@@ -34679,17 +31738,7 @@ void wlr_output_head_v1_state_apply(
 	const struct wlr_output_head_v1_state *head_state,
 	struct wlr_output_state *output_state);
 
-/**
- * Build an array of struct wlr_output_state reflecting the new configuration.
- *
- * The states_len pointer will be populated with the number of elements in the
- * array. The caller is responsible for freeing the array.
- *
- * The returned array can be passed to wlr_backend_test() and
- * wlr_backend_commit().
- */
-struct wlr_backend_output_state *wlr_output_configuration_v1_build_state(
-	const struct wlr_output_configuration_v1 *config, size_t *states_len);
+
 
 #endif
 
@@ -35070,24 +32119,7 @@ enum zwlr_output_head_v1_adaptive_sync_state {
 
 #ifndef ZWLR_OUTPUT_HEAD_V1_ADAPTIVE_SYNC_STATE_ENUM_IS_VALID
 #define ZWLR_OUTPUT_HEAD_V1_ADAPTIVE_SYNC_STATE_ENUM_IS_VALID
-/**
- * @ingroup iface_zwlr_output_head_v1
- * Validate a zwlr_output_head_v1 adaptive_sync_state value.
- *
- * @return true on success, false on error.
- * @ref zwlr_output_head_v1_adaptive_sync_state
- */
-static inline bool
-zwlr_output_head_v1_adaptive_sync_state_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case ZWLR_OUTPUT_HEAD_V1_ADAPTIVE_SYNC_STATE_DISABLED:
-		return version >= 1;
-	case ZWLR_OUTPUT_HEAD_V1_ADAPTIVE_SYNC_STATE_ENABLED:
-		return version >= 1;
-	default:
-		return false;
-	}
-}
+
 #endif /* ZWLR_OUTPUT_HEAD_V1_ADAPTIVE_SYNC_STATE_ENUM_IS_VALID */
 
 /**
@@ -35452,26 +32484,7 @@ enum zwlr_output_configuration_v1_error {
 
 #ifndef ZWLR_OUTPUT_CONFIGURATION_V1_ERROR_ENUM_IS_VALID
 #define ZWLR_OUTPUT_CONFIGURATION_V1_ERROR_ENUM_IS_VALID
-/**
- * @ingroup iface_zwlr_output_configuration_v1
- * Validate a zwlr_output_configuration_v1 error value.
- *
- * @return true on success, false on error.
- * @ref zwlr_output_configuration_v1_error
- */
-static inline bool
-zwlr_output_configuration_v1_error_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case ZWLR_OUTPUT_CONFIGURATION_V1_ERROR_ALREADY_CONFIGURED_HEAD:
-		return version >= 1;
-	case ZWLR_OUTPUT_CONFIGURATION_V1_ERROR_UNCONFIGURED_HEAD:
-		return version >= 1;
-	case ZWLR_OUTPUT_CONFIGURATION_V1_ERROR_ALREADY_USED:
-		return version >= 1;
-	default:
-		return false;
-	}
-}
+
 #endif /* ZWLR_OUTPUT_CONFIGURATION_V1_ERROR_ENUM_IS_VALID */
 
 /**
@@ -35653,32 +32666,7 @@ enum zwlr_output_configuration_head_v1_error {
 
 #ifndef ZWLR_OUTPUT_CONFIGURATION_HEAD_V1_ERROR_ENUM_IS_VALID
 #define ZWLR_OUTPUT_CONFIGURATION_HEAD_V1_ERROR_ENUM_IS_VALID
-/**
- * @ingroup iface_zwlr_output_configuration_head_v1
- * Validate a zwlr_output_configuration_head_v1 error value.
- *
- * @return true on success, false on error.
- * @ref zwlr_output_configuration_head_v1_error
- */
-static inline bool
-zwlr_output_configuration_head_v1_error_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case ZWLR_OUTPUT_CONFIGURATION_HEAD_V1_ERROR_ALREADY_SET:
-		return version >= 1;
-	case ZWLR_OUTPUT_CONFIGURATION_HEAD_V1_ERROR_INVALID_MODE:
-		return version >= 1;
-	case ZWLR_OUTPUT_CONFIGURATION_HEAD_V1_ERROR_INVALID_CUSTOM_MODE:
-		return version >= 1;
-	case ZWLR_OUTPUT_CONFIGURATION_HEAD_V1_ERROR_INVALID_TRANSFORM:
-		return version >= 1;
-	case ZWLR_OUTPUT_CONFIGURATION_HEAD_V1_ERROR_INVALID_SCALE:
-		return version >= 1;
-	case ZWLR_OUTPUT_CONFIGURATION_HEAD_V1_ERROR_INVALID_ADAPTIVE_SYNC_STATE:
-		return version >= 4;
-	default:
-		return false;
-	}
-}
+
 #endif /* ZWLR_OUTPUT_CONFIGURATION_HEAD_V1_ERROR_ENUM_IS_VALID */
 
 /**
@@ -35978,22 +32966,7 @@ enum zwlr_output_power_v1_error {
 
 #ifndef ZWLR_OUTPUT_POWER_V1_ERROR_ENUM_IS_VALID
 #define ZWLR_OUTPUT_POWER_V1_ERROR_ENUM_IS_VALID
-/**
- * @ingroup iface_zwlr_output_power_v1
- * Validate a zwlr_output_power_v1 error value.
- *
- * @return true on success, false on error.
- * @ref zwlr_output_power_v1_error
- */
-static inline bool
-zwlr_output_power_v1_error_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case ZWLR_OUTPUT_POWER_V1_ERROR_INVALID_MODE:
-		return version >= 1;
-	default:
-		return false;
-	}
-}
+
 #endif /* ZWLR_OUTPUT_POWER_V1_ERROR_ENUM_IS_VALID */
 
 /**
@@ -36476,22 +33449,7 @@ enum zwp_pointer_constraints_v1_error {
 
 #ifndef ZWP_POINTER_CONSTRAINTS_V1_ERROR_ENUM_IS_VALID
 #define ZWP_POINTER_CONSTRAINTS_V1_ERROR_ENUM_IS_VALID
-/**
- * @ingroup iface_zwp_pointer_constraints_v1
- * Validate a zwp_pointer_constraints_v1 error value.
- *
- * @return true on success, false on error.
- * @ref zwp_pointer_constraints_v1_error
- */
-static inline bool
-zwp_pointer_constraints_v1_error_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case ZWP_POINTER_CONSTRAINTS_V1_ERROR_ALREADY_CONSTRAINED:
-		return version >= 1;
-	default:
-		return false;
-	}
-}
+
 #endif /* ZWP_POINTER_CONSTRAINTS_V1_ERROR_ENUM_IS_VALID */
 
 #ifndef ZWP_POINTER_CONSTRAINTS_V1_LIFETIME_ENUM
@@ -36528,24 +33486,7 @@ enum zwp_pointer_constraints_v1_lifetime {
 
 #ifndef ZWP_POINTER_CONSTRAINTS_V1_LIFETIME_ENUM_IS_VALID
 #define ZWP_POINTER_CONSTRAINTS_V1_LIFETIME_ENUM_IS_VALID
-/**
- * @ingroup iface_zwp_pointer_constraints_v1
- * Validate a zwp_pointer_constraints_v1 lifetime value.
- *
- * @return true on success, false on error.
- * @ref zwp_pointer_constraints_v1_lifetime
- */
-static inline bool
-zwp_pointer_constraints_v1_lifetime_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case ZWP_POINTER_CONSTRAINTS_V1_LIFETIME_ONESHOT:
-		return version >= 1;
-	case ZWP_POINTER_CONSTRAINTS_V1_LIFETIME_PERSISTENT:
-		return version >= 1;
-	default:
-		return false;
-	}
-}
+
 #endif /* ZWP_POINTER_CONSTRAINTS_V1_LIFETIME_ENUM_IS_VALID */
 
 /**
@@ -37655,24 +34596,7 @@ enum wp_presentation_error {
 
 #ifndef WP_PRESENTATION_ERROR_ENUM_IS_VALID
 #define WP_PRESENTATION_ERROR_ENUM_IS_VALID
-/**
- * @ingroup iface_wp_presentation
- * Validate a wp_presentation error value.
- *
- * @return true on success, false on error.
- * @ref wp_presentation_error
- */
-static inline bool
-wp_presentation_error_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case WP_PRESENTATION_ERROR_INVALID_TIMESTAMP:
-		return version >= 1;
-	case WP_PRESENTATION_ERROR_INVALID_FLAG:
-		return version >= 1;
-	default:
-		return false;
-	}
-}
+
 #endif /* WP_PRESENTATION_ERROR_ENUM_IS_VALID */
 
 /**
@@ -37797,26 +34721,7 @@ enum wp_presentation_feedback_kind {
 
 #ifndef WP_PRESENTATION_FEEDBACK_KIND_ENUM_IS_VALID
 #define WP_PRESENTATION_FEEDBACK_KIND_ENUM_IS_VALID
-/**
- * @ingroup iface_wp_presentation_feedback
- * Validate a wp_presentation_feedback kind value.
- *
- * @return true on success, false on error.
- * @ref wp_presentation_feedback_kind
- */
-static inline bool
-wp_presentation_feedback_kind_is_valid(uint32_t value, uint32_t version) {
-	uint32_t valid = 0;
-	if (version >= 1)
-		valid |= WP_PRESENTATION_FEEDBACK_KIND_VSYNC;
-	if (version >= 1)
-		valid |= WP_PRESENTATION_FEEDBACK_KIND_HW_CLOCK;
-	if (version >= 1)
-		valid |= WP_PRESENTATION_FEEDBACK_KIND_HW_COMPLETION;
-	if (version >= 1)
-		valid |= WP_PRESENTATION_FEEDBACK_KIND_ZERO_COPY;
-	return (value & ~valid) == 0;
-}
+
 #endif /* WP_PRESENTATION_FEEDBACK_KIND_ENUM_IS_VALID */
 
 #define WP_PRESENTATION_FEEDBACK_SYNC_OUTPUT 0
@@ -38958,24 +35863,7 @@ enum zwlr_screencopy_frame_v1_error {
 
 #ifndef ZWLR_SCREENCOPY_FRAME_V1_ERROR_ENUM_IS_VALID
 #define ZWLR_SCREENCOPY_FRAME_V1_ERROR_ENUM_IS_VALID
-/**
- * @ingroup iface_zwlr_screencopy_frame_v1
- * Validate a zwlr_screencopy_frame_v1 error value.
- *
- * @return true on success, false on error.
- * @ref zwlr_screencopy_frame_v1_error
- */
-static inline bool
-zwlr_screencopy_frame_v1_error_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case ZWLR_SCREENCOPY_FRAME_V1_ERROR_ALREADY_USED:
-		return version >= 1;
-	case ZWLR_SCREENCOPY_FRAME_V1_ERROR_INVALID_BUFFER:
-		return version >= 1;
-	default:
-		return false;
-	}
-}
+
 #endif /* ZWLR_SCREENCOPY_FRAME_V1_ERROR_ENUM_IS_VALID */
 
 #ifndef ZWLR_SCREENCOPY_FRAME_V1_FLAGS_ENUM
@@ -38990,20 +35878,7 @@ enum zwlr_screencopy_frame_v1_flags {
 
 #ifndef ZWLR_SCREENCOPY_FRAME_V1_FLAGS_ENUM_IS_VALID
 #define ZWLR_SCREENCOPY_FRAME_V1_FLAGS_ENUM_IS_VALID
-/**
- * @ingroup iface_zwlr_screencopy_frame_v1
- * Validate a zwlr_screencopy_frame_v1 flags value.
- *
- * @return true on success, false on error.
- * @ref zwlr_screencopy_frame_v1_flags
- */
-static inline bool
-zwlr_screencopy_frame_v1_flags_is_valid(uint32_t value, uint32_t version) {
-	uint32_t valid = 0;
-	if (version >= 1)
-		valid |= ZWLR_SCREENCOPY_FRAME_V1_FLAGS_Y_INVERT;
-	return (value & ~valid) == 0;
-}
+
 #endif /* ZWLR_SCREENCOPY_FRAME_V1_FLAGS_ENUM_IS_VALID */
 
 /**
@@ -39404,24 +36279,7 @@ enum wp_security_context_manager_v1_error {
 
 #ifndef WP_SECURITY_CONTEXT_MANAGER_V1_ERROR_ENUM_IS_VALID
 #define WP_SECURITY_CONTEXT_MANAGER_V1_ERROR_ENUM_IS_VALID
-/**
- * @ingroup iface_wp_security_context_manager_v1
- * Validate a wp_security_context_manager_v1 error value.
- *
- * @return true on success, false on error.
- * @ref wp_security_context_manager_v1_error
- */
-static inline bool
-wp_security_context_manager_v1_error_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case WP_SECURITY_CONTEXT_MANAGER_V1_ERROR_INVALID_LISTEN_FD:
-		return version >= 1;
-	case WP_SECURITY_CONTEXT_MANAGER_V1_ERROR_NESTED:
-		return version >= 1;
-	default:
-		return false;
-	}
-}
+
 #endif /* WP_SECURITY_CONTEXT_MANAGER_V1_ERROR_ENUM_IS_VALID */
 
 /**
@@ -39496,26 +36354,7 @@ enum wp_security_context_v1_error {
 
 #ifndef WP_SECURITY_CONTEXT_V1_ERROR_ENUM_IS_VALID
 #define WP_SECURITY_CONTEXT_V1_ERROR_ENUM_IS_VALID
-/**
- * @ingroup iface_wp_security_context_v1
- * Validate a wp_security_context_v1 error value.
- *
- * @return true on success, false on error.
- * @ref wp_security_context_v1_error
- */
-static inline bool
-wp_security_context_v1_error_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case WP_SECURITY_CONTEXT_V1_ERROR_ALREADY_USED:
-		return version >= 1;
-	case WP_SECURITY_CONTEXT_V1_ERROR_ALREADY_SET:
-		return version >= 1;
-	case WP_SECURITY_CONTEXT_V1_ERROR_INVALID_METADATA:
-		return version >= 1;
-	default:
-		return false;
-	}
-}
+
 #endif /* WP_SECURITY_CONTEXT_V1_ERROR_ENUM_IS_VALID */
 
 /**
@@ -39847,26 +36686,7 @@ enum org_kde_kwin_server_decoration_manager_mode {
 
 #ifndef ORG_KDE_KWIN_SERVER_DECORATION_MANAGER_MODE_ENUM_IS_VALID
 #define ORG_KDE_KWIN_SERVER_DECORATION_MANAGER_MODE_ENUM_IS_VALID
-/**
- * @ingroup iface_org_kde_kwin_server_decoration_manager
- * Validate a org_kde_kwin_server_decoration_manager mode value.
- *
- * @return true on success, false on error.
- * @ref org_kde_kwin_server_decoration_manager_mode
- */
-static inline bool
-org_kde_kwin_server_decoration_manager_mode_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case ORG_KDE_KWIN_SERVER_DECORATION_MANAGER_MODE_NONE:
-		return version >= 1;
-	case ORG_KDE_KWIN_SERVER_DECORATION_MANAGER_MODE_CLIENT:
-		return version >= 1;
-	case ORG_KDE_KWIN_SERVER_DECORATION_MANAGER_MODE_SERVER:
-		return version >= 1;
-	default:
-		return false;
-	}
-}
+
 #endif /* ORG_KDE_KWIN_SERVER_DECORATION_MANAGER_MODE_ENUM_IS_VALID */
 
 /**
@@ -39943,26 +36763,7 @@ enum org_kde_kwin_server_decoration_mode {
 
 #ifndef ORG_KDE_KWIN_SERVER_DECORATION_MODE_ENUM_IS_VALID
 #define ORG_KDE_KWIN_SERVER_DECORATION_MODE_ENUM_IS_VALID
-/**
- * @ingroup iface_org_kde_kwin_server_decoration
- * Validate a org_kde_kwin_server_decoration mode value.
- *
- * @return true on success, false on error.
- * @ref org_kde_kwin_server_decoration_mode
- */
-static inline bool
-org_kde_kwin_server_decoration_mode_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case ORG_KDE_KWIN_SERVER_DECORATION_MODE_NONE:
-		return version >= 1;
-	case ORG_KDE_KWIN_SERVER_DECORATION_MODE_CLIENT:
-		return version >= 1;
-	case ORG_KDE_KWIN_SERVER_DECORATION_MODE_SERVER:
-		return version >= 1;
-	default:
-		return false;
-	}
-}
+
 #endif /* ORG_KDE_KWIN_SERVER_DECORATION_MODE_ENUM_IS_VALID */
 
 /**
@@ -40450,30 +37251,7 @@ enum ext_session_lock_v1_error {
 
 #ifndef EXT_SESSION_LOCK_V1_ERROR_ENUM_IS_VALID
 #define EXT_SESSION_LOCK_V1_ERROR_ENUM_IS_VALID
-/**
- * @ingroup iface_ext_session_lock_v1
- * Validate a ext_session_lock_v1 error value.
- *
- * @return true on success, false on error.
- * @ref ext_session_lock_v1_error
- */
-static inline bool
-ext_session_lock_v1_error_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case EXT_SESSION_LOCK_V1_ERROR_INVALID_DESTROY:
-		return version >= 1;
-	case EXT_SESSION_LOCK_V1_ERROR_INVALID_UNLOCK:
-		return version >= 1;
-	case EXT_SESSION_LOCK_V1_ERROR_ROLE:
-		return version >= 1;
-	case EXT_SESSION_LOCK_V1_ERROR_DUPLICATE_OUTPUT:
-		return version >= 1;
-	case EXT_SESSION_LOCK_V1_ERROR_ALREADY_CONSTRUCTED:
-		return version >= 1;
-	default:
-		return false;
-	}
-}
+
 #endif /* EXT_SESSION_LOCK_V1_ERROR_ENUM_IS_VALID */
 
 /**
@@ -40621,28 +37399,7 @@ enum ext_session_lock_surface_v1_error {
 
 #ifndef EXT_SESSION_LOCK_SURFACE_V1_ERROR_ENUM_IS_VALID
 #define EXT_SESSION_LOCK_SURFACE_V1_ERROR_ENUM_IS_VALID
-/**
- * @ingroup iface_ext_session_lock_surface_v1
- * Validate a ext_session_lock_surface_v1 error value.
- *
- * @return true on success, false on error.
- * @ref ext_session_lock_surface_v1_error
- */
-static inline bool
-ext_session_lock_surface_v1_error_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case EXT_SESSION_LOCK_SURFACE_V1_ERROR_COMMIT_BEFORE_FIRST_ACK:
-		return version >= 1;
-	case EXT_SESSION_LOCK_SURFACE_V1_ERROR_NULL_BUFFER:
-		return version >= 1;
-	case EXT_SESSION_LOCK_SURFACE_V1_ERROR_DIMENSIONS_MISMATCH:
-		return version >= 1;
-	case EXT_SESSION_LOCK_SURFACE_V1_ERROR_INVALID_SERIAL:
-		return version >= 1;
-	default:
-		return false;
-	}
-}
+
 #endif /* EXT_SESSION_LOCK_SURFACE_V1_ERROR_ENUM_IS_VALID */
 
 /**
@@ -40940,13 +37697,7 @@ struct wlr_tearing_control_manager_v1 {
 struct wlr_tearing_control_manager_v1 *wlr_tearing_control_manager_v1_create(
 	struct wl_display *display, uint32_t version);
 
-/**
- * Returns the tearing hint for a given surface
- */
-enum wp_tearing_control_v1_presentation_hint
-wlr_tearing_control_manager_v1_surface_hint_from_surface(
-	struct wlr_tearing_control_manager_v1 *manager,
-	struct wlr_surface *surface);
+
 
 #endif
 
@@ -41091,22 +37842,7 @@ enum wp_tearing_control_manager_v1_error {
 
 #ifndef WP_TEARING_CONTROL_MANAGER_V1_ERROR_ENUM_IS_VALID
 #define WP_TEARING_CONTROL_MANAGER_V1_ERROR_ENUM_IS_VALID
-/**
- * @ingroup iface_wp_tearing_control_manager_v1
- * Validate a wp_tearing_control_manager_v1 error value.
- *
- * @return true on success, false on error.
- * @ref wp_tearing_control_manager_v1_error
- */
-static inline bool
-wp_tearing_control_manager_v1_error_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case WP_TEARING_CONTROL_MANAGER_V1_ERROR_TEARING_CONTROL_EXISTS:
-		return version >= 1;
-	default:
-		return false;
-	}
-}
+
 #endif /* WP_TEARING_CONTROL_MANAGER_V1_ERROR_ENUM_IS_VALID */
 
 /**
@@ -41180,24 +37916,7 @@ enum wp_tearing_control_v1_presentation_hint {
 
 #ifndef WP_TEARING_CONTROL_V1_PRESENTATION_HINT_ENUM_IS_VALID
 #define WP_TEARING_CONTROL_V1_PRESENTATION_HINT_ENUM_IS_VALID
-/**
- * @ingroup iface_wp_tearing_control_v1
- * Validate a wp_tearing_control_v1 presentation_hint value.
- *
- * @return true on success, false on error.
- * @ref wp_tearing_control_v1_presentation_hint
- */
-static inline bool
-wp_tearing_control_v1_presentation_hint_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case WP_TEARING_CONTROL_V1_PRESENTATION_HINT_VSYNC:
-		return version >= 1;
-	case WP_TEARING_CONTROL_V1_PRESENTATION_HINT_ASYNC:
-		return version >= 1;
-	default:
-		return false;
-	}
-}
+
 #endif /* WP_TEARING_CONTROL_V1_PRESENTATION_HINT_ENUM_IS_VALID */
 
 /**
@@ -41536,24 +38255,7 @@ enum zwp_text_input_v3_change_cause {
 
 #ifndef ZWP_TEXT_INPUT_V3_CHANGE_CAUSE_ENUM_IS_VALID
 #define ZWP_TEXT_INPUT_V3_CHANGE_CAUSE_ENUM_IS_VALID
-/**
- * @ingroup iface_zwp_text_input_v3
- * Validate a zwp_text_input_v3 change_cause value.
- *
- * @return true on success, false on error.
- * @ref zwp_text_input_v3_change_cause
- */
-static inline bool
-zwp_text_input_v3_change_cause_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case ZWP_TEXT_INPUT_V3_CHANGE_CAUSE_INPUT_METHOD:
-		return version >= 1;
-	case ZWP_TEXT_INPUT_V3_CHANGE_CAUSE_OTHER:
-		return version >= 1;
-	default:
-		return false;
-	}
-}
+
 #endif /* ZWP_TEXT_INPUT_V3_CHANGE_CAUSE_ENUM_IS_VALID */
 
 #ifndef ZWP_TEXT_INPUT_V3_CONTENT_HINT_ENUM
@@ -41642,46 +38344,7 @@ enum zwp_text_input_v3_content_hint {
 
 #ifndef ZWP_TEXT_INPUT_V3_CONTENT_HINT_ENUM_IS_VALID
 #define ZWP_TEXT_INPUT_V3_CONTENT_HINT_ENUM_IS_VALID
-/**
- * @ingroup iface_zwp_text_input_v3
- * Validate a zwp_text_input_v3 content_hint value.
- *
- * @return true on success, false on error.
- * @ref zwp_text_input_v3_content_hint
- */
-static inline bool
-zwp_text_input_v3_content_hint_is_valid(uint32_t value, uint32_t version) {
-	uint32_t valid = 0;
-	if (version >= 1)
-		valid |= ZWP_TEXT_INPUT_V3_CONTENT_HINT_NONE;
-	if (version >= 1)
-		valid |= ZWP_TEXT_INPUT_V3_CONTENT_HINT_COMPLETION;
-	if (version >= 1)
-		valid |= ZWP_TEXT_INPUT_V3_CONTENT_HINT_SPELLCHECK;
-	if (version >= 1)
-		valid |= ZWP_TEXT_INPUT_V3_CONTENT_HINT_AUTO_CAPITALIZATION;
-	if (version >= 1)
-		valid |= ZWP_TEXT_INPUT_V3_CONTENT_HINT_LOWERCASE;
-	if (version >= 1)
-		valid |= ZWP_TEXT_INPUT_V3_CONTENT_HINT_UPPERCASE;
-	if (version >= 1)
-		valid |= ZWP_TEXT_INPUT_V3_CONTENT_HINT_TITLECASE;
-	if (version >= 1)
-		valid |= ZWP_TEXT_INPUT_V3_CONTENT_HINT_HIDDEN_TEXT;
-	if (version >= 1)
-		valid |= ZWP_TEXT_INPUT_V3_CONTENT_HINT_SENSITIVE_DATA;
-	if (version >= 1)
-		valid |= ZWP_TEXT_INPUT_V3_CONTENT_HINT_LATIN;
-	if (version >= 1)
-		valid |= ZWP_TEXT_INPUT_V3_CONTENT_HINT_MULTILINE;
-	if (version >= 2)
-		valid |= ZWP_TEXT_INPUT_V3_CONTENT_HINT_ON_SCREEN_INPUT_PROVIDED;
-	if (version >= 2)
-		valid |= ZWP_TEXT_INPUT_V3_CONTENT_HINT_NO_EMOJI;
-	if (version >= 2)
-		valid |= ZWP_TEXT_INPUT_V3_CONTENT_HINT_PREEDIT_SHOWN;
-	return (value & ~valid) == 0;
-}
+
 #endif /* ZWP_TEXT_INPUT_V3_CONTENT_HINT_ENUM_IS_VALID */
 
 #ifndef ZWP_TEXT_INPUT_V3_CONTENT_PURPOSE_ENUM
@@ -41758,48 +38421,7 @@ enum zwp_text_input_v3_content_purpose {
 
 #ifndef ZWP_TEXT_INPUT_V3_CONTENT_PURPOSE_ENUM_IS_VALID
 #define ZWP_TEXT_INPUT_V3_CONTENT_PURPOSE_ENUM_IS_VALID
-/**
- * @ingroup iface_zwp_text_input_v3
- * Validate a zwp_text_input_v3 content_purpose value.
- *
- * @return true on success, false on error.
- * @ref zwp_text_input_v3_content_purpose
- */
-static inline bool
-zwp_text_input_v3_content_purpose_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case ZWP_TEXT_INPUT_V3_CONTENT_PURPOSE_NORMAL:
-		return version >= 1;
-	case ZWP_TEXT_INPUT_V3_CONTENT_PURPOSE_ALPHA:
-		return version >= 1;
-	case ZWP_TEXT_INPUT_V3_CONTENT_PURPOSE_DIGITS:
-		return version >= 1;
-	case ZWP_TEXT_INPUT_V3_CONTENT_PURPOSE_NUMBER:
-		return version >= 1;
-	case ZWP_TEXT_INPUT_V3_CONTENT_PURPOSE_PHONE:
-		return version >= 1;
-	case ZWP_TEXT_INPUT_V3_CONTENT_PURPOSE_URL:
-		return version >= 1;
-	case ZWP_TEXT_INPUT_V3_CONTENT_PURPOSE_EMAIL:
-		return version >= 1;
-	case ZWP_TEXT_INPUT_V3_CONTENT_PURPOSE_NAME:
-		return version >= 1;
-	case ZWP_TEXT_INPUT_V3_CONTENT_PURPOSE_PASSWORD:
-		return version >= 1;
-	case ZWP_TEXT_INPUT_V3_CONTENT_PURPOSE_PIN:
-		return version >= 1;
-	case ZWP_TEXT_INPUT_V3_CONTENT_PURPOSE_DATE:
-		return version >= 1;
-	case ZWP_TEXT_INPUT_V3_CONTENT_PURPOSE_TIME:
-		return version >= 1;
-	case ZWP_TEXT_INPUT_V3_CONTENT_PURPOSE_DATETIME:
-		return version >= 1;
-	case ZWP_TEXT_INPUT_V3_CONTENT_PURPOSE_TERMINAL:
-		return version >= 1;
-	default:
-		return false;
-	}
-}
+
 #endif /* ZWP_TEXT_INPUT_V3_CONTENT_PURPOSE_ENUM_IS_VALID */
 
 #ifndef ZWP_TEXT_INPUT_V3_ERROR_ENUM
@@ -41814,22 +38436,7 @@ enum zwp_text_input_v3_error {
 
 #ifndef ZWP_TEXT_INPUT_V3_ERROR_ENUM_IS_VALID
 #define ZWP_TEXT_INPUT_V3_ERROR_ENUM_IS_VALID
-/**
- * @ingroup iface_zwp_text_input_v3
- * Validate a zwp_text_input_v3 error value.
- *
- * @return true on success, false on error.
- * @ref zwp_text_input_v3_error
- */
-static inline bool
-zwp_text_input_v3_error_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case ZWP_TEXT_INPUT_V3_ERROR_INVALID_ACTION:
-		return version >= 1;
-	default:
-		return false;
-	}
-}
+
 #endif /* ZWP_TEXT_INPUT_V3_ERROR_ENUM_IS_VALID */
 
 #ifndef ZWP_TEXT_INPUT_V3_ACTION_ENUM
@@ -41857,24 +38464,7 @@ enum zwp_text_input_v3_action {
 
 #ifndef ZWP_TEXT_INPUT_V3_ACTION_ENUM_IS_VALID
 #define ZWP_TEXT_INPUT_V3_ACTION_ENUM_IS_VALID
-/**
- * @ingroup iface_zwp_text_input_v3
- * Validate a zwp_text_input_v3 action value.
- *
- * @return true on success, false on error.
- * @ref zwp_text_input_v3_action
- */
-static inline bool
-zwp_text_input_v3_action_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case ZWP_TEXT_INPUT_V3_ACTION_NONE:
-		return version >= 1;
-	case ZWP_TEXT_INPUT_V3_ACTION_SUBMIT:
-		return version >= 1;
-	default:
-		return false;
-	}
-}
+
 #endif /* ZWP_TEXT_INPUT_V3_ACTION_ENUM_IS_VALID */
 
 #ifndef ZWP_TEXT_INPUT_V3_PREEDIT_HINT_ENUM
@@ -41919,34 +38509,7 @@ enum zwp_text_input_v3_preedit_hint {
 
 #ifndef ZWP_TEXT_INPUT_V3_PREEDIT_HINT_ENUM_IS_VALID
 #define ZWP_TEXT_INPUT_V3_PREEDIT_HINT_ENUM_IS_VALID
-/**
- * @ingroup iface_zwp_text_input_v3
- * Validate a zwp_text_input_v3 preedit_hint value.
- *
- * @return true on success, false on error.
- * @ref zwp_text_input_v3_preedit_hint
- */
-static inline bool
-zwp_text_input_v3_preedit_hint_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case ZWP_TEXT_INPUT_V3_PREEDIT_HINT_WHOLE:
-		return version >= 1;
-	case ZWP_TEXT_INPUT_V3_PREEDIT_HINT_SELECTION:
-		return version >= 1;
-	case ZWP_TEXT_INPUT_V3_PREEDIT_HINT_PREDICTION:
-		return version >= 1;
-	case ZWP_TEXT_INPUT_V3_PREEDIT_HINT_PREFIX:
-		return version >= 1;
-	case ZWP_TEXT_INPUT_V3_PREEDIT_HINT_SUFFIX:
-		return version >= 1;
-	case ZWP_TEXT_INPUT_V3_PREEDIT_HINT_SPELLING_ERROR:
-		return version >= 1;
-	case ZWP_TEXT_INPUT_V3_PREEDIT_HINT_COMPOSE_ERROR:
-		return version >= 1;
-	default:
-		return false;
-	}
-}
+
 #endif /* ZWP_TEXT_INPUT_V3_PREEDIT_HINT_ENUM_IS_VALID */
 
 /**
@@ -42374,44 +38937,6 @@ zwp_text_input_v3_send_done(struct wl_resource *resource_, uint32_t serial)
 	wl_resource_post_event(resource_, ZWP_TEXT_INPUT_V3_DONE, serial);
 }
 
-/**
- * @ingroup iface_zwp_text_input_v3
- * Sends an action event to the client owning the resource.
- * @param resource_ The client's resource
- * @param action action performed
- * @param serial serial number of the action event
- */
-static inline void
-zwp_text_input_v3_send_action(struct wl_resource *resource_, uint32_t action, uint32_t serial)
-{
-	wl_resource_post_event(resource_, ZWP_TEXT_INPUT_V3_ACTION, action, serial);
-}
-
-/**
- * @ingroup iface_zwp_text_input_v3
- * Sends an language event to the client owning the resource.
- * @param resource_ The client's resource
- * @param language new language set by IME
- */
-static inline void
-zwp_text_input_v3_send_language(struct wl_resource *resource_, const char *language)
-{
-	wl_resource_post_event(resource_, ZWP_TEXT_INPUT_V3_LANGUAGE, language);
-}
-
-/**
- * @ingroup iface_zwp_text_input_v3
- * Sends an preedit_hint event to the client owning the resource.
- * @param resource_ The client's resource
- * @param start starting point of the affected substring
- * @param end end point of the affected substring
- * @param hint hint to apply
- */
-static inline void
-zwp_text_input_v3_send_preedit_hint(struct wl_resource *resource_, uint32_t start, uint32_t end, uint32_t hint)
-{
-	wl_resource_post_event(resource_, ZWP_TEXT_INPUT_V3_PREEDIT_HINT, start, end, hint);
-}
 
 /**
  * @ingroup iface_zwp_text_input_manager_v3
@@ -42712,22 +39237,7 @@ enum wp_viewporter_error {
 
 #ifndef WP_VIEWPORTER_ERROR_ENUM_IS_VALID
 #define WP_VIEWPORTER_ERROR_ENUM_IS_VALID
-/**
- * @ingroup iface_wp_viewporter
- * Validate a wp_viewporter error value.
- *
- * @return true on success, false on error.
- * @ref wp_viewporter_error
- */
-static inline bool
-wp_viewporter_error_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case WP_VIEWPORTER_ERROR_VIEWPORT_EXISTS:
-		return version >= 1;
-	default:
-		return false;
-	}
-}
+
 #endif /* WP_VIEWPORTER_ERROR_ENUM_IS_VALID */
 
 /**
@@ -42797,28 +39307,7 @@ enum wp_viewport_error {
 
 #ifndef WP_VIEWPORT_ERROR_ENUM_IS_VALID
 #define WP_VIEWPORT_ERROR_ENUM_IS_VALID
-/**
- * @ingroup iface_wp_viewport
- * Validate a wp_viewport error value.
- *
- * @return true on success, false on error.
- * @ref wp_viewport_error
- */
-static inline bool
-wp_viewport_error_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case WP_VIEWPORT_ERROR_BAD_VALUE:
-		return version >= 1;
-	case WP_VIEWPORT_ERROR_BAD_SIZE:
-		return version >= 1;
-	case WP_VIEWPORT_ERROR_OUT_OF_BUFFER:
-		return version >= 1;
-	case WP_VIEWPORT_ERROR_NO_SURFACE:
-		return version >= 1;
-	default:
-		return false;
-	}
-}
+
 #endif /* WP_VIEWPORT_ERROR_ENUM_IS_VALID */
 
 /**
@@ -43082,24 +39571,7 @@ enum zwp_virtual_keyboard_v1_error {
 
 #ifndef ZWP_VIRTUAL_KEYBOARD_V1_ERROR_ENUM_IS_VALID
 #define ZWP_VIRTUAL_KEYBOARD_V1_ERROR_ENUM_IS_VALID
-/**
- * @ingroup iface_zwp_virtual_keyboard_v1
- * Validate a zwp_virtual_keyboard_v1 error value.
- *
- * @return true on success, false on error.
- * @ref zwp_virtual_keyboard_v1_error
- */
-static inline bool
-zwp_virtual_keyboard_v1_error_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case ZWP_VIRTUAL_KEYBOARD_V1_ERROR_NO_KEYMAP:
-		return version >= 1;
-	case ZWP_VIRTUAL_KEYBOARD_V1_ERROR_INVALID_KEYMAP_FORMAT:
-		return version >= 1;
-	default:
-		return false;
-	}
-}
+
 #endif /* ZWP_VIRTUAL_KEYBOARD_V1_ERROR_ENUM_IS_VALID */
 
 /**
@@ -43201,22 +39673,7 @@ enum zwp_virtual_keyboard_manager_v1_error {
 
 #ifndef ZWP_VIRTUAL_KEYBOARD_MANAGER_V1_ERROR_ENUM_IS_VALID
 #define ZWP_VIRTUAL_KEYBOARD_MANAGER_V1_ERROR_ENUM_IS_VALID
-/**
- * @ingroup iface_zwp_virtual_keyboard_manager_v1
- * Validate a zwp_virtual_keyboard_manager_v1 error value.
- *
- * @return true on success, false on error.
- * @ref zwp_virtual_keyboard_manager_v1_error
- */
-static inline bool
-zwp_virtual_keyboard_manager_v1_error_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case ZWP_VIRTUAL_KEYBOARD_MANAGER_V1_ERROR_UNAUTHORIZED:
-		return version >= 1;
-	default:
-		return false;
-	}
-}
+
 #endif /* ZWP_VIRTUAL_KEYBOARD_MANAGER_V1_ERROR_ENUM_IS_VALID */
 
 /**
@@ -43410,24 +39867,7 @@ enum zwlr_virtual_pointer_v1_error {
 
 #ifndef ZWLR_VIRTUAL_POINTER_V1_ERROR_ENUM_IS_VALID
 #define ZWLR_VIRTUAL_POINTER_V1_ERROR_ENUM_IS_VALID
-/**
- * @ingroup iface_zwlr_virtual_pointer_v1
- * Validate a zwlr_virtual_pointer_v1 error value.
- *
- * @return true on success, false on error.
- * @ref zwlr_virtual_pointer_v1_error
- */
-static inline bool
-zwlr_virtual_pointer_v1_error_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case ZWLR_VIRTUAL_POINTER_V1_ERROR_INVALID_AXIS:
-		return version >= 1;
-	case ZWLR_VIRTUAL_POINTER_V1_ERROR_INVALID_AXIS_SOURCE:
-		return version >= 1;
-	default:
-		return false;
-	}
-}
+
 #endif /* ZWLR_VIRTUAL_POINTER_V1_ERROR_ENUM_IS_VALID */
 
 /**
@@ -43720,22 +40160,16 @@ struct wlr_xdg_activation_v1_request_activate_event {
 struct wlr_xdg_activation_v1 *wlr_xdg_activation_v1_create(
 	struct wl_display *display);
 
-struct wlr_xdg_activation_token_v1 *wlr_xdg_activation_token_v1_create(
-		struct wlr_xdg_activation_v1 *activation);
+
 
 void wlr_xdg_activation_token_v1_destroy(
 		struct wlr_xdg_activation_token_v1 *token);
 
-struct wlr_xdg_activation_token_v1 *wlr_xdg_activation_v1_find_token(
-		struct wlr_xdg_activation_v1 *activation, const char *token_str);
 
-// Get a string suitable for exporting to launched clients
-const char *wlr_xdg_activation_token_v1_get_name(
-		struct wlr_xdg_activation_token_v1 *token);
 
-// Add a token to the pool of known tokens
-struct wlr_xdg_activation_token_v1 *wlr_xdg_activation_v1_add_token(
-		struct wlr_xdg_activation_v1 *activation, const char *token_str);
+
+
+
 
 #endif
 
@@ -43969,22 +40403,7 @@ enum xdg_activation_token_v1_error {
 
 #ifndef XDG_ACTIVATION_TOKEN_V1_ERROR_ENUM_IS_VALID
 #define XDG_ACTIVATION_TOKEN_V1_ERROR_ENUM_IS_VALID
-/**
- * @ingroup iface_xdg_activation_token_v1
- * Validate a xdg_activation_token_v1 error value.
- *
- * @return true on success, false on error.
- * @ref xdg_activation_token_v1_error
- */
-static inline bool
-xdg_activation_token_v1_error_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case XDG_ACTIVATION_TOKEN_V1_ERROR_ALREADY_USED:
-		return version >= 1;
-	default:
-		return false;
-	}
-}
+
 #endif /* XDG_ACTIVATION_TOKEN_V1_ERROR_ENUM_IS_VALID */
 
 /**
@@ -44417,28 +40836,7 @@ enum zxdg_toplevel_decoration_v1_error {
 
 #ifndef ZXDG_TOPLEVEL_DECORATION_V1_ERROR_ENUM_IS_VALID
 #define ZXDG_TOPLEVEL_DECORATION_V1_ERROR_ENUM_IS_VALID
-/**
- * @ingroup iface_zxdg_toplevel_decoration_v1
- * Validate a zxdg_toplevel_decoration_v1 error value.
- *
- * @return true on success, false on error.
- * @ref zxdg_toplevel_decoration_v1_error
- */
-static inline bool
-zxdg_toplevel_decoration_v1_error_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case ZXDG_TOPLEVEL_DECORATION_V1_ERROR_UNCONFIGURED_BUFFER:
-		return version >= 1;
-	case ZXDG_TOPLEVEL_DECORATION_V1_ERROR_ALREADY_CONSTRUCTED:
-		return version >= 1;
-	case ZXDG_TOPLEVEL_DECORATION_V1_ERROR_ORPHANED:
-		return version >= 1;
-	case ZXDG_TOPLEVEL_DECORATION_V1_ERROR_INVALID_MODE:
-		return version >= 1;
-	default:
-		return false;
-	}
-}
+
 #endif /* ZXDG_TOPLEVEL_DECORATION_V1_ERROR_ENUM_IS_VALID */
 
 #ifndef ZXDG_TOPLEVEL_DECORATION_V1_MODE_ENUM
@@ -44464,24 +40862,7 @@ enum zxdg_toplevel_decoration_v1_mode {
 
 #ifndef ZXDG_TOPLEVEL_DECORATION_V1_MODE_ENUM_IS_VALID
 #define ZXDG_TOPLEVEL_DECORATION_V1_MODE_ENUM_IS_VALID
-/**
- * @ingroup iface_zxdg_toplevel_decoration_v1
- * Validate a zxdg_toplevel_decoration_v1 mode value.
- *
- * @return true on success, false on error.
- * @ref zxdg_toplevel_decoration_v1_mode
- */
-static inline bool
-zxdg_toplevel_decoration_v1_mode_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case ZXDG_TOPLEVEL_DECORATION_V1_MODE_CLIENT_SIDE:
-		return version >= 1;
-	case ZXDG_TOPLEVEL_DECORATION_V1_MODE_SERVER_SIDE:
-		return version >= 1;
-	default:
-		return false;
-	}
-}
+
 #endif /* ZXDG_TOPLEVEL_DECORATION_V1_MODE_ENUM_IS_VALID */
 
 /**
@@ -44779,22 +41160,7 @@ enum xdg_wm_dialog_v1_error {
 
 #ifndef XDG_WM_DIALOG_V1_ERROR_ENUM_IS_VALID
 #define XDG_WM_DIALOG_V1_ERROR_ENUM_IS_VALID
-/**
- * @ingroup iface_xdg_wm_dialog_v1
- * Validate a xdg_wm_dialog_v1 error value.
- *
- * @return true on success, false on error.
- * @ref xdg_wm_dialog_v1_error
- */
-static inline bool
-xdg_wm_dialog_v1_error_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case XDG_WM_DIALOG_V1_ERROR_ALREADY_USED:
-		return version >= 1;
-	default:
-		return false;
-	}
-}
+
 #endif /* XDG_WM_DIALOG_V1_ERROR_ENUM_IS_VALID */
 
 /**
@@ -45682,22 +42048,7 @@ enum zxdg_exporter_v2_error {
 
 #ifndef ZXDG_EXPORTER_V2_ERROR_ENUM_IS_VALID
 #define ZXDG_EXPORTER_V2_ERROR_ENUM_IS_VALID
-/**
- * @ingroup iface_zxdg_exporter_v2
- * Validate a zxdg_exporter_v2 error value.
- *
- * @return true on success, false on error.
- * @ref zxdg_exporter_v2_error
- */
-static inline bool
-zxdg_exporter_v2_error_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case ZXDG_EXPORTER_V2_ERROR_INVALID_SURFACE:
-		return version >= 1;
-	default:
-		return false;
-	}
-}
+
 #endif /* ZXDG_EXPORTER_V2_ERROR_ENUM_IS_VALID */
 
 /**
@@ -45845,22 +42196,7 @@ enum zxdg_imported_v2_error {
 
 #ifndef ZXDG_IMPORTED_V2_ERROR_ENUM_IS_VALID
 #define ZXDG_IMPORTED_V2_ERROR_ENUM_IS_VALID
-/**
- * @ingroup iface_zxdg_imported_v2
- * Validate a zxdg_imported_v2 error value.
- *
- * @return true on success, false on error.
- * @ref zxdg_imported_v2_error
- */
-static inline bool
-zxdg_imported_v2_error_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case ZXDG_IMPORTED_V2_ERROR_INVALID_SURFACE:
-		return version >= 1;
-	default:
-		return false;
-	}
-}
+
 #endif /* ZXDG_IMPORTED_V2_ERROR_ENUM_IS_VALID */
 
 /**
@@ -46682,34 +43018,7 @@ enum xdg_wm_base_error {
 
 #ifndef XDG_WM_BASE_ERROR_ENUM_IS_VALID
 #define XDG_WM_BASE_ERROR_ENUM_IS_VALID
-/**
- * @ingroup iface_xdg_wm_base
- * Validate a xdg_wm_base error value.
- *
- * @return true on success, false on error.
- * @ref xdg_wm_base_error
- */
-static inline bool
-xdg_wm_base_error_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case XDG_WM_BASE_ERROR_ROLE:
-		return version >= 1;
-	case XDG_WM_BASE_ERROR_DEFUNCT_SURFACES:
-		return version >= 1;
-	case XDG_WM_BASE_ERROR_NOT_THE_TOPMOST_POPUP:
-		return version >= 1;
-	case XDG_WM_BASE_ERROR_INVALID_POPUP_PARENT:
-		return version >= 1;
-	case XDG_WM_BASE_ERROR_INVALID_SURFACE_STATE:
-		return version >= 1;
-	case XDG_WM_BASE_ERROR_INVALID_POSITIONER:
-		return version >= 1;
-	case XDG_WM_BASE_ERROR_UNRESPONSIVE:
-		return version >= 1;
-	default:
-		return false;
-	}
-}
+
 #endif /* XDG_WM_BASE_ERROR_ENUM_IS_VALID */
 
 /**
@@ -46801,17 +43110,6 @@ struct xdg_wm_base_interface {
 #undef XDG_WM_BASE_PONG_SINCE_VERSION
 #define XDG_WM_BASE_PONG_SINCE_VERSION 1
 
-/**
- * @ingroup iface_xdg_wm_base
- * Sends an ping event to the client owning the resource.
- * @param resource_ The client's resource
- * @param serial pass this to the pong request
- */
-static inline void
-xdg_wm_base_send_ping(struct wl_resource *resource_, uint32_t serial)
-{
-	wl_resource_post_event(resource_, XDG_WM_BASE_PING, serial);
-}
 
 #ifndef XDG_POSITIONER_ERROR_ENUM
 #undef XDG_POSITIONER_ERROR_ENUM
@@ -46826,22 +43124,7 @@ enum xdg_positioner_error {
 
 #ifndef XDG_POSITIONER_ERROR_ENUM_IS_VALID
 #define XDG_POSITIONER_ERROR_ENUM_IS_VALID
-/**
- * @ingroup iface_xdg_positioner
- * Validate a xdg_positioner error value.
- *
- * @return true on success, false on error.
- * @ref xdg_positioner_error
- */
-static inline bool
-xdg_positioner_error_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case XDG_POSITIONER_ERROR_INVALID_INPUT:
-		return version >= 1;
-	default:
-		return false;
-	}
-}
+
 #endif /* XDG_POSITIONER_ERROR_ENUM_IS_VALID */
 
 #ifndef XDG_POSITIONER_ANCHOR_ENUM
@@ -47351,32 +43634,7 @@ enum xdg_surface_error {
 
 #ifndef XDG_SURFACE_ERROR_ENUM_IS_VALID
 #define XDG_SURFACE_ERROR_ENUM_IS_VALID
-/**
- * @ingroup iface_xdg_surface
- * Validate a xdg_surface error value.
- *
- * @return true on success, false on error.
- * @ref xdg_surface_error
- */
-static inline bool
-xdg_surface_error_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case XDG_SURFACE_ERROR_NOT_CONSTRUCTED:
-		return version >= 1;
-	case XDG_SURFACE_ERROR_ALREADY_CONSTRUCTED:
-		return version >= 1;
-	case XDG_SURFACE_ERROR_UNCONFIGURED_BUFFER:
-		return version >= 1;
-	case XDG_SURFACE_ERROR_INVALID_SERIAL:
-		return version >= 1;
-	case XDG_SURFACE_ERROR_INVALID_SIZE:
-		return version >= 1;
-	case XDG_SURFACE_ERROR_DEFUNCT_ROLE_OBJECT:
-		return version >= 1;
-	default:
-		return false;
-	}
-}
+
 #endif /* XDG_SURFACE_ERROR_ENUM_IS_VALID */
 
 /**
@@ -47593,26 +43851,7 @@ enum xdg_toplevel_error {
 
 #ifndef XDG_TOPLEVEL_ERROR_ENUM_IS_VALID
 #define XDG_TOPLEVEL_ERROR_ENUM_IS_VALID
-/**
- * @ingroup iface_xdg_toplevel
- * Validate a xdg_toplevel error value.
- *
- * @return true on success, false on error.
- * @ref xdg_toplevel_error
- */
-static inline bool
-xdg_toplevel_error_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case XDG_TOPLEVEL_ERROR_INVALID_RESIZE_EDGE:
-		return version >= 1;
-	case XDG_TOPLEVEL_ERROR_INVALID_PARENT:
-		return version >= 1;
-	case XDG_TOPLEVEL_ERROR_INVALID_SIZE:
-		return version >= 1;
-	default:
-		return false;
-	}
-}
+
 #endif /* XDG_TOPLEVEL_ERROR_ENUM_IS_VALID */
 
 #ifndef XDG_TOPLEVEL_RESIZE_EDGE_ENUM
@@ -47874,46 +44113,7 @@ enum xdg_toplevel_state {
 
 #ifndef XDG_TOPLEVEL_STATE_ENUM_IS_VALID
 #define XDG_TOPLEVEL_STATE_ENUM_IS_VALID
-/**
- * @ingroup iface_xdg_toplevel
- * Validate a xdg_toplevel state value.
- *
- * @return true on success, false on error.
- * @ref xdg_toplevel_state
- */
-static inline bool
-xdg_toplevel_state_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case XDG_TOPLEVEL_STATE_MAXIMIZED:
-		return version >= 1;
-	case XDG_TOPLEVEL_STATE_FULLSCREEN:
-		return version >= 1;
-	case XDG_TOPLEVEL_STATE_RESIZING:
-		return version >= 1;
-	case XDG_TOPLEVEL_STATE_ACTIVATED:
-		return version >= 1;
-	case XDG_TOPLEVEL_STATE_TILED_LEFT:
-		return version >= 2;
-	case XDG_TOPLEVEL_STATE_TILED_RIGHT:
-		return version >= 2;
-	case XDG_TOPLEVEL_STATE_TILED_TOP:
-		return version >= 2;
-	case XDG_TOPLEVEL_STATE_TILED_BOTTOM:
-		return version >= 2;
-	case XDG_TOPLEVEL_STATE_SUSPENDED:
-		return version >= 6;
-	case XDG_TOPLEVEL_STATE_CONSTRAINED_LEFT:
-		return version >= 7;
-	case XDG_TOPLEVEL_STATE_CONSTRAINED_RIGHT:
-		return version >= 7;
-	case XDG_TOPLEVEL_STATE_CONSTRAINED_TOP:
-		return version >= 7;
-	case XDG_TOPLEVEL_STATE_CONSTRAINED_BOTTOM:
-		return version >= 7;
-	default:
-		return false;
-	}
-}
+
 #endif /* XDG_TOPLEVEL_STATE_ENUM_IS_VALID */
 
 #ifndef XDG_TOPLEVEL_WM_CAPABILITIES_ENUM
@@ -47941,28 +44141,7 @@ enum xdg_toplevel_wm_capabilities {
 
 #ifndef XDG_TOPLEVEL_WM_CAPABILITIES_ENUM_IS_VALID
 #define XDG_TOPLEVEL_WM_CAPABILITIES_ENUM_IS_VALID
-/**
- * @ingroup iface_xdg_toplevel
- * Validate a xdg_toplevel wm_capabilities value.
- *
- * @return true on success, false on error.
- * @ref xdg_toplevel_wm_capabilities
- */
-static inline bool
-xdg_toplevel_wm_capabilities_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case XDG_TOPLEVEL_WM_CAPABILITIES_WINDOW_MENU:
-		return version >= 1;
-	case XDG_TOPLEVEL_WM_CAPABILITIES_MAXIMIZE:
-		return version >= 1;
-	case XDG_TOPLEVEL_WM_CAPABILITIES_FULLSCREEN:
-		return version >= 1;
-	case XDG_TOPLEVEL_WM_CAPABILITIES_MINIMIZE:
-		return version >= 1;
-	default:
-		return false;
-	}
-}
+
 #endif /* XDG_TOPLEVEL_WM_CAPABILITIES_ENUM_IS_VALID */
 
 /**
@@ -48528,22 +44707,7 @@ enum xdg_popup_error {
 
 #ifndef XDG_POPUP_ERROR_ENUM_IS_VALID
 #define XDG_POPUP_ERROR_ENUM_IS_VALID
-/**
- * @ingroup iface_xdg_popup
- * Validate a xdg_popup error value.
- *
- * @return true on success, false on error.
- * @ref xdg_popup_error
- */
-static inline bool
-xdg_popup_error_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case XDG_POPUP_ERROR_INVALID_GRAB:
-		return version >= 1;
-	default:
-		return false;
-	}
-}
+
 #endif /* XDG_POPUP_ERROR_ENUM_IS_VALID */
 
 /**
@@ -49521,22 +45685,7 @@ enum xwayland_shell_v1_error {
 
 #ifndef XWAYLAND_SHELL_V1_ERROR_ENUM_IS_VALID
 #define XWAYLAND_SHELL_V1_ERROR_ENUM_IS_VALID
-/**
- * @ingroup iface_xwayland_shell_v1
- * Validate a xwayland_shell_v1 error value.
- *
- * @return true on success, false on error.
- * @ref xwayland_shell_v1_error
- */
-static inline bool
-xwayland_shell_v1_error_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case XWAYLAND_SHELL_V1_ERROR_ROLE:
-		return version >= 1;
-	default:
-		return false;
-	}
-}
+
 #endif /* XWAYLAND_SHELL_V1_ERROR_ENUM_IS_VALID */
 
 /**
@@ -49598,24 +45747,7 @@ enum xwayland_surface_v1_error {
 
 #ifndef XWAYLAND_SURFACE_V1_ERROR_ENUM_IS_VALID
 #define XWAYLAND_SURFACE_V1_ERROR_ENUM_IS_VALID
-/**
- * @ingroup iface_xwayland_surface_v1
- * Validate a xwayland_surface_v1 error value.
- *
- * @return true on success, false on error.
- * @ref xwayland_surface_v1_error
- */
-static inline bool
-xwayland_surface_v1_error_is_valid(uint32_t value, uint32_t version) {
-	switch (value) {
-	case XWAYLAND_SURFACE_V1_ERROR_ALREADY_ASSOCIATED:
-		return version >= 1;
-	case XWAYLAND_SURFACE_V1_ERROR_INVALID_SERIAL:
-		return version >= 1;
-	default:
-		return false;
-	}
-}
+
 #endif /* XWAYLAND_SURFACE_V1_ERROR_ENUM_IS_VALID */
 
 /**
@@ -53597,7 +49729,6 @@ WL_PRIVATE const struct wl_interface wp_alpha_modifier_surface_v1_interface = {
 };
 
 
-
 /* ===== protocol: amalgamate-build/protocol/color-management-v1-protocol.c ===== */
 /* Generated by wayland-scanner 1.26.0 */
 
@@ -53836,7 +49967,6 @@ WL_PRIVATE const struct wl_interface wp_image_description_reference_v1_interface
 };
 
 
-
 /* ===== protocol: amalgamate-build/protocol/color-representation-v1-protocol.c ===== */
 /* Generated by wayland-scanner 1.26.0 */
 
@@ -53924,7 +50054,6 @@ WL_PRIVATE const struct wl_interface wp_color_representation_surface_v1_interfac
 };
 
 
-
 /* ===== protocol: amalgamate-build/protocol/cursor-shape-v1-protocol.c ===== */
 /* Generated by wayland-scanner 1.26.0 */
 
@@ -54002,7 +50131,6 @@ WL_PRIVATE const struct wl_interface wp_cursor_shape_device_v1_interface = {
 	2, WLR_amalgamate_build_protocol_cursor_shape_v1_protocol_c_wp_cursor_shape_device_v1_requests,
 	0, NULL,
 };
-
 
 
 /* ===== protocol: amalgamate-build/protocol/drm-lease-v1-protocol.c ===== */
@@ -54125,7 +50253,6 @@ WL_PRIVATE const struct wl_interface wp_drm_lease_v1_interface = {
 };
 
 
-
 /* ===== protocol: amalgamate-build/protocol/drm-protocol.c ===== */
 /* Generated by wayland-scanner 1.26.0 */
 
@@ -54225,7 +50352,6 @@ WL_PRIVATE const struct wl_interface wl_drm_interface = {
 	4, WLR_amalgamate_build_protocol_drm_protocol_c_wl_drm_requests,
 	4, WLR_amalgamate_build_protocol_drm_protocol_c_wl_drm_events,
 };
-
 
 
 /* ===== protocol: amalgamate-build/protocol/ext-data-control-v1-protocol.c ===== */
@@ -54356,7 +50482,6 @@ WL_PRIVATE const struct wl_interface ext_data_control_offer_v1_interface = {
 };
 
 
-
 /* ===== protocol: amalgamate-build/protocol/ext-foreign-toplevel-list-v1-protocol.c ===== */
 /* Generated by wayland-scanner 1.26.0 */
 
@@ -54447,7 +50572,6 @@ WL_PRIVATE const struct wl_interface ext_foreign_toplevel_handle_v1_interface = 
 };
 
 
-
 /* ===== protocol: amalgamate-build/protocol/ext-image-capture-source-v1-protocol.c ===== */
 /* Generated by wayland-scanner 1.26.0 */
 
@@ -54534,7 +50658,6 @@ WL_PRIVATE const struct wl_interface ext_foreign_toplevel_image_capture_source_m
 	2, WLR_amalgamate_build_protocol_ext_image_capture_source_v1_protocol_c_ext_foreign_toplevel_image_capture_source_manager_v1_requests,
 	0, NULL,
 };
-
 
 
 /* ===== protocol: amalgamate-build/protocol/ext-image-copy-capture-v1-protocol.c ===== */
@@ -54676,7 +50799,6 @@ WL_PRIVATE const struct wl_interface ext_image_copy_capture_cursor_session_v1_in
 };
 
 
-
 /* ===== protocol: amalgamate-build/protocol/ext-session-lock-v1-protocol.c ===== */
 /* Generated by wayland-scanner 1.26.0 */
 
@@ -54776,7 +50898,6 @@ WL_PRIVATE const struct wl_interface ext_session_lock_surface_v1_interface = {
 	2, WLR_amalgamate_build_protocol_ext_session_lock_v1_protocol_c_ext_session_lock_surface_v1_requests,
 	1, WLR_amalgamate_build_protocol_ext_session_lock_v1_protocol_c_ext_session_lock_surface_v1_events,
 };
-
 
 
 /* ===== protocol: amalgamate-build/protocol/ext-workspace-v1-protocol.c ===== */
@@ -54903,7 +51024,6 @@ WL_PRIVATE const struct wl_interface ext_workspace_handle_v1_interface = {
 };
 
 
-
 /* ===== protocol: amalgamate-build/protocol/fractional-scale-v1-protocol.c ===== */
 /* Generated by wayland-scanner 1.26.0 */
 
@@ -54980,7 +51100,6 @@ WL_PRIVATE const struct wl_interface wp_fractional_scale_v1_interface = {
 	1, WLR_amalgamate_build_protocol_fractional_scale_v1_protocol_c_wp_fractional_scale_v1_requests,
 	1, WLR_amalgamate_build_protocol_fractional_scale_v1_protocol_c_wp_fractional_scale_v1_events,
 };
-
 
 
 /* ===== protocol: amalgamate-build/protocol/input-method-unstable-v2-protocol.c ===== */
@@ -55120,7 +51239,6 @@ WL_PRIVATE const struct wl_interface zwp_input_method_manager_v2_interface = {
 };
 
 
-
 /* ===== protocol: amalgamate-build/protocol/linux-dmabuf-v1-protocol.c ===== */
 /* Generated by wayland-scanner 1.26.0 */
 
@@ -55246,7 +51364,6 @@ WL_PRIVATE const struct wl_interface zwp_linux_dmabuf_feedback_v1_interface = {
 };
 
 
-
 /* ===== protocol: amalgamate-build/protocol/linux-drm-syncobj-v1-protocol.c ===== */
 /* Generated by wayland-scanner 1.26.0 */
 
@@ -55343,7 +51460,6 @@ WL_PRIVATE const struct wl_interface wp_linux_drm_syncobj_surface_v1_interface =
 	3, WLR_amalgamate_build_protocol_linux_drm_syncobj_v1_protocol_c_wp_linux_drm_syncobj_surface_v1_requests,
 	0, NULL,
 };
-
 
 
 /* ===== protocol: amalgamate-build/protocol/pointer-constraints-unstable-v1-protocol.c ===== */
@@ -55457,7 +51573,6 @@ WL_PRIVATE const struct wl_interface zwp_confined_pointer_v1_interface = {
 	2, WLR_amalgamate_build_protocol_pointer_constraints_unstable_v1_protocol_c_zwp_confined_pointer_v1_requests,
 	2, WLR_amalgamate_build_protocol_pointer_constraints_unstable_v1_protocol_c_zwp_confined_pointer_v1_events,
 };
-
 
 
 /* ===== protocol: amalgamate-build/protocol/pointer-gestures-unstable-v1-protocol.c ===== */
@@ -55598,7 +51713,6 @@ WL_PRIVATE const struct wl_interface zwp_pointer_gesture_hold_v1_interface = {
 };
 
 
-
 /* ===== protocol: amalgamate-build/protocol/presentation-time-protocol.c ===== */
 /* Generated by wayland-scanner 1.26.0 */
 
@@ -55685,7 +51799,6 @@ WL_PRIVATE const struct wl_interface wp_presentation_feedback_interface = {
 	0, NULL,
 	3, WLR_amalgamate_build_protocol_presentation_time_protocol_c_wp_presentation_feedback_events,
 };
-
 
 
 /* ===== protocol: amalgamate-build/protocol/primary-selection-unstable-v1-protocol.c ===== */
@@ -55808,7 +51921,6 @@ WL_PRIVATE const struct wl_interface zwp_primary_selection_source_v1_interface =
 };
 
 
-
 /* ===== protocol: amalgamate-build/protocol/relative-pointer-unstable-v1-protocol.c ===== */
 /* Generated by wayland-scanner 1.26.0 */
 
@@ -55893,7 +52005,6 @@ WL_PRIVATE const struct wl_interface zwp_relative_pointer_v1_interface = {
 };
 
 
-
 /* ===== protocol: amalgamate-build/protocol/security-context-v1-protocol.c ===== */
 /* Generated by wayland-scanner 1.26.0 */
 
@@ -55972,7 +52083,6 @@ WL_PRIVATE const struct wl_interface wp_security_context_v1_interface = {
 };
 
 
-
 /* ===== protocol: amalgamate-build/protocol/server-decoration-protocol.c ===== */
 /* Generated by wayland-scanner 1.26.0 */
 
@@ -56049,7 +52159,6 @@ WL_PRIVATE const struct wl_interface org_kde_kwin_server_decoration_interface = 
 };
 
 
-
 /* ===== protocol: amalgamate-build/protocol/single-pixel-buffer-v1-protocol.c ===== */
 /* Generated by wayland-scanner 1.26.0 */
 
@@ -56113,7 +52222,6 @@ WL_PRIVATE const struct wl_interface wp_single_pixel_buffer_manager_v1_interface
 	2, WLR_amalgamate_build_protocol_single_pixel_buffer_v1_protocol_c_wp_single_pixel_buffer_manager_v1_requests,
 	0, NULL,
 };
-
 
 
 /* ===== protocol: amalgamate-build/protocol/tablet-v2-protocol.c ===== */
@@ -56200,16 +52308,6 @@ static const struct wl_interface *WLR_amalgamate_build_protocol_tablet_v2_protoc
 	&wl_surface_interface,
 };
 
-static const struct wl_message WLR_amalgamate_build_protocol_tablet_v2_protocol_c_zwp_tablet_manager_v2_requests[] = {
-	{ "get_tablet_seat", "no", WLR_amalgamate_build_protocol_tablet_v2_protocol_c_tablet_v2_types + 3 },
-	{ "destroy", "", WLR_amalgamate_build_protocol_tablet_v2_protocol_c_tablet_v2_types + 0 },
-};
-
-WL_PRIVATE const struct wl_interface zwp_tablet_manager_v2_interface = {
-	"zwp_tablet_manager_v2", 2,
-	2, WLR_amalgamate_build_protocol_tablet_v2_protocol_c_zwp_tablet_manager_v2_requests,
-	0, NULL,
-};
 
 static const struct wl_message WLR_amalgamate_build_protocol_tablet_v2_protocol_c_zwp_tablet_seat_v2_requests[] = {
 	{ "destroy", "", WLR_amalgamate_build_protocol_tablet_v2_protocol_c_tablet_v2_types + 0 },
@@ -56374,7 +52472,6 @@ WL_PRIVATE const struct wl_interface zwp_tablet_pad_dial_v2_interface = {
 };
 
 
-
 #ifdef FULLSCREEN_TEARING
 /* ===== protocol: amalgamate-build/protocol/tearing-control-v1-protocol.c ===== */
 /* Generated by wayland-scanner 1.26.0 */
@@ -56449,7 +52546,6 @@ WL_PRIVATE const struct wl_interface wp_tearing_control_v1_interface = {
 	2, WLR_amalgamate_build_protocol_tearing_control_v1_protocol_c_wp_tearing_control_v1_requests,
 	0, NULL,
 };
-
 
 
 #endif /* FULLSCREEN_TEARING */
@@ -56561,7 +52657,6 @@ WL_PRIVATE const struct wl_interface zwp_text_input_manager_v3_interface = {
 };
 
 
-
 /* ===== protocol: amalgamate-build/protocol/viewporter-protocol.c ===== */
 /* Generated by wayland-scanner 1.26.0 */
 
@@ -56639,7 +52734,6 @@ WL_PRIVATE const struct wl_interface wp_viewport_interface = {
 	3, WLR_amalgamate_build_protocol_viewporter_protocol_c_wp_viewport_requests,
 	0, NULL,
 };
-
 
 
 /* ===== protocol: amalgamate-build/protocol/virtual-keyboard-unstable-v1-protocol.c ===== */
@@ -56722,7 +52816,6 @@ WL_PRIVATE const struct wl_interface zwp_virtual_keyboard_manager_v1_interface =
 	1, WLR_amalgamate_build_protocol_virtual_keyboard_unstable_v1_protocol_c_zwp_virtual_keyboard_manager_v1_requests,
 	0, NULL,
 };
-
 
 
 /* ===== protocol: amalgamate-build/protocol/wlr-data-control-unstable-v1-protocol.c ===== */
@@ -56852,7 +52945,6 @@ WL_PRIVATE const struct wl_interface zwlr_data_control_offer_v1_interface = {
 };
 
 
-
 /* ===== protocol: amalgamate-build/protocol/wlr-export-dmabuf-unstable-v1-protocol.c ===== */
 /* Generated by wayland-scanner 1.26.0 */
 
@@ -56942,7 +53034,6 @@ WL_PRIVATE const struct wl_interface zwlr_export_dmabuf_frame_v1_interface = {
 	1, WLR_amalgamate_build_protocol_wlr_export_dmabuf_unstable_v1_protocol_c_zwlr_export_dmabuf_frame_v1_requests,
 	4, WLR_amalgamate_build_protocol_wlr_export_dmabuf_unstable_v1_protocol_c_zwlr_export_dmabuf_frame_v1_events,
 };
-
 
 
 /* ===== protocol: amalgamate-build/protocol/wlr-foreign-toplevel-management-unstable-v1-protocol.c ===== */
@@ -57056,7 +53147,6 @@ WL_PRIVATE const struct wl_interface zwlr_foreign_toplevel_handle_v1_interface =
 };
 
 
-
 /* ===== protocol: amalgamate-build/protocol/wlr-gamma-control-unstable-v1-protocol.c ===== */
 /* Generated by wayland-scanner 1.26.0 */
 
@@ -57138,7 +53228,6 @@ WL_PRIVATE const struct wl_interface zwlr_gamma_control_v1_interface = {
 	2, WLR_amalgamate_build_protocol_wlr_gamma_control_unstable_v1_protocol_c_zwlr_gamma_control_v1_requests,
 	2, WLR_amalgamate_build_protocol_wlr_gamma_control_unstable_v1_protocol_c_zwlr_gamma_control_v1_events,
 };
-
 
 
 /* ===== protocol: amalgamate-build/protocol/wlr-layer-shell-unstable-v1-protocol.c ===== */
@@ -57238,7 +53327,6 @@ WL_PRIVATE const struct wl_interface zwlr_layer_surface_v1_interface = {
 	10, WLR_amalgamate_build_protocol_wlr_layer_shell_unstable_v1_protocol_c_zwlr_layer_surface_v1_requests,
 	2, WLR_amalgamate_build_protocol_wlr_layer_shell_unstable_v1_protocol_c_zwlr_layer_surface_v1_events,
 };
-
 
 
 /* ===== protocol: amalgamate-build/protocol/wlr-output-management-unstable-v1-protocol.c ===== */
@@ -57403,7 +53491,6 @@ WL_PRIVATE const struct wl_interface zwlr_output_configuration_head_v1_interface
 };
 
 
-
 /* ===== protocol: amalgamate-build/protocol/wlr-output-power-management-unstable-v1-protocol.c ===== */
 /* Generated by wayland-scanner 1.26.0 */
 
@@ -57482,7 +53569,6 @@ WL_PRIVATE const struct wl_interface zwlr_output_power_v1_interface = {
 	2, WLR_amalgamate_build_protocol_wlr_output_power_management_unstable_v1_protocol_c_zwlr_output_power_v1_requests,
 	2, WLR_amalgamate_build_protocol_wlr_output_power_management_unstable_v1_protocol_c_zwlr_output_power_v1_events,
 };
-
 
 
 /* ===== protocol: amalgamate-build/protocol/wlr-screencopy-unstable-v1-protocol.c ===== */
@@ -57587,7 +53673,6 @@ WL_PRIVATE const struct wl_interface zwlr_screencopy_frame_v1_interface = {
 };
 
 
-
 /* ===== protocol: amalgamate-build/protocol/wlr-virtual-pointer-unstable-v1-protocol.c ===== */
 /* Generated by wayland-scanner 1.26.0 */
 
@@ -57679,7 +53764,6 @@ WL_PRIVATE const struct wl_interface zwlr_virtual_pointer_manager_v1_interface =
 };
 
 
-
 /* ===== protocol: amalgamate-build/protocol/xdg-activation-v1-protocol.c ===== */
 /* Generated by wayland-scanner 1.26.0 */
 
@@ -57769,7 +53853,6 @@ WL_PRIVATE const struct wl_interface xdg_activation_token_v1_interface = {
 };
 
 
-
 /* ===== protocol: amalgamate-build/protocol/xdg-decoration-unstable-v1-protocol.c ===== */
 /* Generated by wayland-scanner 1.26.0 */
 
@@ -57850,7 +53933,6 @@ WL_PRIVATE const struct wl_interface zxdg_toplevel_decoration_v1_interface = {
 };
 
 
-
 /* ===== protocol: amalgamate-build/protocol/xdg-dialog-v1-protocol.c ===== */
 /* Generated by wayland-scanner 1.26.0 */
 
@@ -57924,7 +54006,6 @@ WL_PRIVATE const struct wl_interface xdg_dialog_v1_interface = {
 	3, WLR_amalgamate_build_protocol_xdg_dialog_v1_protocol_c_xdg_dialog_v1_requests,
 	0, NULL,
 };
-
 
 
 /* ===== protocol: amalgamate-build/protocol/xdg-foreign-unstable-v1-protocol.c ===== */
@@ -58035,7 +54116,6 @@ WL_PRIVATE const struct wl_interface zxdg_imported_v1_interface = {
 };
 
 
-
 /* ===== protocol: amalgamate-build/protocol/xdg-foreign-unstable-v2-protocol.c ===== */
 /* Generated by wayland-scanner 1.26.0 */
 
@@ -58144,7 +54224,6 @@ WL_PRIVATE const struct wl_interface zxdg_imported_v2_interface = {
 };
 
 
-
 /* ===== protocol: amalgamate-build/protocol/xdg-output-unstable-v1-protocol.c ===== */
 /* Generated by wayland-scanner 1.26.0 */
 
@@ -58226,7 +54305,6 @@ WL_PRIVATE const struct wl_interface zxdg_output_v1_interface = {
 	1, WLR_amalgamate_build_protocol_xdg_output_unstable_v1_protocol_c_zxdg_output_v1_requests,
 	5, WLR_amalgamate_build_protocol_xdg_output_unstable_v1_protocol_c_zxdg_output_v1_events,
 };
-
 
 
 /* ===== protocol: amalgamate-build/protocol/xdg-shell-protocol.c ===== */
@@ -58417,7 +54495,6 @@ WL_PRIVATE const struct wl_interface xdg_popup_interface = {
 };
 
 
-
 #ifdef XWAYLAND
 /* ===== protocol: amalgamate-build/protocol/xwayland-shell-v1-protocol.c ===== */
 /* Generated by wayland-scanner 1.26.0 */
@@ -58493,7 +54570,6 @@ WL_PRIVATE const struct wl_interface xwayland_surface_v1_interface = {
 	2, WLR_amalgamate_build_protocol_xwayland_shell_v1_protocol_c_xwayland_surface_v1_requests,
 	0, NULL,
 };
-
 
 
 #endif /* XWAYLAND */
@@ -61065,41 +57141,6 @@ static struct wlr_drm_mode *WLR_backend_drm_drm_c_drm_mode_create(const drmModeM
 	return mode;
 }
 
-struct wlr_output_mode *wlr_drm_connector_add_mode(struct wlr_output *output,
-		const drmModeModeInfo *modeinfo) {
-	struct wlr_drm_connector *conn = WLR_backend_drm_drm_c_get_drm_connector_from_output(output);
-
-	if (modeinfo->type != DRM_MODE_TYPE_USERDEF) {
-		return NULL;
-	}
-
-	struct wlr_output_mode *wlr_mode;
-	wl_list_for_each(wlr_mode, &conn->output.modes, link) {
-		struct wlr_drm_mode *mode = wl_container_of(wlr_mode, mode, wlr_mode);
-		if (memcmp(&mode->drm_mode, modeinfo, sizeof(*modeinfo)) == 0) {
-			return wlr_mode;
-		}
-	}
-
-	struct wlr_drm_mode *mode = WLR_backend_drm_drm_c_drm_mode_create(modeinfo);
-	if (!mode) {
-		return NULL;
-	}
-
-	wl_list_insert(&conn->output.modes, &mode->wlr_mode.link);
-
-	wlr_drm_conn_log(conn, WLR_INFO, "Registered custom mode "
-			"%"PRId32"x%"PRId32"@%"PRId32,
-			mode->wlr_mode.width, mode->wlr_mode.height,
-			mode->wlr_mode.refresh);
-
-	return &mode->wlr_mode;
-}
-
-const drmModeModeInfo *wlr_drm_mode_get_info(struct wlr_output_mode *wlr_mode) {
-	const struct wlr_drm_mode *mode = wl_container_of(wlr_mode, mode, wlr_mode);
-	return &mode->drm_mode;
-}
 
 static bool WLR_backend_drm_drm_c_drm_connector_set_cursor(struct wlr_output *output,
 		struct wlr_buffer *buffer, int hotspot_x, int hotspot_y) {
@@ -61312,36 +57353,6 @@ uint32_t wlr_drm_connector_get_id(struct wlr_output *output) {
 	return conn->id;
 }
 
-enum wl_output_transform wlr_drm_connector_get_panel_orientation(
-		struct wlr_output *output) {
-	struct wlr_drm_connector *conn = WLR_backend_drm_drm_c_get_drm_connector_from_output(output);
-	if (!conn->props.panel_orientation) {
-		return WL_OUTPUT_TRANSFORM_NORMAL;
-	}
-
-	char *orientation = get_drm_prop_enum(conn->backend->fd, conn->id,
-		conn->props.panel_orientation);
-	if (orientation == NULL) {
-		return WL_OUTPUT_TRANSFORM_NORMAL;
-	}
-
-	enum wl_output_transform tr;
-	if (strcmp(orientation, "Normal") == 0) {
-		tr = WL_OUTPUT_TRANSFORM_NORMAL;
-	} else if (strcmp(orientation, "Left Side Up") == 0) {
-		tr = WL_OUTPUT_TRANSFORM_90;
-	} else if (strcmp(orientation, "Upside Down") == 0) {
-		tr = WL_OUTPUT_TRANSFORM_180;
-	} else if (strcmp(orientation, "Right Side Up") == 0) {
-		tr = WL_OUTPUT_TRANSFORM_270;
-	} else {
-		wlr_drm_conn_log(conn, WLR_ERROR, "Unknown panel orientation: %s", orientation);
-		tr = WL_OUTPUT_TRANSFORM_NORMAL;
-	}
-
-	free(orientation);
-	return tr;
-}
 
 static const int32_t WLR_backend_drm_drm_c_subpixel_map[] = {
 	[DRM_MODE_SUBPIXEL_UNKNOWN] = WL_OUTPUT_SUBPIXEL_UNKNOWN,
@@ -64321,11 +60332,6 @@ static struct wlr_libinput_backend *WLR_backend_libinput_backend_c_get_libinput_
 	return backend;
 }
 
-struct libinput *wlr_backend_get_libinput(struct wlr_backend *wlr_backend) {
-	struct wlr_libinput_backend *backend =
-		WLR_backend_libinput_backend_c_get_libinput_backend_from_backend(wlr_backend);
-	return backend->libinput_context;
-}
 
 static int WLR_backend_libinput_backend_c_libinput_open_restricted(const char *path,
 		int flags, void *_backend) {
@@ -64753,18 +60759,6 @@ void handle_libinput_event(struct wlr_libinput_backend *backend,
 	}
 }
 
-bool button_state_from_libinput(enum libinput_button_state state, enum wlr_button_state *out) {
-	switch (state) {
-	case LIBINPUT_BUTTON_STATE_RELEASED:
-		*out = WLR_BUTTON_RELEASED;
-		return true;
-	case LIBINPUT_BUTTON_STATE_PRESSED:
-		*out = WLR_BUTTON_PRESSED;
-		return true;
-	}
-	return false;
-}
-
 
 /* ===== source: backend/libinput/keyboard.c ===== */
 #include <assert.h>
@@ -64892,24 +60886,6 @@ static bool WLR_backend_libinput_pointer_c_pointer_button_state_from_libinput(en
 	return false;
 }
 
-static bool WLR_backend_libinput_pointer_c_axis_source_from_libinput(enum libinput_pointer_axis_source source,
-		enum wl_pointer_axis_source *out) {
-	switch (source) {
-	case LIBINPUT_POINTER_AXIS_SOURCE_WHEEL:
-		*out = WL_POINTER_AXIS_SOURCE_WHEEL;
-		return true;
-	case LIBINPUT_POINTER_AXIS_SOURCE_FINGER:
-		*out = WL_POINTER_AXIS_SOURCE_FINGER;
-		return true;
-	case LIBINPUT_POINTER_AXIS_SOURCE_CONTINUOUS:
-		*out = WL_POINTER_AXIS_SOURCE_CONTINUOUS;
-		return true;
-	case LIBINPUT_POINTER_AXIS_SOURCE_WHEEL_TILT:
-		*out = WL_POINTER_AXIS_SOURCE_WHEEL_TILT;
-		return true;
-	}
-	return false;
-}
 
 void handle_pointer_button(struct libinput_event *event,
 		struct wlr_pointer *pointer) {
@@ -64929,48 +60905,6 @@ void handle_pointer_button(struct libinput_event *event,
 	wl_signal_emit_mutable(&pointer->events.frame, NULL);
 }
 
-void handle_pointer_axis(struct libinput_event *event,
-		struct wlr_pointer *pointer) {
-	struct libinput_event_pointer *pevent =
-		libinput_event_get_pointer_event(event);
-	struct wlr_pointer_axis_event wlr_event = {
-		.pointer = pointer,
-		.time_msec = usec_to_msec(libinput_event_pointer_get_time_usec(pevent)),
-	};
-	if (!WLR_backend_libinput_pointer_c_axis_source_from_libinput(libinput_event_pointer_get_axis_source(pevent), &wlr_event.source)) {
-		wlr_log(WLR_DEBUG, "Unhandled libinput pointer axis source");
-		return;
-	}
-	const enum libinput_pointer_axis axes[] = {
-		LIBINPUT_POINTER_AXIS_SCROLL_VERTICAL,
-		LIBINPUT_POINTER_AXIS_SCROLL_HORIZONTAL,
-	};
-	for (size_t i = 0; i < sizeof(axes) / sizeof(axes[0]); ++i) {
-		if (!libinput_event_pointer_has_axis(pevent, axes[i])) {
-			continue;
-		}
-
-		switch (axes[i]) {
-		case LIBINPUT_POINTER_AXIS_SCROLL_VERTICAL:
-			wlr_event.orientation = WL_POINTER_AXIS_VERTICAL_SCROLL;
-			break;
-		case LIBINPUT_POINTER_AXIS_SCROLL_HORIZONTAL:
-			wlr_event.orientation = WL_POINTER_AXIS_HORIZONTAL_SCROLL;
-			break;
-		}
-		wlr_event.delta =
-			libinput_event_pointer_get_axis_value(pevent, axes[i]);
-		wlr_event.delta_discrete =
-			libinput_event_pointer_get_axis_value_discrete(pevent, axes[i]);
-		wlr_event.delta_discrete *= WLR_POINTER_AXIS_DISCRETE_STEP;
-		wlr_event.relative_direction = WL_POINTER_AXIS_RELATIVE_DIRECTION_IDENTICAL;
-		if (libinput_device_config_scroll_get_natural_scroll_enabled(libinput_event_get_device(event))) {
-			wlr_event.relative_direction = WL_POINTER_AXIS_RELATIVE_DIRECTION_INVERTED;
-		}
-		wl_signal_emit_mutable(&pointer->events.axis, &wlr_event);
-	}
-	wl_signal_emit_mutable(&pointer->events.frame, NULL);
-}
 
 void handle_pointer_axis_value120(struct libinput_event *event,
 		struct wlr_pointer *pointer, enum wl_pointer_axis_source source) {
@@ -65542,25 +61476,6 @@ bool wlr_multi_backend_add(struct wlr_backend *_multi,
 	return true;
 }
 
-void wlr_multi_backend_remove(struct wlr_backend *_multi,
-		struct wlr_backend *backend) {
-	struct wlr_multi_backend *multi = WLR_backend_multi_backend_c_multi_backend_from_backend(_multi);
-
-	struct subbackend_state *sub =
-		WLR_backend_multi_backend_c_multi_backend_get_subbackend(multi, backend);
-
-	if (sub) {
-		wl_signal_emit_mutable(&multi->events.backend_remove, backend);
-		WLR_backend_multi_backend_c_subbackend_state_destroy(sub);
-		WLR_backend_multi_backend_c_multi_backend_refresh_features(multi);
-	}
-}
-
-bool wlr_multi_is_empty(struct wlr_backend *_backend) {
-	assert(wlr_backend_is_multi(_backend));
-	struct wlr_multi_backend *backend = (struct wlr_multi_backend *)_backend;
-	return wl_list_length(&backend->backends) < 1;
-}
 
 void wlr_multi_for_each_backend(struct wlr_backend *_backend,
 		void (*callback)(struct wlr_backend *backend, void *data), void *data) {
@@ -66167,8 +62082,6 @@ ssize_t wlr_session_find_gpus(struct wlr_session *session,
 #include <drm_fourcc.h>
 #include <wayland-server-core.h>
 #include <xf86drm.h>
-
-
 
 
 struct wlr_wl_linux_dmabuf_feedback_v1 {
@@ -66868,11 +62781,6 @@ error_wl:
 	return NULL;
 }
 
-struct wl_display *wlr_wl_backend_get_remote_display(struct wlr_backend *backend) {
-	struct wlr_wl_backend *wl = get_wl_backend_from_backend(backend);
-	return wl->remote_display;
-}
-
 
 /* ===== source: backend/wayland/output.c ===== */
 #include <assert.h>
@@ -66886,8 +62794,6 @@ struct wl_display *wlr_wl_backend_get_remote_display(struct wlr_backend *backend
 
 #include <drm_fourcc.h>
 #include <wayland-client-protocol.h>
-
-
 
 
 static const uint32_t WLR_backend_wayland_output_c_SUPPORTED_OUTPUT_STATE =
@@ -68094,21 +64000,6 @@ error:
 	return NULL;
 }
 
-struct wlr_output *wlr_wl_output_create_from_surface(struct wlr_backend *wlr_backend,
-		struct wl_surface *surface) {
-	struct wlr_wl_backend *backend = get_wl_backend_from_backend(wlr_backend);
-	assert(backend->started);
-
-	struct wlr_wl_output *output = WLR_backend_wayland_output_c_output_create(backend, surface);
-	if (output == NULL) {
-		wl_surface_destroy(surface);
-		return NULL;
-	}
-
-	WLR_backend_wayland_output_c_output_start(output);
-
-	return &output->wlr_output;
-}
 
 void wlr_wl_output_set_title(struct wlr_output *output, const char *title) {
 	struct wlr_wl_output *wl_output = WLR_backend_wayland_output_c_get_wl_output_from_output(output);
@@ -68130,17 +64021,11 @@ void wlr_wl_output_set_app_id(struct wlr_output *output, const char *app_id) {
 	}
 }
 
-struct wl_surface *wlr_wl_output_get_surface(struct wlr_output *output) {
-	struct wlr_wl_output *wl_output = WLR_backend_wayland_output_c_get_wl_output_from_output(output);
-	return wl_output->surface;
-}
-
 
 /* ===== source: backend/wayland/pointer.c ===== */
 #include <assert.h>
 #include <stdlib.h>
 #include <wayland-client-protocol.h>
-
 
 
 static struct wlr_wl_pointer *WLR_backend_wayland_pointer_c_output_get_pointer(struct wlr_wl_output *output,
@@ -68700,7 +64585,6 @@ void finish_seat_pointer(struct wlr_wl_seat *seat) {
 #include <wayland-client-protocol.h>
 
 
-
 static void WLR_backend_wayland_seat_c_keyboard_handle_keymap(void *data, struct wl_keyboard *wl_keyboard,
 		uint32_t format, int32_t fd, uint32_t size) {
 	close(fd);
@@ -68980,18 +64864,6 @@ void destroy_wl_seat(struct wlr_wl_seat *seat) {
 	free(seat);
 }
 
-bool wlr_input_device_is_wl(struct wlr_input_device *dev) {
-	switch (dev->type) {
-	case WLR_INPUT_DEVICE_KEYBOARD:
-		return wlr_keyboard_from_input_device(dev)->impl == &WLR_backend_wayland_seat_c_keyboard_impl;
-	case WLR_INPUT_DEVICE_POINTER:
-		return wlr_pointer_from_input_device(dev)->impl == &wl_pointer_impl;
-	case WLR_INPUT_DEVICE_TOUCH:
-		return wlr_touch_from_input_device(dev)->impl == &WLR_backend_wayland_seat_c_touch_impl;
-	default:
-		return false;
-	}
-}
 
 static void WLR_backend_wayland_seat_c_seat_handle_capabilities(void *data, struct wl_seat *wl_seat,
 		enum wl_seat_capability caps) {
@@ -69831,7 +65703,6 @@ struct wlr_allocator *wlr_shm_allocator_create(void) {
 #include <unistd.h>
 
 
-
 static bool WLR_render_allocator_udmabuf_c_buffer_get_shm(struct wlr_buffer *wlr_buffer, struct wlr_shm_attributes *shm) {
 	struct wlr_udmabuf_buffer *buffer = wl_container_of(wlr_buffer, buffer, base);
 	*shm = buffer->shm;
@@ -70082,9 +65953,6 @@ static void WLR_render_color_c_color_transform_destroy(struct wlr_color_transfor
 	case WLR_COLOR_TRANSFORM_INVERSE_EOTF:
 	case WLR_COLOR_TRANSFORM_MATRIX:
 		break;
-	case WLR_COLOR_TRANSFORM_LCMS2:
-		color_transform_lcms2_finish(color_transform_lcms2_from_base(tr));
-		break;
 	case WLR_COLOR_TRANSFORM_LUT_3X1D:;
 		struct wlr_color_transform_lut_3x1d *lut_3x1d =
 			wlr_color_transform_lut_3x1d_from_base(tr);
@@ -70237,9 +66105,6 @@ void wlr_color_transform_eval(struct wlr_color_transform *tr,
 	switch (tr->type) {
 	case WLR_COLOR_TRANSFORM_INVERSE_EOTF:
 		WLR_render_color_c_color_transform_inverse_eotf_eval(wlr_color_transform_inverse_eotf_from_base(tr), out, in);
-		break;
-	case WLR_COLOR_TRANSFORM_LCMS2:
-		color_transform_lcms2_eval(color_transform_lcms2_from_base(tr), out, in);
 		break;
 	case WLR_COLOR_TRANSFORM_LUT_3X1D:
 		WLR_render_color_c_color_transform_lut_3x1d_eval(wlr_color_transform_lut_3x1d_from_base(tr), out, in);
@@ -70424,31 +66289,6 @@ void wlr_color_transfer_function_get_default_luminance(enum wlr_color_transfer_f
 		};
 		break;
 	}
-}
-
-
-/* ===== source: render/color_fallback.c ===== */
-#include <stdlib.h>
-
-struct wlr_color_transform *wlr_color_transform_init_linear_to_icc(
-		const void *data, size_t size) {
-	wlr_log(WLR_ERROR, "Cannot create color transform from ICC profile: "
-		"LCMS2 is compile-time disabled");
-	return NULL;
-}
-
-struct wlr_color_transform_lcms2 *color_transform_lcms2_from_base(
-		struct wlr_color_transform *tr) {
-	abort(); // unreachable
-}
-
-void color_transform_lcms2_finish(struct wlr_color_transform_lcms2 *tr) {
-	abort(); // unreachable
-}
-
-void color_transform_lcms2_eval(struct wlr_color_transform_lcms2 *tr,
-		float out[static 3], const float in[static 3]) {
-	abort(); // unreachable
 }
 
 
@@ -70956,18 +66796,6 @@ int wlr_drm_syncobj_timeline_export(struct wlr_drm_syncobj_timeline *timeline) {
 	return drm_syncobj_fd;
 }
 
-bool wlr_drm_syncobj_timeline_transfer(struct wlr_drm_syncobj_timeline *dst,
-		uint64_t dst_point, struct wlr_drm_syncobj_timeline *src, uint64_t src_point) {
-	assert(dst->drm_fd == src->drm_fd);
-
-	if (drmSyncobjTransfer(dst->drm_fd, dst->handle, dst_point,
-			src->handle, src_point, 0) != 0) {
-		wlr_log_errno(WLR_ERROR, "drmSyncobjTransfer failed");
-		return false;
-	}
-
-	return true;
-}
 
 int wlr_drm_syncobj_timeline_export_sync_file(struct wlr_drm_syncobj_timeline *timeline,
 		uint64_t src_point) {
@@ -71260,54 +67088,6 @@ struct poll_waiter {
 	struct wl_event_source *event_source;
 	struct wlr_drm_syncobj_merger *merger;
 };
-
-static int WLR_render_drm_syncobj_merger_c_poll_waiter_handle_done(int fd, uint32_t mask, void *data) {
-	struct poll_waiter *waiter = data;
-	wlr_drm_syncobj_merger_unref(waiter->merger);
-	wl_event_source_remove(waiter->event_source);
-	free(waiter);
-	return 0;
-}
-
-bool wlr_drm_syncobj_merger_add_dmabuf(struct wlr_drm_syncobj_merger *merger,
-		struct wlr_buffer *buffer, struct wl_event_loop *event_loop) {
-	struct wlr_dmabuf_attributes dmabuf_attributes;
-	if (!wlr_buffer_get_dmabuf(buffer, &dmabuf_attributes)) {
-		return true;
-	}
-
-	bool res = true;
-	for (int i = 0; i < dmabuf_attributes.n_planes; ++i) {
-		int sync_fd = dmabuf_export_sync_file(dmabuf_attributes.fd[i], DMA_BUF_SYNC_WRITE);
-		if (sync_fd == -1) {
-			res = false;
-			break;
-		}
-		if (!wlr_drm_syncobj_merger_add_sync_file(merger, sync_fd)) {
-			return false;
-		}
-	}
-
-	if (res) {
-		return true;
-	}
-
-	for (int i = 0; i < dmabuf_attributes.n_planes; ++i) {
-		struct poll_waiter *waiter = calloc(1, sizeof(*waiter));
-		if (waiter == NULL) {
-			return false;
-		}
-		waiter->merger = wlr_drm_syncobj_merger_ref(merger);
-		waiter->event_source = wl_event_loop_add_fd(event_loop,
-			dmabuf_attributes.fd[i], WL_EVENT_WRITABLE, WLR_render_drm_syncobj_merger_c_poll_waiter_handle_done, waiter);
-		if (waiter->event_source == NULL) {
-			wlr_drm_syncobj_merger_unref(waiter->merger);
-			free(waiter);
-			return false;
-		}
-	}
-	return true;
-}
 
 
 /* ===== source: render/egl.c ===== */
@@ -71948,36 +67728,6 @@ error:
 	return NULL;
 }
 
-struct wlr_egl *wlr_egl_create_with_context(EGLDisplay display,
-		EGLContext context) {
-	EGLint client_type;
-	if (!eglQueryContext(display, context, EGL_CONTEXT_CLIENT_TYPE, &client_type) ||
-			client_type != EGL_OPENGL_ES_API) {
-		wlr_log(WLR_ERROR, "Unsupported EGL context client type (need OpenGL ES)");
-		return NULL;
-	}
-
-	EGLint client_version;
-	if (!eglQueryContext(display, context, EGL_CONTEXT_CLIENT_VERSION, &client_version) ||
-			client_version < 2) {
-		wlr_log(WLR_ERROR, "Unsupported EGL context client version (need OpenGL ES >= 2)");
-		return NULL;
-	}
-
-	struct wlr_egl *egl = WLR_render_egl_c_egl_create();
-	if (egl == NULL) {
-		return NULL;
-	}
-
-	if (!WLR_render_egl_c_egl_init_display(egl, display, true)) {
-		free(egl);
-		return NULL;
-	}
-
-	egl->context = context;
-
-	return egl;
-}
 
 void wlr_egl_destroy(struct wlr_egl *egl) {
 	if (egl == NULL) {
@@ -72005,13 +67755,6 @@ void wlr_egl_destroy(struct wlr_egl *egl) {
 	free(egl);
 }
 
-EGLDisplay wlr_egl_get_display(struct wlr_egl *egl) {
-	return egl->display;
-}
-
-EGLContext wlr_egl_get_context(struct wlr_egl *egl) {
-	return egl->context;
-}
 
 bool wlr_egl_destroy_image(struct wlr_egl *egl, EGLImage image) {
 	if (!egl->exts.KHR_image_base) {
@@ -73159,11 +68902,6 @@ static int WLR_render_gles2_renderer_c_gles2_get_drm_fd(struct wlr_renderer *wlr
 	return renderer->drm_fd;
 }
 
-struct wlr_egl *wlr_gles2_renderer_get_egl(struct wlr_renderer *wlr_renderer) {
-	struct wlr_gles2_renderer *renderer =
-		gles2_get_renderer(wlr_renderer);
-	return renderer->egl;
-}
 
 static void WLR_render_gles2_renderer_c_gles2_destroy(struct wlr_renderer *wlr_renderer) {
 	struct wlr_gles2_renderer *renderer = gles2_get_renderer(wlr_renderer);
@@ -73236,24 +68974,6 @@ error:
 	return NULL;
 }
 
-GLuint wlr_gles2_renderer_get_buffer_fbo(struct wlr_renderer *wlr_renderer,
-		struct wlr_buffer *wlr_buffer) {
-	struct wlr_gles2_renderer *renderer = gles2_get_renderer(wlr_renderer);
-	GLuint fbo = 0;
-
-	struct wlr_egl_context prev_ctx = {0};
-	if (!wlr_egl_make_current(renderer->egl, &prev_ctx)) {
-		return 0;
-	}
-
-	struct wlr_gles2_buffer *buffer = gles2_buffer_get_or_create(renderer, wlr_buffer);
-	if (buffer) {
-		fbo = gles2_buffer_get_fbo(buffer);
-	}
-
-	wlr_egl_restore_context(&prev_ctx);
-	return fbo;
-}
 
 static struct wlr_render_timer *WLR_render_gles2_renderer_c_gles2_render_timer_create(struct wlr_renderer *wlr_renderer) {
 	struct wlr_gles2_renderer *renderer = gles2_get_renderer(wlr_renderer);
@@ -73676,12 +69396,6 @@ error:
 
 	free(renderer);
 	return NULL;
-}
-
-bool wlr_gles2_renderer_check_ext(struct wlr_renderer *wlr_renderer,
-		const char *ext) {
-	struct wlr_gles2_renderer *renderer = gles2_get_renderer(wlr_renderer);
-	return WLR_render_gles2_renderer_c_check_gl_ext(renderer->exts_str, ext);
 }
 
 
@@ -74137,16 +69851,6 @@ struct wlr_texture *gles2_texture_from_buffer(struct wlr_renderer *wlr_renderer,
 	} else {
 		return NULL;
 	}
-}
-
-void wlr_gles2_texture_get_attribs(struct wlr_texture *wlr_texture,
-		struct wlr_gles2_texture_attribs *attribs) {
-	struct wlr_gles2_texture *texture = gles2_get_texture(wlr_texture);
-	*attribs = (struct wlr_gles2_texture_attribs){
-		.target = texture->target,
-		.tex = texture->tex,
-		.has_alpha = texture->has_alpha,
-	};
 }
 
 
@@ -75728,24 +71432,6 @@ struct wlr_renderer *wlr_pixman_renderer_create(void) {
 	return &renderer->wlr_renderer;
 }
 
-pixman_image_t *wlr_pixman_renderer_get_buffer_image(
-		struct wlr_renderer *wlr_renderer, struct wlr_buffer *wlr_buffer) {
-	struct wlr_pixman_renderer *renderer = WLR_render_pixman_renderer_c_get_renderer(wlr_renderer);
-	struct wlr_pixman_buffer *buffer = WLR_render_pixman_renderer_c_get_buffer(renderer, wlr_buffer);
-	if (!buffer) {
-		buffer = WLR_render_pixman_renderer_c_create_buffer(renderer, wlr_buffer);
-	}
-	if (!buffer) {
-		return NULL;
-	}
-	return buffer->image;
-}
-
-pixman_image_t *wlr_pixman_texture_get_image(struct wlr_texture *wlr_texture) {
-	struct wlr_pixman_texture *texture = WLR_render_pixman_renderer_c_get_texture(wlr_texture);
-	return texture->image;
-}
-
 
 /* ===== source: render/swapchain.c ===== */
 #include <assert.h>
@@ -75855,17 +71541,6 @@ struct wlr_buffer *wlr_swapchain_acquire(struct wlr_swapchain *swapchain) {
 	return WLR_render_swapchain_c_slot_acquire(swapchain, free_slot);
 }
 
-bool wlr_swapchain_has_buffer(struct wlr_swapchain *swapchain,
-		struct wlr_buffer *buffer) {
-	for (size_t i = 0; i < WLR_SWAPCHAIN_CAP; i++) {
-		struct wlr_swapchain_slot *slot = &swapchain->slots[i];
-		if (slot->buffer == buffer) {
-			return true;
-		}
-	}
-	return false;
-}
-
 
 /* ===== source: render/wlr_renderer.c ===== */
 #include <assert.h>
@@ -75933,20 +71608,6 @@ bool wlr_renderer_init_wl_shm(struct wlr_renderer *r,
 	return wlr_shm_create_with_renderer(wl_display, 2, r) != NULL;
 }
 
-bool wlr_renderer_init_wl_display(struct wlr_renderer *r,
-		struct wl_display *wl_display) {
-	if (!wlr_renderer_init_wl_shm(r, wl_display)) {
-		return false;
-	}
-
-	if (wlr_renderer_get_texture_formats(r, WLR_BUFFER_CAP_DMABUF) != NULL &&
-			wlr_renderer_get_drm_fd(r) >= 0 &&
-			wlr_linux_dmabuf_v1_create_with_renderer(wl_display, 4, r) == NULL) {
-		return false;
-	}
-
-	return true;
-}
 
 static int WLR_render_wlr_renderer_c_open_drm_render_node(void) {
 	uint32_t flags = 0;
@@ -76176,12 +71837,6 @@ struct wlr_render_timer *wlr_render_timer_create(struct wlr_renderer *renderer) 
 	return renderer->impl->render_timer_create(renderer);
 }
 
-int wlr_render_timer_get_duration_ns(struct wlr_render_timer *timer) {
-	if (!timer->impl->get_duration_ns) {
-		return -1;
-	}
-	return timer->impl->get_duration_ns(timer);
-}
 
 void wlr_render_timer_destroy(struct wlr_render_timer *timer) {
 	if (timer == NULL) {
@@ -76264,46 +71919,6 @@ uint32_t wlr_texture_preferred_read_format(struct wlr_texture *texture) {
 	return texture->impl->preferred_read_format(texture);
 }
 
-struct wlr_texture *wlr_texture_from_pixels(struct wlr_renderer *renderer,
-		uint32_t fmt, uint32_t stride, uint32_t width, uint32_t height,
-		const void *data) {
-	assert(width > 0);
-	assert(height > 0);
-	assert(stride > 0);
-	assert(data);
-
-	struct wlr_readonly_data_buffer *buffer =
-		readonly_data_buffer_create(fmt, stride, width, height, data);
-	if (buffer == NULL) {
-		return NULL;
-	}
-
-	struct wlr_texture *texture =
-		wlr_texture_from_buffer(renderer, &buffer->base);
-
-	// By this point, the renderer should have locked the buffer if it still
-	// needs to access it in the future.
-	readonly_data_buffer_drop(buffer);
-
-	return texture;
-}
-
-struct wlr_texture *wlr_texture_from_dmabuf(struct wlr_renderer *renderer,
-		struct wlr_dmabuf_attributes *attribs) {
-	struct wlr_dmabuf_buffer *buffer = dmabuf_buffer_create(attribs);
-	if (buffer == NULL) {
-		return NULL;
-	}
-
-	struct wlr_texture *texture =
-		wlr_texture_from_buffer(renderer, &buffer->base);
-
-	// By this point, the renderer should have locked the buffer if it still
-	// needs to access it in the future.
-	dmabuf_buffer_drop(buffer);
-
-	return texture;
-}
 
 struct wlr_texture *wlr_texture_from_buffer(struct wlr_renderer *renderer,
 		struct wlr_buffer *buffer) {
@@ -76660,19 +72275,6 @@ static const struct wlr_buffer_impl WLR_types_buffer_dmabuf_c_dmabuf_buffer_impl
 	.get_dmabuf = WLR_types_buffer_dmabuf_c_dmabuf_buffer_get_dmabuf,
 };
 
-struct wlr_dmabuf_buffer *dmabuf_buffer_create(
-		struct wlr_dmabuf_attributes *dmabuf) {
-	struct wlr_dmabuf_buffer *buffer = calloc(1, sizeof(*buffer));
-	if (buffer == NULL) {
-		return NULL;
-	}
-	wlr_buffer_init(&buffer->base, &WLR_types_buffer_dmabuf_c_dmabuf_buffer_impl,
-		dmabuf->width, dmabuf->height);
-
-	buffer->dmabuf = *dmabuf;
-
-	return buffer;
-}
 
 bool dmabuf_buffer_drop(struct wlr_dmabuf_buffer *buffer) {
 	bool ok = true;
@@ -76780,7 +72382,6 @@ bool readonly_data_buffer_drop(struct wlr_readonly_data_buffer *buffer) {
 	wlr_buffer_drop(&buffer->base);
 	return ok;
 }
-
 
 
 /* ===== source: types/buffer/resource.c ===== */
@@ -78261,18 +73862,6 @@ void wlr_seat_start_pointer_drag(struct wlr_seat *seat, struct wlr_drag *drag,
 	wlr_seat_start_drag(seat, drag, serial);
 }
 
-void wlr_seat_start_touch_drag(struct wlr_seat *seat, struct wlr_drag *drag,
-		uint32_t serial, struct wlr_touch_point *point) {
-	drag->grab_type = WLR_DRAG_GRAB_KEYBOARD_TOUCH;
-	drag->grab_touch_id = seat->touch_state.grab_id;
-	drag->touch_id = point->touch_id;
-
-	wlr_seat_touch_start_grab(seat, &drag->touch_grab);
-	WLR_types_data_device_wlr_drag_c_drag_set_focus(drag, point->surface, point->sx, point->sy);
-
-	wlr_seat_start_drag(seat, drag, serial);
-}
-
 
 /* ===== source: types/ext_image_capture_source_v1/base.c ===== */
 #include <assert.h>
@@ -78937,16 +74526,6 @@ static void WLR_types_ext_image_capture_source_v1_output_c_output_cursor_source_
 	wlr_ext_image_capture_source_v1_cursor_finish(&cursor_source->base);
 	wl_list_remove(&cursor_source->output_commit.link);
 	wl_list_remove(&cursor_source->prev_buffer_release.link);
-}
-
-struct wlr_output *wlr_output_try_from_ext_image_capture_source_v1(struct wlr_ext_image_capture_source_v1 *source) {
-	if (source->impl == &WLR_types_ext_image_capture_source_v1_output_c_output_source_impl) {
-		struct wlr_ext_output_image_capture_source_v1 *output_source =
-			(struct wlr_ext_output_image_capture_source_v1*)source;
-		return output_source->output;
-	}
-
-	return NULL;
 }
 
 
@@ -81072,17 +76651,6 @@ void wlr_output_state_set_adaptive_sync_enabled(struct wlr_output_state *state,
 	state->adaptive_sync_enabled = enabled;
 }
 
-void wlr_output_state_set_render_format(struct wlr_output_state *state,
-		uint32_t format) {
-	state->committed |= WLR_OUTPUT_STATE_RENDER_FORMAT;
-	state->render_format = format;
-}
-
-void wlr_output_state_set_subpixel(struct wlr_output_state *state,
-		enum wl_output_subpixel subpixel) {
-	state->committed |= WLR_OUTPUT_STATE_SUBPIXEL;
-	state->subpixel = subpixel;
-}
 
 void wlr_output_state_set_buffer(struct wlr_output_state *state,
 		struct wlr_buffer *buffer) {
@@ -82005,62 +77573,6 @@ struct wlr_scene_tree *wlr_scene_subsurface_tree_create(
 	return subsurface_tree->tree;
 }
 
-static struct wlr_scene_subsurface_tree *WLR_types_scene_subsurface_tree_c_get_subsurface_tree_from_node(
-		struct wlr_scene_node *node) {
-	struct wlr_addon *addon = wlr_addon_find(&node->addons, NULL, &WLR_types_scene_subsurface_tree_c_subsurface_tree_addon_impl);
-	if (!addon) {
-		return NULL;
-	}
-
-	struct wlr_scene_subsurface_tree *tree =
-		wl_container_of(addon, tree, scene_addon);
-	return tree;
-}
-
-static bool WLR_types_scene_subsurface_tree_c_subsurface_tree_set_clip(struct wlr_scene_node *node,
-		const struct wlr_box *clip) {
-	if (node->type != WLR_SCENE_NODE_TREE) {
-		return false;
-	}
-
-	bool discovered_subsurface_tree = false;
-	struct wlr_scene_subsurface_tree *tree = WLR_types_scene_subsurface_tree_c_get_subsurface_tree_from_node(node);
-	if (tree) {
-		if (tree->parent == NULL) {
-			if (wlr_box_equal(&tree->clip, clip)) {
-				return true;
-			}
-
-			if (clip) {
-				tree->clip = *clip;
-			} else {
-				tree->clip = (struct wlr_box){0};
-			}
-		}
-
-		discovered_subsurface_tree = true;
-		WLR_types_scene_subsurface_tree_c_subsurface_tree_reconfigure_clip(tree);
-	}
-
-	struct wlr_scene_tree *scene_tree = wlr_scene_tree_from_node(node);
-	struct wlr_scene_node *child;
-	wl_list_for_each(child, &scene_tree->children, link) {
-		discovered_subsurface_tree |= WLR_types_scene_subsurface_tree_c_subsurface_tree_set_clip(child, clip);
-	}
-
-	return discovered_subsurface_tree;
-}
-
-void wlr_scene_subsurface_tree_set_clip(struct wlr_scene_node *node,
-		const struct wlr_box *clip) {
-#ifndef NDEBUG
-	bool found =
-#endif
-		WLR_types_scene_subsurface_tree_c_subsurface_tree_set_clip(node, clip);
-
-	assert(found);
-}
-
 
 /* ===== source: types/scene/surface.c ===== */
 #include <assert.h>
@@ -82250,12 +77762,6 @@ static void WLR_types_scene_surface_c_handle_scene_buffer_frame_done(
 	wlr_surface_send_frame_done(surface->surface, &event->when);
 }
 
-void wlr_scene_surface_send_frame_done(struct wlr_scene_surface *scene_surface,
-		const struct timespec *when) {
-	if (!pixman_region32_empty(&scene_surface->buffer->node.visible)) {
-		wlr_surface_send_frame_done(scene_surface->surface, when);
-	}
-}
 
 static void WLR_types_scene_surface_c_scene_surface_handle_surface_destroy(
 		struct wl_listener *listener, void *data) {
@@ -83635,13 +79141,6 @@ void wlr_scene_buffer_set_buffer_with_options(struct wlr_scene_buffer *scene_buf
 	pixman_region32_fini(&fallback_damage);
 }
 
-void wlr_scene_buffer_set_buffer_with_damage(struct wlr_scene_buffer *scene_buffer,
-		struct wlr_buffer *buffer, const pixman_region32_t *damage) {
-	const struct wlr_scene_buffer_set_buffer_options options = {
-		.damage = damage,
-	};
-	wlr_scene_buffer_set_buffer_with_options(scene_buffer, buffer, &options);
-}
 
 void wlr_scene_buffer_set_buffer(struct wlr_scene_buffer *scene_buffer,
 		struct wlr_buffer *buffer)  {
@@ -83936,32 +79435,6 @@ bool wlr_scene_node_coords(struct wlr_scene_node *node,
 	return enabled;
 }
 
-static void WLR_types_scene_wlr_scene_c_scene_node_for_each_scene_buffer(struct wlr_scene_node *node,
-		int lx, int ly, wlr_scene_buffer_iterator_func_t user_iterator,
-		void *user_data) {
-	if (!node->enabled) {
-		return;
-	}
-
-	lx += node->x;
-	ly += node->y;
-
-	if (node->type == WLR_SCENE_NODE_BUFFER) {
-		struct wlr_scene_buffer *scene_buffer = wlr_scene_buffer_from_node(node);
-		user_iterator(scene_buffer, lx, ly, user_data);
-	} else if (node->type == WLR_SCENE_NODE_TREE) {
-		struct wlr_scene_tree *scene_tree = wlr_scene_tree_from_node(node);
-		struct wlr_scene_node *child;
-		wl_list_for_each(child, &scene_tree->children, link) {
-			WLR_types_scene_wlr_scene_c_scene_node_for_each_scene_buffer(child, lx, ly, user_iterator, user_data);
-		}
-	}
-}
-
-void wlr_scene_node_for_each_buffer(struct wlr_scene_node *node,
-		wlr_scene_buffer_iterator_func_t user_iterator, void *user_data) {
-	WLR_types_scene_wlr_scene_c_scene_node_for_each_scene_buffer(node, 0, 0, user_iterator, user_data);
-}
 
 struct node_at_data {
 	double lx, ly;
@@ -85234,14 +80707,6 @@ bool wlr_scene_output_build_state(struct wlr_scene_output *scene_output,
 	return true;
 }
 
-int64_t wlr_scene_timer_get_duration_ns(struct wlr_scene_timer *timer) {
-	int64_t pre_render = timer->pre_render_duration;
-	if (!timer->render_timer) {
-		return pre_render;
-	}
-	int64_t render = wlr_render_timer_get_duration_ns(timer->render_timer);
-	return render != -1 ? pre_render + render : -1;
-}
 
 void wlr_scene_timer_finish(struct wlr_scene_timer *timer) {
 	if (timer->render_timer) {
@@ -85276,44 +80741,6 @@ void wlr_scene_output_send_frame_done(struct wlr_scene_output *scene_output,
 		struct timespec *now) {
 	WLR_types_scene_wlr_scene_c_scene_node_send_frame_done(&scene_output->scene->tree.node,
 		scene_output, now);
-}
-
-static void WLR_types_scene_wlr_scene_c_scene_output_for_each_scene_buffer(const struct wlr_box *output_box,
-		struct wlr_scene_node *node, int lx, int ly,
-		wlr_scene_buffer_iterator_func_t user_iterator, void *user_data) {
-	if (!node->enabled) {
-		return;
-	}
-
-	lx += node->x;
-	ly += node->y;
-
-	if (node->type == WLR_SCENE_NODE_BUFFER) {
-		struct wlr_box node_box = { .x = lx, .y = ly };
-		scene_node_get_size(node, &node_box.width, &node_box.height);
-
-		if (wlr_box_intersects(output_box, &node_box)) {
-			struct wlr_scene_buffer *scene_buffer =
-				wlr_scene_buffer_from_node(node);
-			user_iterator(scene_buffer, lx, ly, user_data);
-		}
-	} else if (node->type == WLR_SCENE_NODE_TREE) {
-		struct wlr_scene_tree *scene_tree = wlr_scene_tree_from_node(node);
-		struct wlr_scene_node *child;
-		wl_list_for_each(child, &scene_tree->children, link) {
-			WLR_types_scene_wlr_scene_c_scene_output_for_each_scene_buffer(output_box, child, lx, ly,
-				user_iterator, user_data);
-		}
-	}
-}
-
-void wlr_scene_output_for_each_buffer(struct wlr_scene_output *scene_output,
-		wlr_scene_buffer_iterator_func_t iterator, void *user_data) {
-	struct wlr_box box = { .x = scene_output->x, .y = scene_output->y };
-	wlr_output_effective_resolution(scene_output->output,
-		&box.width, &box.height);
-	WLR_types_scene_wlr_scene_c_scene_output_for_each_scene_buffer(&box, &scene_output->scene->tree.node, 0, 0,
-		iterator, user_data);
 }
 
 
@@ -85862,17 +81289,6 @@ void wlr_seat_set_capabilities(struct wlr_seat *wlr_seat,
 	}
 }
 
-void wlr_seat_set_name(struct wlr_seat *wlr_seat, const char *name) {
-	free(wlr_seat->name);
-	wlr_seat->name = strdup(name);
-	struct wlr_seat_client *client;
-	wl_list_for_each(client, &wlr_seat->clients, link) {
-		struct wl_resource *resource;
-		wl_resource_for_each(resource, &client->resources) {
-			wl_seat_send_name(resource, name);
-		}
-	}
-}
 
 struct wlr_seat_client *wlr_seat_client_from_resource(
 		struct wl_resource *resource) {
@@ -86253,9 +81669,6 @@ void wlr_seat_keyboard_notify_clear_focus(struct wlr_seat *seat) {
 	grab->interface->clear_focus(grab);
 }
 
-bool wlr_seat_keyboard_has_grab(struct wlr_seat *seat) {
-	return seat->keyboard_state.grab->interface != &default_keyboard_grab_impl;
-}
 
 void wlr_seat_keyboard_notify_modifiers(struct wlr_seat *seat,
 		const struct wlr_keyboard_modifiers *modifiers) {
@@ -86539,11 +81952,6 @@ static void WLR_types_seat_wlr_seat_pointer_c_pointer_handle_resource_destroy(st
 	seat_client_destroy_pointer(resource);
 }
 
-
-bool wlr_seat_pointer_surface_has_focus(struct wlr_seat *wlr_seat,
-		struct wlr_surface *surface) {
-	return surface == wlr_seat->pointer_state.focused_surface;
-}
 
 static void WLR_types_seat_wlr_seat_pointer_c_seat_pointer_handle_surface_destroy(struct wl_listener *listener,
 		void *data) {
@@ -87274,12 +82682,6 @@ void wlr_seat_touch_notify_motion(struct wlr_seat *seat, uint32_t time,
 	grab->interface->motion(grab, time, point);
 }
 
-void wlr_seat_touch_notify_frame(struct wlr_seat *seat) {
-	struct wlr_seat_touch_grab *grab = seat->touch_state.grab;
-	if (grab->interface->frame) {
-		grab->interface->frame(grab);
-	}
-}
 
 void wlr_seat_touch_notify_cancel(struct wlr_seat *seat,
 		struct wlr_seat_client *seat_client) {
@@ -87296,67 +82698,6 @@ void wlr_seat_touch_notify_cancel(struct wlr_seat *seat,
 	}
 }
 
-void wlr_seat_touch_notify_clear_focus(struct wlr_seat *seat,
-		uint32_t time, int32_t touch_id) {
-	struct wlr_seat_touch_grab *grab = seat->touch_state.grab;
-	struct wlr_touch_point *point = wlr_seat_touch_get_point(seat, touch_id);
-	if (!point) {
-		return;
-	}
-
-	if (grab->interface->clear_focus) {
-		grab->interface->clear_focus(grab, time, point);
-	}
-}
-
-static void WLR_types_seat_wlr_seat_touch_c_handle_point_focus_destroy(struct wl_listener *listener,
-		void *data) {
-	struct wlr_touch_point *point =
-		wl_container_of(listener, point, focus_surface_destroy);
-	WLR_types_seat_wlr_seat_touch_c_touch_point_clear_focus(point);
-}
-
-static void WLR_types_seat_wlr_seat_touch_c_touch_point_set_focus(struct wlr_touch_point *point,
-		struct wlr_surface *surface, double sx, double sy) {
-	if (point->focus_surface == surface) {
-		return;
-	}
-
-	WLR_types_seat_wlr_seat_touch_c_touch_point_clear_focus(point);
-
-	if (surface && surface->resource) {
-		struct wlr_seat_client *client =
-			wlr_seat_client_for_wl_client(point->client->seat,
-				wl_resource_get_client(surface->resource));
-
-		if (client && !wl_list_empty(&client->touches)) {
-			wl_signal_add(&surface->events.destroy, &point->focus_surface_destroy);
-			point->focus_surface_destroy.notify = WLR_types_seat_wlr_seat_touch_c_handle_point_focus_destroy;
-			point->focus_surface = surface;
-			point->focus_client = client;
-			point->sx = sx;
-			point->sy = sy;
-		}
-	}
-}
-
-void wlr_seat_touch_point_focus(struct wlr_seat *seat,
-		struct wlr_surface *surface, uint32_t time, int32_t touch_id, double sx,
-		double sy) {
-	assert(surface);
-	struct wlr_touch_point *point = wlr_seat_touch_get_point(seat, touch_id);
-	if (!point) {
-		wlr_log(WLR_ERROR, "got touch point focus for unknown touch point");
-		return;
-	}
-	struct wlr_surface *focus = point->focus_surface;
-	WLR_types_seat_wlr_seat_touch_c_touch_point_set_focus(point, surface, sx, sy);
-
-	if (focus != point->focus_surface) {
-		struct wlr_seat_touch_grab *grab = seat->touch_state.grab;
-		grab->interface->enter(grab, time, point);
-	}
-}
 
 void wlr_seat_touch_point_clear_focus(struct wlr_seat *seat, uint32_t time,
 		int32_t touch_id) {
@@ -87463,10 +82804,6 @@ int wlr_seat_touch_num_points(struct wlr_seat *seat) {
 	return wl_list_length(&seat->touch_state.touch_points);
 }
 
-bool wlr_seat_touch_has_grab(struct wlr_seat *seat) {
-	return seat->touch_state.grab->interface != &default_touch_grab_impl;
-}
-
 
 void seat_client_create_touch(struct wlr_seat_client *seat_client,
 		uint32_t version, uint32_t id) {
@@ -87500,42 +82837,6 @@ void seat_client_destroy_touch(struct wl_resource *resource) {
 	wl_list_remove(wl_resource_get_link(resource));
 	wl_list_init(wl_resource_get_link(resource));
 	wl_resource_set_user_data(resource, NULL);
-}
-
-bool wlr_seat_validate_touch_grab_serial(struct wlr_seat *seat,
-		struct wlr_surface *origin, uint32_t serial,
-		struct wlr_touch_point **point_ptr) {
-	if (wlr_seat_touch_num_points(seat) != 1 ||
-			seat->touch_state.grab_serial != serial) {
-		wlr_log(WLR_DEBUG, "Touch grab serial validation failed: "
-			"num_points=%d grab_serial=%"PRIu32" (got %"PRIu32")",
-			wlr_seat_touch_num_points(seat),
-			seat->touch_state.grab_serial, serial);
-		return false;
-	}
-
-	struct wlr_touch_point *point;
-	wl_list_for_each(point, &seat->touch_state.touch_points, link) {
-		if (origin == NULL || point->surface == origin) {
-			if (point_ptr != NULL) {
-				*point_ptr = point;
-			}
-			return true;
-		}
-	}
-
-	wlr_log(WLR_DEBUG, "Touch grab serial validation failed: "
-		"invalid origin surface");
-	return false;
-}
-
-bool wlr_surface_accepts_touch(struct wlr_surface *surface, struct wlr_seat *wlr_seat) {
-	struct wl_client *client = wl_resource_get_client(surface->resource);
-	struct wlr_seat_client *seat_client = wlr_seat_client_for_wl_client(wlr_seat, client);
-	if (!seat_client) {
-		return false;
-	}
-	return !wl_list_empty(&seat_client->touches);
 }
 
 
@@ -87730,7 +83031,6 @@ const struct wlr_alpha_modifier_surface_v1_state *wlr_alpha_modifier_v1_get_surf
 #include <assert.h>
 #include <stdlib.h>
 #include <string.h>
-
 
 
 #define COLOR_MANAGEMENT_V1_VERSION 2
@@ -88902,21 +84202,8 @@ wlr_color_manager_v1_primaries_list_from_renderer(struct wlr_renderer *renderer,
 #include <stdlib.h>
 
 
-
 #define WP_COLOR_REPRESENTATION_VERSION 1
 
-enum wlr_alpha_mode wlr_color_representation_v1_alpha_mode_to_wlr(
-		enum wp_color_representation_surface_v1_alpha_mode wp_val) {
-	switch (wp_val) {
-	case WP_COLOR_REPRESENTATION_SURFACE_V1_ALPHA_MODE_PREMULTIPLIED_ELECTRICAL:
-		return WLR_COLOR_ALPHA_MODE_PREMULTIPLIED_ELECTRICAL;
-	case WP_COLOR_REPRESENTATION_SURFACE_V1_ALPHA_MODE_PREMULTIPLIED_OPTICAL:
-		return WLR_COLOR_ALPHA_MODE_PREMULTIPLIED_OPTICAL;
-	case WP_COLOR_REPRESENTATION_SURFACE_V1_ALPHA_MODE_STRAIGHT:
-		return WLR_COLOR_ALPHA_MODE_STRAIGHT;
-	}
-	abort(); // unreachable
-}
 
 enum wlr_color_encoding wlr_color_representation_v1_color_encoding_to_wlr(
 		enum wp_color_representation_surface_v1_coefficients wp_val) {
@@ -88952,24 +84239,6 @@ enum wlr_color_range wlr_color_representation_v1_color_range_to_wlr(
 	abort(); // unreachable
 }
 
-enum wlr_color_chroma_location wlr_color_representation_v1_chroma_location_to_wlr(
-		enum wp_color_representation_surface_v1_chroma_location wp_val) {
-	switch (wp_val) {
-	case WP_COLOR_REPRESENTATION_SURFACE_V1_CHROMA_LOCATION_TYPE_0:
-		return WLR_COLOR_CHROMA_LOCATION_TYPE0;
-	case WP_COLOR_REPRESENTATION_SURFACE_V1_CHROMA_LOCATION_TYPE_1:
-		return WLR_COLOR_CHROMA_LOCATION_TYPE1;
-	case WP_COLOR_REPRESENTATION_SURFACE_V1_CHROMA_LOCATION_TYPE_2:
-		return WLR_COLOR_CHROMA_LOCATION_TYPE2;
-	case WP_COLOR_REPRESENTATION_SURFACE_V1_CHROMA_LOCATION_TYPE_3:
-		return WLR_COLOR_CHROMA_LOCATION_TYPE3;
-	case WP_COLOR_REPRESENTATION_SURFACE_V1_CHROMA_LOCATION_TYPE_4:
-		return WLR_COLOR_CHROMA_LOCATION_TYPE4;
-	case WP_COLOR_REPRESENTATION_SURFACE_V1_CHROMA_LOCATION_TYPE_5:
-		return WLR_COLOR_CHROMA_LOCATION_TYPE5;
-	}
-	abort(); // unreachable
-}
 
 struct wlr_color_representation_v1 {
 	struct wl_resource *resource;
@@ -90387,51 +85656,6 @@ bool wlr_surface_point_accepts_input(struct wlr_surface *surface,
 			floor(sx), floor(sy), NULL);
 }
 
-struct wlr_surface *wlr_surface_surface_at(struct wlr_surface *surface,
-		double sx, double sy, double *sub_x, double *sub_y) {
-	struct wlr_subsurface *subsurface;
-	wl_list_for_each_reverse(subsurface, &surface->current.subsurfaces_above,
-			current.link) {
-		if (!subsurface->surface->mapped) {
-			continue;
-		}
-
-		double _sub_x = subsurface->current.x;
-		double _sub_y = subsurface->current.y;
-		struct wlr_surface *sub = wlr_surface_surface_at(subsurface->surface,
-			sx - _sub_x, sy - _sub_y, sub_x, sub_y);
-		if (sub != NULL) {
-			return sub;
-		}
-	}
-
-	if (wlr_surface_point_accepts_input(surface, sx, sy)) {
-		if (sub_x) {
-			*sub_x = sx;
-		}
-		if (sub_y) {
-			*sub_y = sy;
-		}
-		return surface;
-	}
-
-	wl_list_for_each_reverse(subsurface, &surface->current.subsurfaces_below,
-			current.link) {
-		if (!subsurface->surface->mapped) {
-			continue;
-		}
-
-		double _sub_x = subsurface->current.x;
-		double _sub_y = subsurface->current.y;
-		struct wlr_surface *sub = wlr_surface_surface_at(subsurface->surface,
-			sx - _sub_x, sy - _sub_y, sub_x, sub_y);
-		if (sub != NULL) {
-			return sub;
-		}
-	}
-
-	return NULL;
-}
 
 static void WLR_types_wlr_compositor_c_surface_output_destroy(struct wlr_surface_output *surface_output) {
 	wl_list_remove(&surface_output->bind.link);
@@ -90592,41 +85816,6 @@ void wlr_surface_get_extents(struct wlr_surface *surface, struct wlr_box *box) {
 	box->height = acc.max_y - acc.min_y;
 }
 
-static void WLR_types_wlr_compositor_c_crop_region(pixman_region32_t *dst, pixman_region32_t *src,
-		const struct wlr_box *box) {
-	pixman_region32_intersect_rect(dst, src,
-		box->x, box->y, box->width, box->height);
-	pixman_region32_translate(dst, -box->x, -box->y);
-}
-
-void wlr_surface_get_effective_damage(struct wlr_surface *surface,
-		pixman_region32_t *damage) {
-	pixman_region32_clear(damage);
-
-	// Transform and copy the buffer damage in terms of surface coordinates.
-	wlr_region_transform(damage, &surface->buffer_damage,
-		surface->current.transform, surface->current.buffer_width,
-		surface->current.buffer_height);
-	wlr_region_scale(damage, damage, 1.0 / (float)surface->current.scale);
-
-	if (surface->current.viewport.has_src) {
-		struct wlr_box src_box = {
-			.x = floor(surface->current.viewport.src.x),
-			.y = floor(surface->current.viewport.src.y),
-			.width = ceil(surface->current.viewport.src.width),
-			.height = ceil(surface->current.viewport.src.height),
-		};
-		WLR_types_wlr_compositor_c_crop_region(damage, damage, &src_box);
-	}
-	if (surface->current.viewport.has_dst) {
-		int src_width, src_height;
-		WLR_types_wlr_compositor_c_surface_state_viewport_src_size(&surface->current,
-			&src_width, &src_height);
-		float scale_x = (float)surface->current.viewport.dst_width / src_width;
-		float scale_y = (float)surface->current.viewport.dst_height / src_height;
-		wlr_region_scale_xy(damage, damage, scale_x, scale_y);
-	}
-}
 
 void wlr_surface_get_buffer_source_box(struct wlr_surface *surface,
 		struct wlr_fbox *box) {
@@ -91242,26 +86431,6 @@ static void WLR_types_wlr_cursor_c_get_mapping(struct wlr_cursor *cur,
 	}
 }
 
-bool wlr_cursor_warp(struct wlr_cursor *cur, struct wlr_input_device *dev,
-		double lx, double ly) {
-	assert(cur->state->layout);
-
-	bool result = false;
-	struct wlr_box mapping;
-	WLR_types_wlr_cursor_c_get_mapping(cur, dev, &mapping);
-	if (!wlr_box_empty(&mapping)) {
-		result = wlr_box_contains_point(&mapping, lx, ly);
-	} else {
-		result = wlr_output_layout_contains_point(cur->state->layout, NULL,
-			lx, ly);
-	}
-
-	if (result) {
-		WLR_types_wlr_cursor_c_cursor_warp_unchecked(cur, lx, ly);
-	}
-
-	return result;
-}
 
 void wlr_cursor_warp_closest(struct wlr_cursor *cur,
 		struct wlr_input_device *dev, double lx, double ly) {
@@ -91926,10 +87095,6 @@ void wlr_cursor_attach_output_layout(struct wlr_cursor *cur,
 	}
 }
 
-void wlr_cursor_map_to_output(struct wlr_cursor *cur,
-		struct wlr_output *output) {
-	cur->state->mapped_output = output;
-}
 
 void wlr_cursor_map_input_to_output(struct wlr_cursor *cur,
 		struct wlr_input_device *dev, struct wlr_output *output) {
@@ -91943,10 +87108,6 @@ void wlr_cursor_map_input_to_output(struct wlr_cursor *cur,
 	c_device->mapped_output = output;
 }
 
-void wlr_cursor_map_to_region(struct wlr_cursor *cur,
-		const struct wlr_box *box) {
-	cur->state->mapped_box = wlr_box_empty(box) ? (struct wlr_box){0} : *box;
-}
 
 void wlr_cursor_map_input_to_region(struct wlr_cursor *cur,
 		struct wlr_input_device *dev, const struct wlr_box *box) {
@@ -92160,50 +87321,6 @@ struct wlr_cursor_shape_manager_v1 *wlr_cursor_shape_manager_v1_create(
 	return manager;
 }
 
-static const char *const WLR_types_wlr_cursor_shape_v1_c_shape_names[] = {
-	[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_DEFAULT] = "default",
-	[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_CONTEXT_MENU] = "context-menu",
-	[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_HELP] = "help",
-	[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_POINTER] = "pointer",
-	[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_PROGRESS] = "progress",
-	[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_WAIT] = "wait",
-	[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_CELL] = "cell",
-	[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_CROSSHAIR] = "crosshair",
-	[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_TEXT] = "text",
-	[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_VERTICAL_TEXT] = "vertical-text",
-	[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_ALIAS] = "alias",
-	[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_COPY] = "copy",
-	[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_MOVE] = "move",
-	[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_NO_DROP] = "no-drop",
-	[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_NOT_ALLOWED] = "not-allowed",
-	[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_GRAB] = "grab",
-	[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_GRABBING] = "grabbing",
-	[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_E_RESIZE] = "e-resize",
-	[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_N_RESIZE] = "n-resize",
-	[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_NE_RESIZE] = "ne-resize",
-	[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_NW_RESIZE] = "nw-resize",
-	[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_S_RESIZE] = "s-resize",
-	[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_SE_RESIZE] = "se-resize",
-	[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_SW_RESIZE] = "sw-resize",
-	[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_W_RESIZE] = "w-resize",
-	[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_EW_RESIZE] = "ew-resize",
-	[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_NS_RESIZE] = "ns-resize",
-	[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_NESW_RESIZE] = "nesw-resize",
-	[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_NWSE_RESIZE] = "nwse-resize",
-	[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_COL_RESIZE] = "col-resize",
-	[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_ROW_RESIZE] = "row-resize",
-	[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_ALL_SCROLL] = "all-scroll",
-	[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_ZOOM_IN] = "zoom-in",
-	[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_ZOOM_OUT] = "zoom-out",
-	[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_DND_ASK] = "dnd-ask",
-	[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_ALL_RESIZE] = "all-resize",
-};
-
-const char *wlr_cursor_shape_v1_name(enum wp_cursor_shape_device_v1_shape shape) {
-	assert(shape < sizeof(WLR_types_wlr_cursor_shape_v1_c_shape_names) / sizeof(WLR_types_wlr_cursor_shape_v1_c_shape_names[0]));
-	return WLR_types_wlr_cursor_shape_v1_c_shape_names[shape];
-}
-
 
 /* ===== source: types/wlr_damage_ring.c ===== */
 #include <limits.h>
@@ -92239,12 +87356,6 @@ void wlr_damage_ring_add(struct wlr_damage_ring *ring,
 	pixman_region32_union(&ring->current, &ring->current, damage);
 }
 
-void wlr_damage_ring_add_box(struct wlr_damage_ring *ring,
-		const struct wlr_box *box) {
-	pixman_region32_union_rect(&ring->current,
-		&ring->current, box->x, box->y,
-		box->width, box->height);
-}
 
 void wlr_damage_ring_add_whole(struct wlr_damage_ring *ring) {
 	int width = 0;
@@ -93492,11 +88603,6 @@ void wlr_drm_lease_request_v1_reject(
 	wp_drm_lease_v1_send_finished(request->lease_resource);
 }
 
-void wlr_drm_lease_v1_revoke(struct wlr_drm_lease_v1 *lease) {
-	assert(lease);
-	wlr_log(WLR_DEBUG, "Revoking lease %"PRIu32, lease->drm_lease->lessee_id);
-	wlr_drm_lease_terminate(lease->drm_lease);
-}
 
 static void WLR_types_wlr_drm_lease_v1_c_drm_lease_v1_handle_resource_destroy(struct wl_resource *resource) {
 	struct wlr_drm_lease_v1 *lease = WLR_types_wlr_drm_lease_v1_c_drm_lease_v1_from_resource(resource);
@@ -96780,31 +91886,6 @@ void wlr_ext_workspace_handle_v1_set_name(
 	WLR_types_wlr_ext_workspace_v1_c_manager_schedule_done(workspace->manager);
 }
 
-void wlr_ext_workspace_handle_v1_set_coordinates(
-		struct wlr_ext_workspace_handle_v1 *workspace,
-		const uint32_t *coords, size_t coords_len) {
-	size_t size = coords_len * sizeof(coords[0]);
-	if (size == workspace->coordinates.size && (size == 0 ||
-			memcmp(workspace->coordinates.data, coords, size) == 0)) {
-		return;
-	}
-
-	wl_array_release(&workspace->coordinates);
-	wl_array_init(&workspace->coordinates);
-	struct wl_array arr = {
-		.data = (void *)coords,
-		.size = size,
-	};
-	wl_array_copy(&workspace->coordinates, &arr);
-
-	struct wlr_ext_workspace_v1_resource *workspace_res;
-	wl_list_for_each(workspace_res, &workspace->resources, link) {
-		ext_workspace_handle_v1_send_coordinates(
-			workspace_res->resource, &workspace->coordinates);
-	}
-
-	WLR_types_wlr_ext_workspace_v1_c_manager_schedule_done(workspace->manager);
-}
 
 static void WLR_types_wlr_ext_workspace_v1_c_workspace_set_state(struct wlr_ext_workspace_handle_v1 *workspace,
 		enum ext_workspace_handle_v1_state state, bool enabled) {
@@ -96830,16 +91911,6 @@ static void WLR_types_wlr_ext_workspace_v1_c_workspace_set_state(struct wlr_ext_
 void wlr_ext_workspace_handle_v1_set_active(
 		struct wlr_ext_workspace_handle_v1 *workspace, bool enabled) {
 	WLR_types_wlr_ext_workspace_v1_c_workspace_set_state(workspace, EXT_WORKSPACE_HANDLE_V1_STATE_ACTIVE, enabled);
-}
-
-void wlr_ext_workspace_handle_v1_set_urgent(
-		struct wlr_ext_workspace_handle_v1 *workspace, bool enabled) {
-	WLR_types_wlr_ext_workspace_v1_c_workspace_set_state(workspace, EXT_WORKSPACE_HANDLE_V1_STATE_URGENT, enabled);
-}
-
-void wlr_ext_workspace_handle_v1_set_hidden(
-		struct wlr_ext_workspace_handle_v1 *workspace, bool enabled) {
-	WLR_types_wlr_ext_workspace_v1_c_workspace_set_state(workspace, EXT_WORKSPACE_HANDLE_V1_STATE_HIDDEN, enabled);
 }
 
 
@@ -97787,7 +92858,6 @@ struct wlr_fractional_scale_manager_v1 *wlr_fractional_scale_manager_v1_create(
 }
 
 
-
 /* ===== source: types/wlr_gamma_control_v1.c ===== */
 #include <assert.h>
 #include <fcntl.h>
@@ -98063,19 +93133,6 @@ struct wlr_color_transform *wlr_gamma_control_v1_get_color_transform(
 	return wlr_color_transform_init_lut_3x1d(gamma_control->ramp_size, r, g, b);
 }
 
-bool wlr_gamma_control_v1_apply(struct wlr_gamma_control_v1 *gamma_control,
-		struct wlr_output_state *output_state) {
-	struct wlr_color_transform *tr = NULL;
-	if (gamma_control != NULL && gamma_control->table != NULL) {
-		tr = wlr_gamma_control_v1_get_color_transform(gamma_control);
-		if (tr == NULL) {
-			return false;
-		}
-	}
-
-	wlr_output_state_set_color_transform(output_state, tr);
-	return true;
-}
 
 void wlr_gamma_control_v1_send_failed_and_destroy(struct wlr_gamma_control_v1 *gamma_control) {
 	if (gamma_control == NULL) {
@@ -99074,49 +94131,6 @@ bool wlr_keyboard_keymaps_match(struct xkb_keymap *km1,
 	return result;
 }
 
-uint32_t wlr_keyboard_keysym_to_pointer_button(xkb_keysym_t keysym) {
-	switch (keysym) {
-	case XKB_KEY_Pointer_Button1:
-		return BTN_LEFT;
-	case XKB_KEY_Pointer_Button2:
-		return BTN_MIDDLE;
-	case XKB_KEY_Pointer_Button3:
-		return BTN_RIGHT;
-	default:
-		return 0;
-	}
-}
-
-void wlr_keyboard_keysym_to_pointer_motion(xkb_keysym_t keysym, int *dx, int *dy) {
-	*dx = 0;
-	switch (keysym) {
-	case XKB_KEY_Pointer_Right:
-	case XKB_KEY_Pointer_DownRight:
-	case XKB_KEY_Pointer_UpRight:
-		*dx = 1;
-		break;
-	case XKB_KEY_Pointer_Left:
-	case XKB_KEY_Pointer_DownLeft:
-	case XKB_KEY_Pointer_UpLeft:
-		*dx = -1;
-		break;
-	}
-
-	*dy = 0;
-	switch (keysym) {
-	case XKB_KEY_Pointer_Down:
-	case XKB_KEY_Pointer_DownLeft:
-	case XKB_KEY_Pointer_DownRight:
-		*dy = 1;
-		break;
-	case XKB_KEY_Pointer_Up:
-	case XKB_KEY_Pointer_UpLeft:
-	case XKB_KEY_Pointer_UpRight:
-		*dy = -1;
-		break;
-	}
-}
-
 
 /* ===== source: types/wlr_keyboard_group.c ===== */
 #include <assert.h>
@@ -99408,17 +94422,6 @@ bool wlr_keyboard_group_add_keyboard(struct wlr_keyboard_group *group,
 	return true;
 }
 
-void wlr_keyboard_group_remove_keyboard(struct wlr_keyboard_group *group,
-		struct wlr_keyboard *keyboard) {
-	struct keyboard_group_device *device, *tmp;
-	wl_list_for_each_safe(device, tmp, &group->devices, link) {
-		if (device->keyboard == keyboard) {
-			WLR_types_wlr_keyboard_group_c_remove_keyboard_group_device(device);
-			return;
-		}
-	}
-	wlr_log(WLR_ERROR, "keyboard not found in group");
-}
 
 void wlr_keyboard_group_destroy(struct wlr_keyboard_group *group) {
 	if (group == NULL) {
@@ -100030,75 +95033,6 @@ struct layer_surface_iterator_data {
 	int x, y;
 };
 
-static void WLR_types_wlr_layer_shell_v1_c_layer_surface_iterator(struct wlr_surface *surface,
-		int sx, int sy, void *data) {
-	struct layer_surface_iterator_data *iter_data = data;
-	iter_data->user_iterator(surface, iter_data->x + sx, iter_data->y + sy,
-		iter_data->user_data);
-}
-
-void wlr_layer_surface_v1_for_each_surface(struct wlr_layer_surface_v1 *surface,
-		wlr_surface_iterator_func_t iterator, void *user_data) {
-	wlr_surface_for_each_surface(surface->surface, iterator, user_data);
-	wlr_layer_surface_v1_for_each_popup_surface(surface, iterator, user_data);
-}
-
-void wlr_layer_surface_v1_for_each_popup_surface(struct wlr_layer_surface_v1 *surface,
-		wlr_surface_iterator_func_t iterator, void *user_data) {
-	struct wlr_xdg_popup *popup;
-	wl_list_for_each(popup, &surface->popups, link) {
-		if (!popup->base->surface->mapped) {
-			continue;
-		}
-
-		double popup_sx, popup_sy;
-		popup_sx = popup->current.geometry.x - popup->base->geometry.x;
-		popup_sy = popup->current.geometry.y - popup->base->geometry.y;
-
-		struct layer_surface_iterator_data data = {
-			.user_iterator = iterator,
-			.user_data = user_data,
-			.x = popup_sx, .y = popup_sy,
-		};
-
-		wlr_xdg_surface_for_each_surface(popup->base,
-			WLR_types_wlr_layer_shell_v1_c_layer_surface_iterator, &data);
-	}
-}
-
-struct wlr_surface *wlr_layer_surface_v1_surface_at(
-		struct wlr_layer_surface_v1 *surface, double sx, double sy,
-		double *sub_x, double *sub_y) {
-	struct wlr_surface *sub = wlr_layer_surface_v1_popup_surface_at(surface,
-			sx, sy, sub_x, sub_y);
-	if (sub != NULL) {
-		return sub;
-	}
-	return wlr_surface_surface_at(surface->surface, sx, sy, sub_x, sub_y);
-}
-
-struct wlr_surface *wlr_layer_surface_v1_popup_surface_at(
-		struct wlr_layer_surface_v1 *surface, double sx, double sy,
-		double *sub_x, double *sub_y) {
-	struct wlr_xdg_popup *popup;
-	wl_list_for_each(popup, &surface->popups, link) {
-		if (!popup->base->surface->mapped) {
-			continue;
-		}
-
-		double popup_sx, popup_sy;
-		popup_sx = popup->current.geometry.x - popup->base->geometry.x;
-		popup_sy = popup->current.geometry.y - popup->base->geometry.y;
-
-		struct wlr_surface *sub = wlr_xdg_surface_surface_at(
-			popup->base, sx - popup_sx, sy - popup_sy, sub_x, sub_y);
-		if (sub != NULL) {
-			return sub;
-		}
-	}
-
-	return NULL;
-}
 
 enum wlr_edges wlr_layer_surface_v1_get_exclusive_edge(struct wlr_layer_surface_v1 *surface) {
 	if (surface->current.exclusive_zone <= 0) {
@@ -101841,15 +96775,6 @@ bool wlr_linux_drm_syncobj_v1_state_add_release_point(
 		release_timeline, release_point, event_loop);
 }
 
-bool wlr_linux_drm_syncobj_v1_state_add_release_from_implicit_sync(
-		struct wlr_linux_drm_syncobj_surface_v1_state *state,
-		struct wlr_buffer *buffer, struct wl_event_loop *event_loop) {
-	if (state->release_merger == NULL) {
-		return true;
-	}
-	return wlr_drm_syncobj_merger_add_dmabuf(state->release_merger, buffer, event_loop);
-}
-
 
 /* ===== source: types/wlr_output_layer.c ===== */
 #include <assert.h>
@@ -102279,23 +97204,6 @@ void wlr_output_layout_get_box(struct wlr_output_layout *layout,
 	}
 }
 
-struct wlr_output *wlr_output_layout_get_center_output(
-		struct wlr_output_layout *layout) {
-	if (wl_list_empty(&layout->outputs)) {
-		return NULL;
-	}
-
-	struct wlr_box extents;
-	wlr_output_layout_get_box(layout, NULL, &extents);
-	double center_x = extents.width / 2. + extents.x;
-	double center_y = extents.height / 2. + extents.y;
-
-	double dest_x = 0, dest_y = 0;
-	wlr_output_layout_closest_point(layout, NULL, center_x, center_y,
-		&dest_x, &dest_y);
-
-	return wlr_output_layout_output_at(layout, dest_x, dest_y);
-}
 
 enum distance_selection_method {
 	NEAREST,
@@ -103437,28 +98345,6 @@ void wlr_output_head_v1_state_apply(
 	wlr_output_state_set_transform(output_state, head_state->transform);
 	wlr_output_state_set_adaptive_sync_enabled(output_state,
 		head_state->adaptive_sync_enabled);
-}
-
-struct wlr_backend_output_state *wlr_output_configuration_v1_build_state(
-		const struct wlr_output_configuration_v1 *config, size_t *states_len) {
-	*states_len = wl_list_length(&config->heads);
-	struct wlr_backend_output_state *states = calloc(*states_len, sizeof(states[0]));
-	if (states == NULL) {
-		return NULL;
-	}
-
-	size_t i = 0;
-	const struct wlr_output_configuration_head_v1 *config_head;
-	wl_list_for_each(config_head, &config->heads, link) {
-		struct wlr_backend_output_state *state = &states[i];
-		i++;
-
-		state->output = config_head->state.output;
-		wlr_output_state_init(&state->base);
-		wlr_output_head_v1_state_apply(&config_head->state, &state->base);
-	}
-
-	return states;
 }
 
 
@@ -109133,20 +104019,6 @@ struct wlr_tearing_control_manager_v1 *wlr_tearing_control_manager_v1_create(
 	return manager;
 }
 
-enum wp_tearing_control_v1_presentation_hint
-wlr_tearing_control_manager_v1_surface_hint_from_surface(struct wlr_tearing_control_manager_v1 *manager,
-		struct wlr_surface *surface) {
-	struct wlr_addon *addon =
-		wlr_addon_find(&surface->addons, manager, &WLR_types_wlr_tearing_control_v1_c_surface_addon_impl);
-	if (addon == NULL) {
-		return WP_TEARING_CONTROL_V1_PRESENTATION_HINT_VSYNC;
-	}
-
-	struct wlr_tearing_control_v1 *hint = wl_container_of(addon, hint, addon);
-
-	return hint->current;
-}
-
 
 #endif /* FULLSCREEN_TEARING */
 
@@ -110800,57 +105672,6 @@ struct wlr_xdg_activation_v1 *wlr_xdg_activation_v1_create(
 	return activation;
 }
 
-struct wlr_xdg_activation_token_v1 *wlr_xdg_activation_token_v1_create(
-		struct wlr_xdg_activation_v1 *activation) {
-	struct wlr_xdg_activation_token_v1 *token = WLR_types_wlr_xdg_activation_v1_c_activation_token_create(activation);
-
-	if (token == NULL) {
-		return NULL;
-	}
-
-	if (!WLR_types_wlr_xdg_activation_v1_c_token_init(token)) {
-		wlr_xdg_activation_token_v1_destroy(token);
-		return NULL;
-	}
-
-	return token;
-}
-
-struct wlr_xdg_activation_token_v1 *wlr_xdg_activation_v1_find_token(
-		struct wlr_xdg_activation_v1 *activation, const char *token_str) {
-	struct wlr_xdg_activation_token_v1 *token;
-	wl_list_for_each(token, &activation->tokens, link) {
-		if (strcmp(token_str, token->token) == 0) {
-			return token;
-		}
-	}
-	return NULL;
-}
-
-const char *wlr_xdg_activation_token_v1_get_name(
-		struct wlr_xdg_activation_token_v1 *token) {
-	return token->token;
-}
-
-struct wlr_xdg_activation_token_v1 *wlr_xdg_activation_v1_add_token(
-		struct wlr_xdg_activation_v1 *activation, const char *token_str) {
-	assert(token_str);
-
-	struct wlr_xdg_activation_token_v1 *token = WLR_types_wlr_xdg_activation_v1_c_activation_token_create(activation);
-	if (token == NULL) {
-		return NULL;
-	}
-	token->token = strdup(token_str);
-	if (token->token == NULL) {
-		wlr_xdg_activation_token_v1_destroy(token);
-		return NULL;
-	}
-
-	wl_list_insert(&activation->tokens, &token->link);
-
-	return token;
-}
-
 
 /* ===== source: types/wlr_xdg_decoration_v1.c ===== */
 #include <assert.h>
@@ -111152,7 +105973,6 @@ struct wlr_xdg_decoration_manager_v1 *
 /* ===== source: types/wlr_xdg_dialog_v1.c ===== */
 #include <assert.h>
 #include <stdlib.h>
-
 
 
 // NOTE: xdg_dialog_v1 becomes inert when the corresponding xdg_toplevel is destroyed
@@ -112812,13 +107632,6 @@ struct wlr_xdg_popup *wlr_xdg_popup_from_resource(
 	return wl_resource_get_user_data(resource);
 }
 
-struct wlr_xdg_popup *wlr_xdg_popup_try_from_wlr_surface(struct wlr_surface *surface) {
-	struct wlr_xdg_surface *xdg_surface = wlr_xdg_surface_try_from_wlr_surface(surface);
-	if (xdg_surface == NULL || xdg_surface->role != WLR_XDG_SURFACE_ROLE_POPUP) {
-		return NULL;
-	}
-	return xdg_surface->popup;
-}
 
 static void WLR_types_xdg_shell_wlr_xdg_popup_c_xdg_popup_handle_grab(struct wl_client *client,
 		struct wl_resource *resource, struct wl_resource *seat_resource,
@@ -114333,109 +109146,12 @@ struct wlr_xdg_surface *wlr_xdg_surface_from_resource(
 	return wl_resource_get_user_data(resource);
 }
 
-void wlr_xdg_surface_ping(struct wlr_xdg_surface *surface) {
-	if (surface->client->ping_serial != 0) {
-		// already pinged
-		return;
-	}
-
-	surface->client->ping_serial =
-		wl_display_next_serial(wl_client_get_display(surface->client->client));
-	wl_event_source_timer_update(surface->client->ping_timer,
-		surface->client->shell->ping_timeout);
-	xdg_wm_base_send_ping(surface->client->resource,
-		surface->client->ping_serial);
-}
-
-void wlr_xdg_popup_get_position(struct wlr_xdg_popup *popup,
-		double *popup_sx, double *popup_sy) {
-	struct wlr_xdg_surface *parent = wlr_xdg_surface_try_from_wlr_surface(popup->parent);
-	assert(parent != NULL);
-	*popup_sx = parent->geometry.x + popup->current.geometry.x - popup->base->geometry.x;
-	*popup_sy = parent->geometry.y + popup->current.geometry.y - popup->base->geometry.y;
-}
-
-struct wlr_surface *wlr_xdg_surface_surface_at(
-		struct wlr_xdg_surface *surface, double sx, double sy,
-		double *sub_x, double *sub_y) {
-	struct wlr_surface *sub = wlr_xdg_surface_popup_surface_at(surface, sx, sy,
-			sub_x, sub_y);
-	if (sub != NULL) {
-		return sub;
-	}
-	return wlr_surface_surface_at(surface->surface, sx, sy, sub_x, sub_y);
-}
-
-struct wlr_surface *wlr_xdg_surface_popup_surface_at(
-		struct wlr_xdg_surface *surface, double sx, double sy,
-		double *sub_x, double *sub_y) {
-	struct wlr_xdg_popup *popup;
-	wl_list_for_each(popup, &surface->popups, link) {
-		if (!popup->base->surface->mapped) {
-			continue;
-		}
-
-		double popup_sx, popup_sy;
-		wlr_xdg_popup_get_position(popup, &popup_sx, &popup_sy);
-
-		struct wlr_surface *sub = wlr_xdg_surface_surface_at(
-			popup->base, sx - popup_sx, sy - popup_sy,
-			sub_x, sub_y);
-		if (sub != NULL) {
-			return sub;
-		}
-	}
-
-	return NULL;
-}
 
 struct xdg_surface_iterator_data {
 	wlr_surface_iterator_func_t user_iterator;
 	void *user_data;
 	int x, y;
 };
-
-static void WLR_types_xdg_shell_wlr_xdg_surface_c_xdg_surface_iterator(struct wlr_surface *surface,
-		int sx, int sy, void *data) {
-	struct xdg_surface_iterator_data *iter_data = data;
-	iter_data->user_iterator(surface, iter_data->x + sx, iter_data->y + sy,
-		iter_data->user_data);
-}
-
-static void WLR_types_xdg_shell_wlr_xdg_surface_c_xdg_surface_for_each_popup_surface(struct wlr_xdg_surface *surface,
-		int x, int y, wlr_surface_iterator_func_t iterator, void *user_data) {
-	struct wlr_xdg_popup *popup;
-	wl_list_for_each(popup, &surface->popups, link) {
-		if (!popup->base->surface->mapped) {
-			continue;
-		}
-
-		double popup_sx, popup_sy;
-		wlr_xdg_popup_get_position(popup, &popup_sx, &popup_sy);
-
-		struct xdg_surface_iterator_data data = {
-			.user_iterator = iterator,
-			.user_data = user_data,
-			.x = x + popup_sx, .y = y + popup_sy,
-		};
-		wlr_surface_for_each_surface(popup->base->surface,
-			WLR_types_xdg_shell_wlr_xdg_surface_c_xdg_surface_iterator, &data);
-
-		WLR_types_xdg_shell_wlr_xdg_surface_c_xdg_surface_for_each_popup_surface(popup->base,
-			x + popup_sx, y + popup_sy, iterator, user_data);
-	}
-}
-
-void wlr_xdg_surface_for_each_surface(struct wlr_xdg_surface *surface,
-		wlr_surface_iterator_func_t iterator, void *user_data) {
-	wlr_surface_for_each_surface(surface->surface, iterator, user_data);
-	WLR_types_xdg_shell_wlr_xdg_surface_c_xdg_surface_for_each_popup_surface(surface, 0, 0, iterator, user_data);
-}
-
-void wlr_xdg_surface_for_each_popup_surface(struct wlr_xdg_surface *surface,
-		wlr_surface_iterator_func_t iterator, void *user_data) {
-	WLR_types_xdg_shell_wlr_xdg_surface_c_xdg_surface_for_each_popup_surface(surface, 0, 0, iterator, user_data);
-}
 
 
 /* ===== source: types/xdg_shell/wlr_xdg_toplevel.c ===== */
@@ -115052,11 +109768,6 @@ uint32_t wlr_xdg_toplevel_set_fullscreen(struct wlr_xdg_toplevel *toplevel,
 	return wlr_xdg_surface_schedule_configure(toplevel->base);
 }
 
-uint32_t wlr_xdg_toplevel_set_resizing(struct wlr_xdg_toplevel *toplevel,
-		bool resizing) {
-	toplevel->scheduled.resizing = resizing;
-	return wlr_xdg_surface_schedule_configure(toplevel->base);
-}
 
 uint32_t wlr_xdg_toplevel_set_tiled(struct wlr_xdg_toplevel *toplevel,
 		uint32_t tiled) {
@@ -115083,21 +109794,6 @@ uint32_t wlr_xdg_toplevel_set_wm_capabilities(struct wlr_xdg_toplevel *toplevel,
 		XDG_TOPLEVEL_WM_CAPABILITIES_SINCE_VERSION);
 	toplevel->scheduled.fields |= WLR_XDG_TOPLEVEL_CONFIGURE_WM_CAPABILITIES;
 	toplevel->scheduled.wm_capabilities = caps;
-	return wlr_xdg_surface_schedule_configure(toplevel->base);
-}
-
-uint32_t wlr_xdg_toplevel_set_suspended(struct wlr_xdg_toplevel *toplevel,
-		bool suspended) {
-	assert(toplevel->base->client->shell->version >=
-		XDG_TOPLEVEL_STATE_SUSPENDED_SINCE_VERSION);
-	toplevel->scheduled.suspended = suspended;
-	return wlr_xdg_surface_schedule_configure(toplevel->base);
-}
-
-uint32_t wlr_xdg_toplevel_set_constrained(struct wlr_xdg_toplevel *toplevel, uint32_t constrained) {
-	assert(toplevel->base->client->shell->version >=
-		XDG_TOPLEVEL_STATE_CONSTRAINED_LEFT_SINCE_VERSION);
-	toplevel->scheduled.constrained = constrained;
 	return wlr_xdg_surface_schedule_configure(toplevel->base);
 }
 
@@ -115999,7 +110695,6 @@ bounding_box:
 }
 
 
-
 /* ===== source: util/region.c ===== */
 #include <assert.h>
 #include <math.h>
@@ -116140,54 +110835,6 @@ void wlr_region_expand(pixman_region32_t *dst, const pixman_region32_t *src,
 	free(dst_rects);
 }
 
-void wlr_region_rotated_bounds(pixman_region32_t *dst, const pixman_region32_t *src,
-		float rotation, int ox, int oy) {
-	if (rotation == 0) {
-		pixman_region32_copy(dst, src);
-		return;
-	}
-
-	int nrects;
-	const pixman_box32_t *src_rects = pixman_region32_rectangles(src, &nrects);
-
-	pixman_box32_t *dst_rects = malloc(nrects * sizeof(pixman_box32_t));
-	if (dst_rects == NULL) {
-		return;
-	}
-
-	for (int i = 0; i < nrects; ++i) {
-		double x1 = src_rects[i].x1 - ox;
-		double y1 = src_rects[i].y1 - oy;
-		double x2 = src_rects[i].x2 - ox;
-		double y2 = src_rects[i].y2 - oy;
-
-		double rx1 = x1 * cosf(rotation) - y1 * sinf(rotation);
-		double ry1 = x1 * sinf(rotation) + y1 * cosf(rotation);
-
-		double rx2 = x2 * cosf(rotation) - y1 * sinf(rotation);
-		double ry2 = x2 * sinf(rotation) + y1 * cosf(rotation);
-
-		double rx3 = x2 * cosf(rotation) - y2 * sinf(rotation);
-		double ry3 = x2 * sinf(rotation) + y2 * cosf(rotation);
-
-		double rx4 = x1 * cosf(rotation) - y2 * sinf(rotation);
-		double ry4 = x1 * sinf(rotation) + y2 * cosf(rotation);
-
-		x1 = fmin(fmin(rx1, rx2), fmin(rx3, rx4));
-		y1 = fmin(fmin(ry1, ry2), fmin(ry3, ry4));
-		x2 = fmax(fmax(rx1, rx2), fmax(rx3, rx4));
-		y2 = fmax(fmax(ry1, ry2), fmax(ry3, ry4));
-
-		dst_rects[i].x1 = floor(ox + x1);
-		dst_rects[i].x2 = ceil(ox + x2);
-		dst_rects[i].y1 = floor(oy + y1);
-		dst_rects[i].y2 = ceil(oy + y2);
-	}
-
-	pixman_region32_fini(dst);
-	pixman_region32_init_rects(dst, dst_rects, nrects);
-	free(dst_rects);
-}
 
 static void WLR_util_region_c_region_confine(const pixman_region32_t *region, double x1, double y1, double x2,
 		double y2, double *x2_out, double *y2_out, pixman_box32_t box) {
@@ -116455,7 +111102,6 @@ bool generate_token(char out[static TOKEN_SIZE]) {
 	}
 	return true;
 }
-
 
 
 /* ===== source: util/transform.c ===== */
@@ -119638,15 +114284,6 @@ static struct wlr_xwayland_surface *WLR_xwayland_xwm_c_lookup_surface(struct wlr
 	return NULL;
 }
 
-void wlr_xwayland_surface_get_input_region(const struct wlr_xwayland_surface *xsurface,
-		pixman_region32_t *region) {
-	pixman_region32_copy(region, &xsurface->surface->input_region);
-	pixman_region32_intersect_rect(region, region, 0, 0,
-		xsurface->width, xsurface->height);
-	if (xsurface->has_input_shape) {
-		pixman_region32_intersect(region, region, &xsurface->input_shape);
-	}
-}
 
 bool wlr_xwayland_surface_point_accepts_input(
 		const struct wlr_xwayland_surface *xsurface, double sx, double sy) {
@@ -122400,31 +117037,6 @@ void wlr_xwayland_surface_set_fullscreen(struct wlr_xwayland_surface *surface,
 	xwm_schedule_flush(surface->xwm);
 }
 
-void wlr_xwayland_surface_set_sticky(struct wlr_xwayland_surface *surface, bool sticky) {
-	surface->sticky = sticky;
-	WLR_xwayland_xwm_c_xsurface_set_net_wm_state(surface);
-	xwm_schedule_flush(surface->xwm);
-}
-
-void wlr_xwayland_surface_set_shaded(struct wlr_xwayland_surface *surface, bool shaded) {
-	surface->shaded = shaded;
-	WLR_xwayland_xwm_c_xsurface_set_net_wm_state(surface);
-	xwm_schedule_flush(surface->xwm);
-}
-
-void wlr_xwayland_surface_set_skip_taskbar(struct wlr_xwayland_surface *surface,
-		bool skip_taskbar) {
-	surface->skip_taskbar = skip_taskbar;
-	WLR_xwayland_xwm_c_xsurface_set_net_wm_state(surface);
-	xwm_schedule_flush(surface->xwm);
-}
-
-void wlr_xwayland_surface_set_skip_pager(struct wlr_xwayland_surface *surface,
-		bool skip_pager) {
-	surface->skip_pager = skip_pager;
-	WLR_xwayland_xwm_c_xsurface_set_net_wm_state(surface);
-	xwm_schedule_flush(surface->xwm);
-}
 
 void wlr_xwayland_surface_set_above(struct wlr_xwayland_surface *surface, bool above) {
 	surface->above = above;
@@ -122432,18 +117044,6 @@ void wlr_xwayland_surface_set_above(struct wlr_xwayland_surface *surface, bool a
 	xwm_schedule_flush(surface->xwm);
 }
 
-void wlr_xwayland_surface_set_below(struct wlr_xwayland_surface *surface, bool below) {
-	surface->below = below;
-	WLR_xwayland_xwm_c_xsurface_set_net_wm_state(surface);
-	xwm_schedule_flush(surface->xwm);
-}
-
-void wlr_xwayland_surface_set_demands_attention(struct wlr_xwayland_surface *surface,
-		bool demands_attention) {
-	surface->demands_attention = demands_attention;
-	WLR_xwayland_xwm_c_xsurface_set_net_wm_state(surface);
-	xwm_schedule_flush(surface->xwm);
-}
 
 bool xwm_atoms_contains(struct wlr_xwm *xwm, xcb_atom_t *atoms,
 		size_t num_atoms, enum atom_name needle) {
@@ -122458,34 +117058,6 @@ bool xwm_atoms_contains(struct wlr_xwm *xwm, xcb_atom_t *atoms,
 	return false;
 }
 
-void wlr_xwayland_surface_ping(struct wlr_xwayland_surface *surface) {
-	if (surface->pinging) {
-		return;
-	}
-
-	// don't ping if client not supports
-	bool supports_ping = false;
-	for(size_t i = 0; i < surface->protocols_len; i++) {
-		if (surface->protocols[i] == surface->xwm->atoms[NET_WM_PING]) {
-			supports_ping = true;
-			break;
-		}
-	}
-	if (!supports_ping) {
-		return;
-	}
-
-	xcb_client_message_data_t data = { 0 };
-	data.data32[0] = surface->xwm->atoms[NET_WM_PING];
-	data.data32[1] = XCB_CURRENT_TIME;
-	data.data32[2] = surface->window_id;
-
-	WLR_xwayland_xwm_c_xwm_send_wm_message(surface, &data, XCB_EVENT_MASK_NO_EVENT);
-
-	wl_event_source_timer_update(surface->ping_timer,
-		surface->xwm->ping_timeout);
-	surface->pinging = true;
-}
 
 bool wlr_xwayland_surface_has_window_type(
 		const struct wlr_xwayland_surface *xsurface,
@@ -122630,7 +117202,6 @@ void xwm_schedule_flush(struct wlr_xwm *xwm) {
 #include <xcb/xcb_renderutil.h>
 #include <xcb/xfixes.h>
 #include <xcb/xinput.h>
-
 
 
 // See dri2_format_for_depth in mesa
@@ -123362,7 +117933,6 @@ static void WLR_backend_x11_backend_c_handle_x11_unknown_event(struct wlr_x11_ba
 #include <xcb/xinput.h>
 
 
-
 static void WLR_backend_x11_input_device_c_send_key_event(struct wlr_x11_backend *x11, uint32_t key,
 		enum wl_keyboard_key_state st, xcb_timestamp_t time) {
 	struct wlr_keyboard_key_event ev = {
@@ -123663,19 +118233,6 @@ void update_x11_pointer_position(struct wlr_x11_output *output,
 	free(reply);
 }
 
-bool wlr_input_device_is_x11(struct wlr_input_device *wlr_dev) {
-	switch (wlr_dev->type) {
-	case WLR_INPUT_DEVICE_KEYBOARD:
-		return wlr_keyboard_from_input_device(wlr_dev)->impl == &x11_keyboard_impl;
-	case WLR_INPUT_DEVICE_POINTER:
-		return wlr_pointer_from_input_device(wlr_dev)->impl == &x11_pointer_impl;
-	case WLR_INPUT_DEVICE_TOUCH:
-		return wlr_touch_from_input_device(wlr_dev)->impl == &x11_touch_impl;
-	default:
-		return false;
-	}
-}
-
 
 /* ===== source: backend/x11/output.c ===== */
 
@@ -123691,7 +118248,6 @@ bool wlr_input_device_is_x11(struct wlr_input_device *wlr_dev) {
 #include <xcb/shm.h>
 #include <xcb/xcb.h>
 #include <xcb/xinput.h>
-
 
 
 static const uint32_t WLR_backend_x11_output_c_SUPPORTED_OUTPUT_STATE =
@@ -124628,7 +119184,6 @@ static bool WLR_render_vulkan_pass_c_unwrap_color_transform(struct wlr_color_tra
 		memcpy(matrix, as_matrix->matrix, sizeof(float[9]));
 		*tf = eotf->tf;
 		return true;
-	case WLR_COLOR_TRANSFORM_LCMS2:
 	case WLR_COLOR_TRANSFORM_LUT_3X1D:
 		return false;
 	}
@@ -129282,26 +123837,6 @@ error:
 	return NULL;
 }
 
-VkInstance wlr_vk_renderer_get_instance(struct wlr_renderer *renderer) {
-	struct wlr_vk_renderer *vk_renderer = vulkan_get_renderer(renderer);
-	return vk_renderer->dev->instance->instance;
-}
-
-VkPhysicalDevice wlr_vk_renderer_get_physical_device(struct wlr_renderer *renderer) {
-	struct wlr_vk_renderer *vk_renderer = vulkan_get_renderer(renderer);
-	return vk_renderer->dev->phdev;
-}
-
-VkDevice wlr_vk_renderer_get_device(struct wlr_renderer *renderer) {
-	struct wlr_vk_renderer *vk_renderer = vulkan_get_renderer(renderer);
-	return vk_renderer->dev->dev;
-}
-
-uint32_t wlr_vk_renderer_get_queue_family(struct wlr_renderer *renderer) {
-	struct wlr_vk_renderer *vk_renderer = vulkan_get_renderer(renderer);
-	return vk_renderer->dev->queue_family;
-}
-
 
 /* ===== source: render/vulkan/texture.c ===== */
 #include <assert.h>
@@ -130130,20 +124665,6 @@ struct wlr_texture *vulkan_texture_from_buffer(struct wlr_renderer *wlr_renderer
 	} else {
 		return NULL;
 	}
-}
-
-void wlr_vk_texture_get_image_attribs(struct wlr_texture *texture,
-		struct wlr_vk_image_attribs *attribs) {
-	struct wlr_vk_texture *vk_texture = vulkan_get_texture(texture);
-	attribs->image = vk_texture->image;
-	attribs->format = vk_texture->format->vk;
-	attribs->layout = vk_texture->transitioned ?
-		VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL : VK_IMAGE_LAYOUT_GENERAL;
-}
-
-bool wlr_vk_texture_has_alpha(struct wlr_texture *texture) {
-	struct wlr_vk_texture *vk_texture = vulkan_get_texture(texture);
-	return vk_texture->has_alpha;
 }
 
 
