@@ -17592,6 +17592,14 @@ foreign_toplevel_create(struct view *view)
 	struct foreign_toplevel *toplevel = znew(*toplevel);
 	wlr_foreign_toplevel_init(&toplevel->wlr_toplevel, view);
 	ext_foreign_toplevel_init(&toplevel->ext_toplevel, view);
+	/* Share the ext handle's unique per-window identifier with the
+	 * foreign-toplevel handle: pid and title cannot tell apart several
+	 * windows of one process (e.g. foot terminals). */
+	if (toplevel->wlr_toplevel.handle && toplevel->ext_toplevel.handle) {
+		wlr_foreign_toplevel_handle_v1_set_identifier(
+			toplevel->wlr_toplevel.handle,
+			toplevel->ext_toplevel.handle->identifier);
+	}
 	return toplevel;
 }
 void
