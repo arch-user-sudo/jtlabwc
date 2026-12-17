@@ -28072,6 +28072,7 @@ struct wlr_foreign_toplevel_handle_v1 {
 	char *title;
 	char *app_id;
 	int32_t pid;
+	char *identifier;
 	struct wlr_foreign_toplevel_handle_v1 *parent;
 	struct wl_list outputs; // wlr_foreign_toplevel_v1_output.link
 	uint32_t state; // enum wlr_foreign_toplevel_v1_state
@@ -28149,6 +28150,14 @@ void wlr_foreign_toplevel_handle_v1_set_app_id(
  */
 void wlr_foreign_toplevel_handle_v1_set_pid(
 	struct wlr_foreign_toplevel_handle_v1 *toplevel, int32_t pid);
+/**
+ * Set the unique identifier of the toplevel.  This is a JTLab extension of
+ * the protocol (event `identifier`, since version 5) mirroring
+ * ext_foreign_toplevel_handle_v1.identifier, so clients can pair handles
+ * from both protocols even when several windows share a pid and a title.
+ */
+void wlr_foreign_toplevel_handle_v1_set_identifier(
+	struct wlr_foreign_toplevel_handle_v1 *toplevel, const char *identifier);
 
 void wlr_foreign_toplevel_handle_v1_output_enter(
 	struct wlr_foreign_toplevel_handle_v1 *toplevel, struct wlr_output *output);
@@ -28531,6 +28540,7 @@ struct zwlr_foreign_toplevel_handle_v1_interface {
 #define ZWLR_FOREIGN_TOPLEVEL_HANDLE_V1_CLOSED 6
 #define ZWLR_FOREIGN_TOPLEVEL_HANDLE_V1_PARENT 7
 #define ZWLR_FOREIGN_TOPLEVEL_HANDLE_V1_PID 8
+#define ZWLR_FOREIGN_TOPLEVEL_HANDLE_V1_IDENTIFIER 9
 
 /**
  * @ingroup iface_zwlr_foreign_toplevel_handle_v1
@@ -28568,6 +28578,10 @@ struct zwlr_foreign_toplevel_handle_v1_interface {
  * @ingroup iface_zwlr_foreign_toplevel_handle_v1
  */
 #define ZWLR_FOREIGN_TOPLEVEL_HANDLE_V1_PID_SINCE_VERSION 4
+/**
+ * @ingroup iface_zwlr_foreign_toplevel_handle_v1
+ */
+#define ZWLR_FOREIGN_TOPLEVEL_HANDLE_V1_IDENTIFIER_SINCE_VERSION 5
 
 /**
  * @ingroup iface_zwlr_foreign_toplevel_handle_v1
@@ -28708,6 +28722,18 @@ static inline void
 zwlr_foreign_toplevel_handle_v1_send_pid(struct wl_resource *resource_, int32_t pid)
 {
 	wl_resource_post_event(resource_, ZWLR_FOREIGN_TOPLEVEL_HANDLE_V1_PID, pid);
+}
+
+/**
+ * @ingroup iface_zwlr_foreign_toplevel_handle_v1
+ * Sends an identifier event to the client owning the resource.
+ * @param resource_ The client's resource
+ * @param identifier unique identifier of the toplevel
+ */
+static inline void
+zwlr_foreign_toplevel_handle_v1_send_identifier(struct wl_resource *resource_, const char *identifier)
+{
+	wl_resource_post_event(resource_, ZWLR_FOREIGN_TOPLEVEL_HANDLE_V1_IDENTIFIER, identifier);
 }
 
 #ifdef  __cplusplus
@@ -53141,7 +53167,7 @@ static const struct wl_message WLR_amalgamate_build_protocol_wlr_foreign_topleve
 };
 
 WL_PRIVATE const struct wl_interface zwlr_foreign_toplevel_manager_v1_interface = {
-	"zwlr_foreign_toplevel_manager_v1", 4,
+	"zwlr_foreign_toplevel_manager_v1", 5,
 	1, WLR_amalgamate_build_protocol_wlr_foreign_toplevel_management_unstable_v1_protocol_c_zwlr_foreign_toplevel_manager_v1_requests,
 	2, WLR_amalgamate_build_protocol_wlr_foreign_toplevel_management_unstable_v1_protocol_c_zwlr_foreign_toplevel_manager_v1_events,
 };
@@ -53169,12 +53195,13 @@ static const struct wl_message WLR_amalgamate_build_protocol_wlr_foreign_topleve
 	{ "closed", "", WLR_amalgamate_build_protocol_wlr_foreign_toplevel_management_unstable_v1_protocol_c_wlr_foreign_toplevel_management_unstable_v1_types + 0 },
 	{ "parent", "3?o", WLR_amalgamate_build_protocol_wlr_foreign_toplevel_management_unstable_v1_protocol_c_wlr_foreign_toplevel_management_unstable_v1_types + 11 },
 	{ "pid", "4i", WLR_amalgamate_build_protocol_wlr_foreign_toplevel_management_unstable_v1_protocol_c_wlr_foreign_toplevel_management_unstable_v1_types + 0 },
+	{ "identifier", "5s", WLR_amalgamate_build_protocol_wlr_foreign_toplevel_management_unstable_v1_protocol_c_wlr_foreign_toplevel_management_unstable_v1_types + 0 },
 };
 
 WL_PRIVATE const struct wl_interface zwlr_foreign_toplevel_handle_v1_interface = {
-	"zwlr_foreign_toplevel_handle_v1", 4,
+	"zwlr_foreign_toplevel_handle_v1", 5,
 	10, WLR_amalgamate_build_protocol_wlr_foreign_toplevel_management_unstable_v1_protocol_c_zwlr_foreign_toplevel_handle_v1_requests,
-	9, WLR_amalgamate_build_protocol_wlr_foreign_toplevel_management_unstable_v1_protocol_c_zwlr_foreign_toplevel_handle_v1_events,
+	10, WLR_amalgamate_build_protocol_wlr_foreign_toplevel_management_unstable_v1_protocol_c_zwlr_foreign_toplevel_handle_v1_events,
 };
 
 
@@ -92030,7 +92057,7 @@ struct wlr_fixes *wlr_fixes_create(struct wl_display *display, uint32_t version)
 #include <string.h>
 #include <stdlib.h>
 
-#define FOREIGN_TOPLEVEL_MANAGEMENT_V1_VERSION 4
+#define FOREIGN_TOPLEVEL_MANAGEMENT_V1_VERSION 5
 
 #define FOREIGN_TOPLEVEL_HANDLE_V1_STATE_COUNT 32
 
@@ -92260,6 +92287,27 @@ void wlr_foreign_toplevel_handle_v1_set_pid(
 		if (wl_resource_get_version(resource) >=
 				ZWLR_FOREIGN_TOPLEVEL_HANDLE_V1_PID_SINCE_VERSION) {
 			zwlr_foreign_toplevel_handle_v1_send_pid(resource, pid);
+		}
+	}
+
+	WLR_types_wlr_foreign_toplevel_management_v1_c_toplevel_update_idle_source(toplevel);
+}
+
+void wlr_foreign_toplevel_handle_v1_set_identifier(
+		struct wlr_foreign_toplevel_handle_v1 *toplevel, const char *identifier) {
+	free(toplevel->identifier);
+	toplevel->identifier = identifier ? strdup(identifier) : NULL;
+	if (identifier && toplevel->identifier == NULL) {
+		wlr_log(WLR_ERROR, "failed to allocate memory for toplevel identifier");
+		return;
+	}
+
+	struct wl_resource *resource;
+	wl_resource_for_each(resource, &toplevel->resources) {
+		if (wl_resource_get_version(resource) >=
+				ZWLR_FOREIGN_TOPLEVEL_HANDLE_V1_IDENTIFIER_SINCE_VERSION) {
+			zwlr_foreign_toplevel_handle_v1_send_identifier(resource,
+				toplevel->identifier ? toplevel->identifier : "");
 		}
 	}
 
@@ -92533,6 +92581,7 @@ void wlr_foreign_toplevel_handle_v1_destroy(
 
 	free(toplevel->title);
 	free(toplevel->app_id);
+	free(toplevel->identifier);
 	free(toplevel);
 }
 
@@ -92625,6 +92674,10 @@ static void WLR_types_wlr_foreign_toplevel_management_v1_c_toplevel_send_details
 	if (toplevel->pid > 0 && wl_resource_get_version(resource) >=
 			ZWLR_FOREIGN_TOPLEVEL_HANDLE_V1_PID_SINCE_VERSION) {
 		zwlr_foreign_toplevel_handle_v1_send_pid(resource, toplevel->pid);
+	}
+	if (toplevel->identifier && wl_resource_get_version(resource) >=
+			ZWLR_FOREIGN_TOPLEVEL_HANDLE_V1_IDENTIFIER_SINCE_VERSION) {
+		zwlr_foreign_toplevel_handle_v1_send_identifier(resource, toplevel->identifier);
 	}
 
 	struct wlr_foreign_toplevel_handle_v1_output *output;
