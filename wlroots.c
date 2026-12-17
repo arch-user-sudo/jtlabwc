@@ -72338,24 +72338,6 @@ static const struct wlr_buffer_impl WLR_types_buffer_dmabuf_c_dmabuf_buffer_impl
 };
 
 
-bool dmabuf_buffer_drop(struct wlr_dmabuf_buffer *buffer) {
-	bool ok = true;
-
-	if (buffer->base.n_locks > 0) {
-		struct wlr_dmabuf_attributes saved_dmabuf = {0};
-		if (!wlr_dmabuf_attributes_copy(&saved_dmabuf, &buffer->dmabuf)) {
-			wlr_log(WLR_ERROR, "Failed to save DMA-BUF");
-			ok = false;
-			buffer->dmabuf = (struct wlr_dmabuf_attributes){0};
-		} else {
-			buffer->dmabuf = saved_dmabuf;
-			buffer->saved = true;
-		}
-	}
-
-	wlr_buffer_drop(&buffer->base);
-	return ok;
-}
 
 
 /* ===== source: types/buffer/readonly_data.c ===== */
@@ -76625,28 +76607,6 @@ bool output_pick_format(struct wlr_output *output,
 	return true;
 }
 
-struct wlr_render_pass *wlr_output_begin_render_pass(struct wlr_output *output,
-		struct wlr_output_state *state, struct wlr_buffer_pass_options *render_options) {
-	if (!wlr_output_configure_primary_swapchain(output, state, &output->swapchain)) {
-		return NULL;
-	}
-
-	struct wlr_buffer *buffer = wlr_swapchain_acquire(output->swapchain);
-	if (buffer == NULL) {
-		return NULL;
-	}
-
-	struct wlr_renderer *renderer = output->renderer;
-	assert(renderer != NULL);
-	struct wlr_render_pass *pass = wlr_renderer_begin_buffer_pass(renderer, buffer, render_options);
-	if (pass == NULL) {
-		return NULL;
-	}
-
-	wlr_output_state_set_buffer(state, buffer);
-	wlr_buffer_unlock(buffer);
-	return pass;
-}
 
 
 /* ===== source: types/output/state.c ===== */
@@ -80307,28 +80267,6 @@ bool wlr_scene_output_needs_frame(struct wlr_scene_output *scene_output) {
 		scene_output->gamma_lut_changed;
 }
 
-bool wlr_scene_output_commit(struct wlr_scene_output *scene_output,
-		const struct wlr_scene_output_state_options *options) {
-	if (!wlr_scene_output_needs_frame(scene_output)) {
-		return true;
-	}
-
-	bool ok = false;
-	struct wlr_output_state state;
-	wlr_output_state_init(&state);
-	if (!wlr_scene_output_build_state(scene_output, &state, options)) {
-		goto out;
-	}
-
-	ok = wlr_output_commit_state(scene_output->output, &state);
-	if (!ok) {
-		goto out;
-	}
-
-out:
-	wlr_output_state_finish(&state);
-	return ok;
-}
 
 static void WLR_types_scene_wlr_scene_c_scene_output_state_attempt_gamma(struct wlr_scene_output *scene_output,
 		struct wlr_output_state *state) {
@@ -82614,69 +82552,9 @@ static void WLR_types_seat_wlr_seat_touch_c_touch_point_clear_focus(struct wlr_t
 	}
 }
 
-static void WLR_types_seat_wlr_seat_touch_c_touch_point_destroy(struct wlr_touch_point *point) {
-	wl_signal_emit_mutable(&point->events.destroy, NULL);
 
-	assert(wl_list_empty(&point->events.destroy.listener_list));
 
-	WLR_types_seat_wlr_seat_touch_c_touch_point_clear_focus(point);
-	wl_list_remove(&point->surface_destroy.link);
-	wl_list_remove(&point->client_destroy.link);
-	wl_list_remove(&point->link);
-	free(point);
-}
 
-static void WLR_types_seat_wlr_seat_touch_c_touch_point_handle_surface_destroy(struct wl_listener *listener,
-		void *data) {
-	struct wlr_touch_point *point =
-		wl_container_of(listener, point, surface_destroy);
-	// Touch point itself is destroyed on up event
-	point->surface = NULL;
-	wl_list_remove(&point->surface_destroy.link);
-	wl_list_init(&point->surface_destroy.link);
-}
-
-static void WLR_types_seat_wlr_seat_touch_c_touch_point_handle_client_destroy(struct wl_listener *listener,
-		void *data) {
-	struct wlr_touch_point *point =
-		wl_container_of(listener, point, client_destroy);
-	WLR_types_seat_wlr_seat_touch_c_touch_point_destroy(point);
-}
-
-static struct wlr_touch_point *WLR_types_seat_wlr_seat_touch_c_touch_point_create(
-		struct wlr_seat *seat, int32_t touch_id,
-		struct wlr_surface *surface, double sx, double sy) {
-	struct wl_client *wl_client = wl_resource_get_client(surface->resource);
-	struct wlr_seat_client *client =
-		wlr_seat_client_for_wl_client(seat, wl_client);
-
-	if (client == NULL || wl_list_empty(&client->touches)) {
-		// touch points are not valid without a connected client with touch
-		return NULL;
-	}
-
-	struct wlr_touch_point *point = calloc(1, sizeof(*point));
-	if (!point) {
-		return NULL;
-	}
-
-	point->touch_id = touch_id;
-	point->surface = surface;
-	point->client = client;
-
-	point->sx = sx;
-	point->sy = sy;
-
-	wl_signal_init(&point->events.destroy);
-
-	wl_signal_add(&surface->events.destroy, &point->surface_destroy);
-	point->surface_destroy.notify = WLR_types_seat_wlr_seat_touch_c_touch_point_handle_surface_destroy;
-	wl_signal_add(&client->events.destroy, &point->client_destroy);
-	point->client_destroy.notify = WLR_types_seat_wlr_seat_touch_c_touch_point_handle_client_destroy;
-	wl_list_insert(&seat->touch_state.touch_points, &point->link);
-
-	return point;
-}
 
 struct wlr_touch_point *wlr_seat_touch_get_point(
 		struct wlr_seat *seat, int32_t touch_id) {
@@ -82690,75 +82568,10 @@ struct wlr_touch_point *wlr_seat_touch_get_point(
 	return NULL;
 }
 
-uint32_t wlr_seat_touch_notify_down(struct wlr_seat *seat,
-		struct wlr_surface *surface, uint32_t time, int32_t touch_id, double sx,
-		double sy) {
-	struct wlr_seat_touch_grab *grab = seat->touch_state.grab;
-	struct wlr_touch_point *point =
-		WLR_types_seat_wlr_seat_touch_c_touch_point_create(seat, touch_id, surface, sx, sy);
-	if (!point) {
-		wlr_log(WLR_ERROR, "could not create touch point");
-		return 0;
-	}
-
-	uint32_t serial = grab->interface->down(grab, time, point);
-
-	if (!serial) {
-		WLR_types_seat_wlr_seat_touch_c_touch_point_destroy(point);
-		return 0;
-	}
-
-	if (serial && wlr_seat_touch_num_points(seat) == 1) {
-		seat->touch_state.grab_serial = serial;
-		seat->touch_state.grab_id = touch_id;
-	}
-
-	return serial;
-}
-
-uint32_t wlr_seat_touch_notify_up(struct wlr_seat *seat, uint32_t time,
-		int32_t touch_id) {
-	struct wlr_seat_touch_grab *grab = seat->touch_state.grab;
-	struct wlr_touch_point *point = wlr_seat_touch_get_point(seat, touch_id);
-	if (!point) {
-		return 0;
-	}
-
-	uint32_t serial = grab->interface->up(grab, time, point);
-
-	WLR_types_seat_wlr_seat_touch_c_touch_point_destroy(point);
-	return serial;
-}
-
-void wlr_seat_touch_notify_motion(struct wlr_seat *seat, uint32_t time,
-		int32_t touch_id, double sx, double sy) {
-	struct wlr_seat_touch_grab *grab = seat->touch_state.grab;
-	struct wlr_touch_point *point = wlr_seat_touch_get_point(seat, touch_id);
-	if (!point) {
-		return;
-	}
-
-	point->sx = sx;
-	point->sy = sy;
-
-	grab->interface->motion(grab, time, point);
-}
 
 
-void wlr_seat_touch_notify_cancel(struct wlr_seat *seat,
-		struct wlr_seat_client *seat_client) {
-	struct wlr_seat_touch_grab *grab = seat->touch_state.grab;
-	if (grab->interface->wl_cancel) {
-		grab->interface->wl_cancel(grab, seat_client);
-	}
 
-	struct wlr_touch_point *point, *tmp;
-	wl_list_for_each_safe(point, tmp, &seat->touch_state.touch_points, link) {
-		if (point->client == seat_client) {
-			WLR_types_seat_wlr_seat_touch_c_touch_point_destroy(point);
-		}
-	}
-}
+
 
 
 void wlr_seat_touch_point_clear_focus(struct wlr_seat *seat, uint32_t time,
@@ -82862,9 +82675,6 @@ void wlr_seat_touch_send_cancel(struct wlr_seat *seat,
 	}
 }
 
-int wlr_seat_touch_num_points(struct wlr_seat *seat) {
-	return wl_list_length(&seat->touch_state.touch_points);
-}
 
 
 void seat_client_create_touch(struct wlr_seat_client *seat_client,
@@ -86533,15 +86343,6 @@ void wlr_cursor_absolute_to_layout_coords(struct wlr_cursor *cur,
 	*ly = !isnan(y) ? mapping.height * y + mapping.y : cur->y;
 }
 
-void wlr_cursor_warp_absolute(struct wlr_cursor *cur,
-		struct wlr_input_device *dev, double x, double y) {
-	assert(cur->state->layout);
-
-	double lx, ly;
-	wlr_cursor_absolute_to_layout_coords(cur, dev, x, y, &lx, &ly);
-
-	wlr_cursor_warp_closest(cur, dev, lx, ly);
-}
 
 void wlr_cursor_move(struct wlr_cursor *cur, struct wlr_input_device *dev,
 		double delta_x, double delta_y) {
