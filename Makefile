@@ -21,39 +21,19 @@ ifneq ($(VULKAN),)
 PKGS += vulkan
 endif
 
-CFLAGS += $(XWAYLAND) $(FULLSCREEN_TEARING) $(FRACTIONAL_SCALE) $(COLOR_MANAGEMENT) $(X11_BACKEND) $(VULKAN) $(shell $(PKG_CONFIG) --cflags $(PKGS)) -I. -Ibuild/proto
+CFLAGS += $(XWAYLAND) $(FULLSCREEN_TEARING) $(FRACTIONAL_SCALE) $(COLOR_MANAGEMENT) $(X11_BACKEND) $(VULKAN) $(shell $(PKG_CONFIG) --cflags $(PKGS)) -I.
 # Paired with -ffunction-sections/-fdata-sections in config.mk: drop unreachable
 # functions and data from the final link.
 LDFLAGS += $(shell $(PKG_CONFIG) --libs $(PKGS)) -lm -Wl,--gc-sections
 
-WAYLAND_SCANNER ?= wayland-scanner
-PROTO_DIR = protocols
-PROTO_GEN_DIR = build/proto
-
-PROTO_XMLS = $(PROTO_DIR)/wlr-layer-shell-unstable-v1.xml $(PROTO_DIR)/wlr-output-power-management-unstable-v1.xml
-PROTO_SRCS = $(PROTO_GEN_DIR)/wlr-layer-shell-unstable-v1-protocol.c $(PROTO_GEN_DIR)/wlr-output-power-management-unstable-v1-protocol.c
-PROTO_HDRS = $(PROTO_GEN_DIR)/wlr-layer-shell-unstable-v1-protocol.h $(PROTO_GEN_DIR)/wlr-output-power-management-unstable-v1-protocol.h
-
 # All jtlabwc code lives in the generated monolith jtlabwc.c.
 LABWC_OBJS = build/jtlabwc.o
 
-$(PROTO_GEN_DIR)/%-protocol.c: $(PROTO_DIR)/%.xml
-	@mkdir -p $(PROTO_GEN_DIR)
-	$(WAYLAND_SCANNER) private-code $< $@
-
-$(PROTO_GEN_DIR)/%-protocol.h: $(PROTO_DIR)/%.xml
-	@mkdir -p $(PROTO_GEN_DIR)
-	$(WAYLAND_SCANNER) server-header $< $@
-
-build/proto/%.o: $(PROTO_GEN_DIR)/%.c $(PROTO_GEN_DIR)/%.h
-	@mkdir -p build/proto
-	$(CC) $(CFLAGS) -Wall -Wextra -Wno-unused-parameter -c -o $@ $<
-
-build/jtlabwc.o: jtlabwc.c wlroots.c config.mk $(PROTO_HDRS)
+build/jtlabwc.o: jtlabwc.c wlroots.c config.mk
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) -Wall -Wextra -Wno-unused-parameter $(STRICT) -c -o $@ $<
 
-jtlabwc: wlroots.c $(PROTO_SRCS) $(PROTO_HDRS) jtlabwc.c $(LABWC_OBJS)
+jtlabwc: wlroots.c jtlabwc.c $(LABWC_OBJS)
 	$(CC) $(CFLAGS) -Wall -Wextra -Wno-unused-parameter -flto -o $@ $(LABWC_OBJS) $(LDFLAGS)
 	$(STRIP) $@
 
