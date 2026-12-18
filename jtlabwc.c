@@ -4359,24 +4359,16 @@ struct LABWC_src_input_cursor_c_constraint {
  * No XCursor theme is ever loaded: every shape the compositor or a
  * wp_cursor_shape_v1 client can ask for is rendered here into a packed
  * DRM_FORMAT_ARGB8888 readonly buffer and handed to wlr_cursor (Wayland
- * outputs) and to XWayland (X11 clients).  The only accent-coloured part
- * of the default arrow is a short stretch of its bottom-left border. */
+ * outputs) and to XWayland (X11 clients). */
 #define JT_CURSOR_SIZE 24
 struct jt_cursor_image {
 	struct wlr_readonly_data_buffer *buffer;
 	uint8_t *data;
 	int32_t hotspot_x;
 	int32_t hotspot_y;
-	/* Accent generation this image was drawn with.  Images from an older
-	 * generation are redrawn on demand instead of all at once. */
-	uint64_t gen;
 };
 static struct jt_cursor_image jt_cursors[JT_CURSOR_COUNT];
 static bool jt_cursors_built = false;
-static uint64_t jt_cursor_gen = 1;
-static double jt_cursor_accent_r = 0.2;
-static double jt_cursor_accent_g = 0.6;
-static double jt_cursor_accent_b = 1.0;
 
 static void
 jt_cursor_fill_stroke(cairo_t *cr)
@@ -4463,18 +4455,6 @@ jt_cursor_arrow(cairo_t *cr, double dx, double dy, double scale)
 		cairo_close_path(cr);
 		jt_cursor_aero_fill_stroke(cr, 1.1 / scale,
 			CAIRO_LINE_JOIN_ROUND);
-		/* Accent replaces a short stretch of the bottom-left
-		 * border (the tip-to-bottom-left-corner edge, near
-		 * the corner end). */
-		cairo_set_source_rgb(cr, jt_cursor_accent_r,
-			jt_cursor_accent_g, jt_cursor_accent_b);
-		cairo_set_line_width(cr, 1.15 / scale);
-		cairo_set_line_cap(cr, CAIRO_LINE_CAP_BUTT);
-		cairo_move_to(cr, tip_x + (csw_x - tip_x) * 0.72,
-			tip_y + (csw_y - tip_y) * 0.72);
-		cairo_line_to(cr, tip_x + (csw_x - tip_x) * 0.95,
-			tip_y + (csw_y - tip_y) * 0.95);
-		cairo_stroke(cr);
 	}
 	cairo_restore(cr);
 }
@@ -4622,8 +4602,7 @@ jt_cursor_allscroll(cairo_t *cr)
 	jt_cursor_fill_stroke(cr);
 	cairo_new_path(cr);
 	cairo_arc(cr, 12.0, 12.0, 1.6, 0.0, 6.283185307179586);
-	cairo_set_source_rgb(cr, jt_cursor_accent_r, jt_cursor_accent_g,
-		jt_cursor_accent_b);
+	cairo_set_source_rgb(cr, 0.0, 0.0, 0.0);
 	cairo_fill(cr);
 }
 static void
@@ -4648,12 +4627,11 @@ jt_cursor_text(cairo_t *cr, const char *text, double cx, double cy,
 	pango_font_description_free(desc);
 }
 static void
-jt_cursor_badge_accent(cairo_t *cr, double cx, double cy, double r)
+jt_cursor_badge(cairo_t *cr, double cx, double cy, double r)
 {
 	cairo_new_path(cr);
 	cairo_arc(cr, cx, cy, r, 0.0, 6.283185307179586);
-	cairo_set_source_rgb(cr, jt_cursor_accent_r, jt_cursor_accent_g,
-		jt_cursor_accent_b);
+	cairo_set_source_rgb(cr, 0.0, 0.0, 0.0);
 	cairo_fill_preserve(cr);
 	cairo_set_source_rgb(cr, 0.0, 0.0, 0.0);
 	cairo_set_line_width(cr, 1.0);
@@ -4712,8 +4690,7 @@ jt_cursor_hourglass(cairo_t *cr)
 	cairo_close_path(cr);
 	jt_cursor_fill_stroke(cr);
 	cairo_rectangle(cr, 9.5, 11.0, 5.0, 2.0);
-	cairo_set_source_rgb(cr, jt_cursor_accent_r, jt_cursor_accent_g,
-		jt_cursor_accent_b);
+	cairo_set_source_rgb(cr, 0.0, 0.0, 0.0);
 	cairo_fill(cr);
 }
 static void
@@ -4800,7 +4777,7 @@ jt_cursor_draw(cairo_t *cr, enum jt_cursor_shape shape)
 		break;
 	case JT_CURSOR_HELP:
 		jt_cursor_arrow(cr, 0.0, 0.0, 0.8);
-		jt_cursor_badge_accent(cr, 17.0, 17.0, 5.2);
+		jt_cursor_badge(cr, 17.0, 17.0, 5.2);
 		jt_cursor_text(cr, "?", 17.0, 17.4, "Sans Bold 8",
 			1.0, 1.0, 1.0);
 		break;
@@ -4809,8 +4786,7 @@ jt_cursor_draw(cairo_t *cr, enum jt_cursor_shape shape)
 		cairo_new_path(cr);
 		cairo_arc(cr, 17.5, 17.5, 5.0, 0.0, 6.283185307179586);
 		jt_cursor_fill_stroke(cr);
-		cairo_set_source_rgb(cr, jt_cursor_accent_r,
-			jt_cursor_accent_g, jt_cursor_accent_b);
+		cairo_set_source_rgb(cr, 0.0, 0.0, 0.0);
 		cairo_set_line_width(cr, 1.4);
 		cairo_move_to(cr, 17.5, 17.5);
 		cairo_line_to(cr, 17.5, 13.8);
@@ -4834,7 +4810,7 @@ jt_cursor_draw(cairo_t *cr, enum jt_cursor_shape shape)
 		break;
 	case JT_CURSOR_COPY:
 		jt_cursor_arrow(cr, 0.0, 0.0, 0.8);
-		jt_cursor_badge_accent(cr, 17.0, 17.0, 5.0);
+		jt_cursor_badge(cr, 17.0, 17.0, 5.0);
 		cairo_set_source_rgb(cr, 1.0, 1.0, 1.0);
 		cairo_set_line_width(cr, 1.8);
 		cairo_move_to(cr, 14.8, 17.0);
@@ -4849,35 +4825,23 @@ jt_cursor_draw(cairo_t *cr, enum jt_cursor_shape shape)
 		cairo_new_path(cr);
 		cairo_arc(cr, 17.0, 17.0, 5.0, 0.0, 6.283185307179586);
 		jt_cursor_fill_stroke(cr);
-		cairo_set_source_rgb(cr, jt_cursor_accent_r,
-			jt_cursor_accent_g, jt_cursor_accent_b);
+		cairo_set_source_rgb(cr, 0.0, 0.0, 0.0);
 		cairo_set_line_width(cr, 1.6);
 		cairo_arc(cr, 17.0, 17.0, 3.2, -0.8, 3.4);
 		cairo_stroke(cr);
 		break;
 	case JT_CURSOR_NO_DROP:
 	case JT_CURSOR_NOT_ALLOWED:
+		/* Without the accent the two are the standard prohibitory
+		 * sign: white disc, black outline and black slash. */
 		cairo_new_path(cr);
 		cairo_arc(cr, 12.0, 12.0, 8.5, 0.0, 6.283185307179586);
-		if (shape == JT_CURSOR_NOT_ALLOWED) {
-			cairo_set_source_rgb(cr, jt_cursor_accent_r,
-				jt_cursor_accent_g, jt_cursor_accent_b);
-			cairo_fill_preserve(cr);
-		} else {
-			jt_cursor_fill_stroke(cr);
-			cairo_new_path(cr);
-			cairo_arc(cr, 12.0, 12.0, 8.5, 0.0,
-				6.283185307179586);
-		}
+		jt_cursor_fill_stroke(cr);
+		cairo_new_path(cr);
+		cairo_arc(cr, 12.0, 12.0, 8.5, 0.0, 6.283185307179586);
 		cairo_set_source_rgb(cr, 0.0, 0.0, 0.0);
 		cairo_set_line_width(cr, 1.2);
 		cairo_stroke(cr);
-		if (shape == JT_CURSOR_NOT_ALLOWED) {
-			cairo_set_source_rgb(cr, 1.0, 1.0, 1.0);
-		} else {
-			cairo_set_source_rgb(cr, jt_cursor_accent_r,
-				jt_cursor_accent_g, jt_cursor_accent_b);
-		}
 		cairo_set_line_width(cr, 2.4);
 		cairo_move_to(cr, 6.2, 17.8);
 		cairo_line_to(cr, 17.8, 6.2);
@@ -4978,11 +4942,6 @@ jt_cursor_drop_all(void)
 static void
 jt_cursor_build_shape(enum jt_cursor_shape shape)
 {
-	float accent[4] = { 1.0f, 1.0f, 1.0f, 1.0f };
-	jtlabwc_accent_line_color(accent);
-	jt_cursor_accent_r = CLAMP((double)accent[0], 0.0, 1.0);
-	jt_cursor_accent_g = CLAMP((double)accent[1], 0.0, 1.0);
-	jt_cursor_accent_b = CLAMP((double)accent[2], 0.0, 1.0);
 	/* Draw at 4x and box-downsample: at native 24px Cairo's
 	 * 1px strokes land on half pixels and turn to mush. */
 	const int ss = 4;
@@ -5046,7 +5005,6 @@ jt_cursor_build_shape(enum jt_cursor_shape shape)
 	}
 	jt_cursors[shape].buffer = buffer;
 	jt_cursors[shape].data = data;
-	jt_cursors[shape].gen = jt_cursor_gen;
 	jt_cursor_hotspot(shape, &jt_cursors[shape].hotspot_x,
 		&jt_cursors[shape].hotspot_y);
 }
@@ -5059,17 +5017,15 @@ jt_cursor_build_all(void)
 	}
 	jt_cursors_built = jt_cursors[JT_CURSOR_ARROW].buffer != NULL;
 }
-/* Return true if the shape has an image for the current accent, drawing it
- * first when the cached one is stale.  An accent change invalidates every
- * shape, but only the ones actually shown are redrawn. */
+/* Return true if the shape has an image.  The art is static, so a shape is
+ * drawn once and then reused for the life of the compositor. */
 static bool
 jt_cursor_ensure(enum jt_cursor_shape shape)
 {
 	if (shape < 0 || shape >= JT_CURSOR_COUNT) {
 		return false;
 	}
-	if (jt_cursors[shape].gen != jt_cursor_gen) {
-		jt_cursor_drop_shape(shape);
+	if (!jt_cursors[shape].buffer) {
 		jt_cursor_build_shape(shape);
 	}
 	return jt_cursors[shape].buffer != NULL;
@@ -5112,12 +5068,8 @@ jtlabwc_cursor_refresh(void)
 	if (!jt_cursors_built) {
 		return;
 	}
-	/* Invalidate the cached images.  Each shape is redrawn when it is
-	 * next shown, so a rainbow tick only pays for the cursor in use
-	 * instead of redrawing every shape ten times a second. */
-	jt_cursor_gen++;
-	/* Build the shape that is actually on screen first: when it is the
-	 * arrow, the XWayland cursor below is then already a cache hit. */
+	/* The cursor art does not follow the accent, so the cached images
+	 * stay valid; just make sure the seat and XWayland show them. */
 	if (server.seat.cursor && server.seat.cursor_visible &&
 			!server.seat.jt_client_cursor) {
 		jt_cursor_apply(&server.seat);
@@ -12234,7 +12186,6 @@ jtlabwc_accent_apply(const struct jtlabwc_control_color *color)
 	jtlabwc_close_color = *color;
 	jtlabwc_snap_color = *color;
 	jtlabwc_accent_color = *color;
-	jtlabwc_cursor_refresh();
 }
 static bool
 jtlabwc_color_equal(const struct jtlabwc_control_color *a,
@@ -12292,7 +12243,6 @@ jtlabwc_rainbow_set(bool on, double now)
 		}
 		jtlabwc_accent_color = jtlabwc_accent_base;
 		jtlabwc_rainbow_colors_saved = false;
-		jtlabwc_cursor_refresh();
 		jtlabwc_control_refresh_quiet();
 		return;
 	}
@@ -13702,7 +13652,6 @@ jtlabwc_control_process_line(char *line)
 		jtlabwc_close_color = (struct jtlabwc_control_color){0};
 		jtlabwc_snap_color = (struct jtlabwc_control_color){0};
 		jtlabwc_accent_color = (struct jtlabwc_control_color){0};
-		jtlabwc_cursor_refresh();
 		jtlabwc_control_refresh();
 		return;
 	} else if (!strcmp(command, "show-desktop") || !strcmp(command, "showdesktop")) {
@@ -19667,9 +19616,7 @@ main(int argc, char *argv[])
 	struct theme theme = { 0 };
 	theme_init(&theme);
 	rc.theme = &theme;
-	/* Cursors were built in seat_init before the theme existed, so
-	 * their accent fell back to white; rebuild now that
-	 * jtlabwc_accent_line_color can see the theme. */
+	/* Cursors were built in seat_init; apply them once the seat exists. */
 	jtlabwc_cursor_refresh();
 	jtlabwc_control_init();
 	if (rainbow_arg) {
