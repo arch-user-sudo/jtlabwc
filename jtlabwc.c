@@ -5859,8 +5859,8 @@ LABWC_src_input_cursor_c_is_double_click(long double_click_speed, uint32_t butto
 	static struct timespec last_click;
 	struct timespec now;
 	clock_gettime(CLOCK_MONOTONIC, &now);
-	long ms = (now.tv_sec - last_click.tv_sec) * 1000 +
-		(now.tv_nsec - last_click.tv_nsec) / 1000000;
+	long ms = (long)(((now.tv_sec - last_click.tv_sec) * 1000000000LL
+		+ (now.tv_nsec - last_click.tv_nsec)) / 1000000);
 	last_click = now;
 	if (last_button != button || last_view != ctx->view
 			|| last_type != ctx->type) {
@@ -8609,11 +8609,8 @@ output_usable_area_in_layout_coords(struct output *output)
 		return (struct wlr_box){0};
 	}
 	struct wlr_box box = output->usable_area;
-	double ox = 0, oy = 0;
-	wlr_output_layout_output_coords(server.output_layout,
-		output->wlr_output, &ox, &oy);
-	box.x = (int)(box.x - ox);
-	box.y = (int)(box.y - oy);
+	box.x -= output->scene_output->x;
+	box.y -= output->scene_output->y;
 	return box;
 }
 void
@@ -11675,7 +11672,6 @@ jtlabwc_border_anim_step(struct jtlabwc_border_anim *anim)
 	if (parent && anim->tree->node.parent != parent) {
 		wlr_scene_node_reparent(&anim->tree->node, parent);
 	}
-	wlr_scene_node_set_position(&anim->tree->node, 0, 0);
 	wlr_scene_node_raise_to_top(&anim->tree->node);
 
 	anim->elapsed_ms += JTLABWC_BORDER_ANIM_TICK_MS;
@@ -11817,8 +11813,7 @@ jtlabwc_border_anim_tick(void *data)
 	}
 	if (wl_list_empty(&jtlabwc_border_anim_running)) {
 		if (jtlabwc_border_anim_timer) {
-			wl_event_source_remove(jtlabwc_border_anim_timer);
-			jtlabwc_border_anim_timer = NULL;
+			wl_event_source_timer_update(jtlabwc_border_anim_timer, 0);
 		}
 		return 0;
 	}
@@ -14325,11 +14320,19 @@ jtlabwc_client_pos_save(struct view *view)
 	if (view->current.width <= 0 || view->current.height <= 0) {
 		return;
 	}
-	/* A drop during an interactive move may still snap into a tile. */
-	if (server.input_mode == LAB_INPUT_STATE_MOVE
-			&& server.grabbed_view == view) {
+	/* A live grab owns the geometry; the settled drop is saved afterwards. */
+	if (server.grabbed_view == view) {
 		return;
 	}
+	static struct view *saved_view;
+	static int saved_x, saved_y;
+	if (view == saved_view && view->current.x == saved_x
+			&& view->current.y == saved_y) {
+		return;
+	}
+	saved_view = view;
+	saved_x = view->current.x;
+	saved_y = view->current.y;
 	jtlabwc_client_pos_dir(dir, sizeof(dir));
 	g_mkdir_with_parents(dir, 0755);
 	jtlabwc_client_pos_path(view->app_id, path, sizeof(path));
@@ -14337,8 +14340,7 @@ jtlabwc_client_pos_save(struct view *view)
 	if (!f) {
 		return;
 	}
-	fprintf(f, "x=%d\n", view->current.x);
-	fprintf(f, "y=%d\n", view->current.y);
+	fprintf(f, "x=%d\ny=%d\n", view->current.x, view->current.y);
 	fclose(f);
 }
 
@@ -14353,7 +14355,9 @@ view_moved(struct view *view)
 	}
 	LABWC_src_view_c_view_update_outputs(view);
 	ssd_update_geometry(view->ssd);
-	cursor_update_focus();
+	if (server.input_mode == LAB_INPUT_STATE_PASSTHROUGH) {
+		cursor_update_focus();
+	}
 	jtlabwc_client_pos_save(view);
 }
 void
@@ -16850,9 +16854,8 @@ LABWC_src_xdg_c_handle_commit(struct wl_listener *listener, void *data)
 	uint32_t serial = view->pending_configure_serial;
 	if (serial > 0 && serial == xdg_surface->current.configure_serial) {
 		assert(view->pending_configure_timeout);
-		wl_event_source_remove(view->pending_configure_timeout);
+		wl_event_source_timer_update(view->pending_configure_timeout, 0);
 		view->pending_configure_serial = 0;
-		view->pending_configure_timeout = NULL;
 		update_required = true;
 	}
 	if (update_required) {

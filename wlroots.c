@@ -78161,7 +78161,7 @@ static bool WLR_types_scene_wlr_scene_c_scene_node_get_bounding_box(struct wlr_s
 
 			scene_tree->bounding_box_valid = true;
 		}
-		wlr_box_bounds(box, box, &scene_tree->bounding_box);
+		*box = scene_tree->bounding_box;
 		break;
 	case WLR_SCENE_NODE_BUFFER:;
 		struct wlr_scene_buffer *scene_buffer = wlr_scene_buffer_from_node(node);
