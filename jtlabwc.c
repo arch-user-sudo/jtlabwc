@@ -391,7 +391,7 @@ void key_state_bound_key_remove(uint32_t keycode);
 #define LAB_SET_MAX_SIZE 16
 struct lab_set {
 	uint32_t values[LAB_SET_MAX_SIZE];
-	int size;
+	size_t size;
 };
 bool lab_set_contains(struct lab_set *set, uint32_t value);
 void lab_set_add(struct lab_set *set, uint32_t value);
@@ -399,10 +399,6 @@ void lab_set_remove(struct lab_set *set, uint32_t value);
 struct view;
 struct seat;
 struct server;
-struct wlr_input_device;
-struct wlr_cursor;
-struct wlr_surface;
-struct wlr_scene_node;
 enum lab_cursors {
 	LAB_CURSOR_CLIENT = 0,
 	LAB_CURSOR_DEFAULT,
@@ -495,7 +491,6 @@ struct overlay {
 };
 void overlay_update(struct seat *seat);
 void overlay_finish(struct seat *seat);
-struct wlr_xdg_popup;
 enum input_mode {
 	LAB_INPUT_STATE_PASSTHROUGH = 0,
 	LAB_INPUT_STATE_MOVE,
@@ -701,8 +696,6 @@ void constrain_cursor(struct wlr_pointer_constraint_v1
 struct view;
 struct server;
 struct wl_list;
-struct wlr_scene_tree;
-struct wlr_scene_node;
 struct scaled_font_buffer;
 enum menuitem_type {
 	LAB_MENU_ITEM = 0,
@@ -799,23 +792,18 @@ struct wlr_box output_usable_area_in_layout_coords(struct output *output);
 void handle_output_power_manager_set_mode(struct wl_listener *listener,
 	void *data);
 struct server;
-struct wlr_output;
 struct seat;
 struct view;
 struct server;
 struct output;
 struct wl_list;
-struct wlr_box;
 struct multi_rect;
 void show_desktop_toggle(void);
 void show_desktop_reset(void);
-struct wlr_cursor;
 struct server;
 struct ssd;
 struct ssd_button;
 struct view;
-struct wlr_scene;
-struct wlr_scene_node;
 struct ssd *ssd_create(struct view *view, bool active);
 struct border ssd_get_margin(const struct ssd *ssd);
 void ssd_update_margin(struct ssd *ssd);
@@ -938,7 +926,6 @@ enum view_layer {
 	VIEW_LAYER_ALWAYS_ON_BOTTOM,
 };
 struct view;
-struct wlr_surface;
 struct foreign_toplevel;
 struct mappable {
 	bool connected;
@@ -1126,7 +1113,6 @@ struct wlr_xdg_surface *xdg_surface_from_view(struct view *view);
 bool view_matches_criteria(struct view *view, enum lab_view_criteria criteria);
 struct seat;
 struct server;
-struct wlr_scene_tree;
 struct workspace {
 	struct wl_list link;
 	char *name;
@@ -1156,9 +1142,6 @@ struct lab_data_buffer *buffer_create_from_data(void *pixel_data, uint32_t width
 	uint32_t height, uint32_t stride);
 struct lab_data_buffer *buffer_resize(struct lab_data_buffer *src_buffer,
 	int width, int height, double scale);
-bool box_intersects(struct wlr_box *box_a, struct wlr_box *box_b);
-void box_union(struct wlr_box *box_dest, struct wlr_box *box_a,
-	struct wlr_box *box_b);
 void box_center(int width, int height, const struct wlr_box *ref,
 	const struct wlr_box *bound, int *x, int *y);
 struct wlr_box box_fit_within(int width, int height, struct wlr_box *bound);
@@ -1182,7 +1165,6 @@ struct path {
 };
 
 
-struct wlr_scene_tree;
 struct lab_scene_rect_options {
 	float **border_colors;
 	int nr_borders;
@@ -1202,11 +1184,6 @@ struct lab_scene_rect {
 struct lab_scene_rect *lab_scene_rect_create(struct wlr_scene_tree *parent,
 	struct lab_scene_rect_options *opts);
 void lab_scene_rect_set_size(struct lab_scene_rect *rect, int width, int height);
-struct wlr_buffer;
-struct wlr_scene_node;
-struct wlr_surface;
-struct wlr_scene_output;
-struct wlr_output_state;
 struct wlr_surface *lab_wlr_surface_from_node(struct wlr_scene_node *node);
 struct wlr_scene_tree *lab_wlr_scene_tree_create(struct wlr_scene_tree *parent);
 struct wlr_scene_rect *lab_wlr_scene_rect_create(struct wlr_scene_tree *parent,
@@ -1215,7 +1192,6 @@ struct wlr_scene_buffer *lab_wlr_scene_buffer_create(
 	struct wlr_scene_tree *parent, struct wlr_buffer *buffer);
 bool lab_wlr_scene_output_commit(struct wlr_scene_output *scene_output,
 	struct wlr_output_state *state);
-struct wlr_scene_node;
 struct node_descriptor {
 	enum lab_node_type type;
 	struct view *view;
@@ -1231,8 +1207,6 @@ struct menuitem *node_menuitem_from_node(
 	struct wlr_scene_node *wlr_scene_node);
 struct ssd_button *node_try_ssd_button_from_node(
 	struct wlr_scene_node *wlr_scene_node);
-struct wlr_scene_tree;
-struct wlr_scene_buffer;
 struct scaled_buffer;
 struct scaled_font_buffer {
 	struct wlr_scene_buffer *scene_buffer;
@@ -1249,7 +1223,6 @@ struct scaled_font_buffer {
 
 
 
-struct wlr_fbox;
 void set_cairo_color(cairo_t *cairo, const float *color);
 cairo_pattern_t *color_to_pattern(const float *color);
 
@@ -1260,8 +1233,6 @@ cairo_pattern_t *color_to_pattern(const float *color);
 	} \
 } while (0)
 #define LAB_SCALED_BUFFER_MAX_CACHE 2
-struct wlr_buffer;
-struct wlr_scene_tree;
 struct lab_data_buffer;
 struct scaled_buffer;
 struct scaled_buffer_impl {
@@ -1298,9 +1269,6 @@ struct scaled_buffer_cache_entry {
 };
 struct lab_data_buffer;
 struct lab_data_buffer *img_xbm_load_from_bitmap(const char *bitmap, float *rgba);
-struct wlr_scene_tree;
-struct wlr_scene_node;
-struct wlr_scene_buffer;
 struct lab_img;
 struct scaled_img_buffer {
 	struct scaled_buffer *scaled_buffer;
@@ -1313,8 +1281,6 @@ struct scaled_img_buffer *scaled_img_buffer_create(struct wlr_scene_tree *parent
 	struct lab_img *img, int width, int height);
 struct seat;
 void dnd_init(struct seat *seat);
-void dnd_icons_show(struct seat *seat, bool show);
-void dnd_icons_move(struct seat *seat, double x, double y);
 void dnd_finish(struct seat *seat);
 struct server;
 struct output;
@@ -1350,9 +1316,7 @@ struct border;
 struct output;
 struct server;
 struct view;
-struct wlr_box;
 struct wl_display;
-struct wlr_seat;
 enum mouse_event {
 	MOUSE_ACTION_NONE = 0,
 	MOUSE_ACTION_DOUBLECLICK,
@@ -1393,9 +1357,6 @@ void resize_outlines_update(struct view *view, struct wlr_box new_geo);
 void resize_outlines_finish(struct view *view);
 bool resize_outlines_enabled(struct view *view);
 #if HAVE_XWAYLAND
-struct wlr_compositor;
-struct wlr_output;
-struct wlr_output_layout;
 struct xwayland_unmanaged {
 	struct wlr_xwayland_surface *xwayland_surface;
 	struct wlr_scene_node *node;
@@ -1442,7 +1403,6 @@ void xwayland_update_workarea(void);
 void xwayland_flush(void);
 #endif
 struct keyboard;
-struct wlr_keyboard_key_event;
 struct input_method_relay {
 	struct seat *seat;
 	struct wl_list text_inputs;
@@ -1535,7 +1495,6 @@ struct view;
 struct server;
 struct view;
 struct view;
-struct wlr_box;
 enum lab_libinput_device_type {
 	LAB_LIBINPUT_DEVICE_NONE = 0,
 	LAB_LIBINPUT_DEVICE_DEFAULT,
@@ -1569,7 +1528,6 @@ struct libinput_category *libinput_category_create(void);
 struct libinput_category *libinput_category_get_default(void);
 struct server;
 struct view;
-struct wlr_surface;
 void kde_server_decoration_init(void);
 void xdg_server_decoration_init(void);
 void kde_server_decoration_update_default(void);
@@ -1588,7 +1546,6 @@ void xdg_server_decoration_finish(void);
 		*_entry = (_val);                            \
 	} while (0)
 struct view;
-struct wlr_box;
 struct ssd {
 	struct view *view;
 	struct wlr_scene_tree *tree;
@@ -1624,8 +1581,6 @@ struct ssd_button {
 	struct scaled_img_buffer *img_buffers[LAB_BS_ALL + 1];
 	struct wl_list link;
 };
-struct wlr_buffer;
-struct wlr_scene_tree;
 struct ssd_button *attach_ssd_button(struct wl_list *button_parts,
 	enum lab_node_type type, struct wlr_scene_tree *parent,
 	struct lab_img *imgs[LAB_BS_ALL + 1], int x, int y,
@@ -4088,7 +4043,7 @@ font_width(struct font *font, const char *string)
 bool
 lab_set_contains(struct lab_set *set, uint32_t value)
 {
-	for (int i = 0; i < set->size; ++i) {
+	for (size_t i = 0; i < set->size; ++i) {
 		if (set->values[i] == value) {
 			return true;
 		}
@@ -4098,24 +4053,12 @@ lab_set_contains(struct lab_set *set, uint32_t value)
 void
 lab_set_add(struct lab_set *set, uint32_t value)
 {
-	if (lab_set_contains(set, value)) {
-		return;
-	}
-	if (set->size >= LAB_SET_MAX_SIZE) {
-		return;
-	}
-	set->values[set->size++] = value;
+	set_add(set->values, &set->size, (size_t)LAB_SET_MAX_SIZE, value);
 }
 void
 lab_set_remove(struct lab_set *set, uint32_t value)
 {
-	for (int i = 0; i < set->size; ++i) {
-		if (set->values[i] == value) {
-			--set->size;
-			set->values[i] = set->values[set->size];
-			return;
-		}
-	}
+	set_remove(set->values, &set->size, (size_t)LAB_SET_MAX_SIZE, value);
 }
 #if HAVE_XWAYLAND
 #endif
@@ -4265,13 +4208,13 @@ get_cursor_context(void)
 	struct cursor_context ret = {.type = LAB_NODE_NONE};
 	struct wlr_cursor *cursor = server.seat.cursor;
 	if (server.seat.drag.active) {
-		dnd_icons_show(&server.seat, false);
+		wlr_scene_node_set_enabled(&server.seat.drag.icons->node, false);
 	}
 	struct wlr_scene_node *node =
 		wlr_scene_node_at(&server.scene->tree.node,
 			cursor->x, cursor->y, &ret.sx, &ret.sy);
 	if (server.seat.drag.active) {
-		dnd_icons_show(&server.seat, true);
+		wlr_scene_node_set_enabled(&server.seat.drag.icons->node, true);
 	}
 	if (!node) {
 		ret.type = LAB_NODE_ROOT;
@@ -4358,7 +4301,9 @@ LABWC_src_dnd_c_handle_drag_start(struct wl_listener *listener, void *data)
 		 * before showing the new icon, otherwise the first frame of this
 		 * drag can be drawn at the previous drag's location (or 0,0)
 		 * until the first motion event moves it. */
-		dnd_icons_move(seat, seat->cursor->x, seat->cursor->y);
+		wlr_scene_node_raise_to_top(&seat->drag.icons->node);
+		wlr_scene_node_set_position(&seat->drag.icons->node,
+			(int)seat->cursor->x, (int)seat->cursor->y);
 		wlr_scene_drag_icon_create(seat->drag.icons, drag->icon);
 		wlr_scene_node_raise_to_top(&seat->drag.icons->node);
 		wlr_scene_node_set_enabled(&seat->drag.icons->node, true);
@@ -4385,20 +4330,6 @@ dnd_init(struct seat *seat)
 	wl_signal_add(&seat->wlr_seat->events.request_start_drag,
 		&seat->drag.events.request);
 	wl_signal_add(&seat->wlr_seat->events.start_drag, &seat->drag.events.start);
-}
-void
-dnd_icons_show(struct seat *seat, bool show)
-{
-	wlr_scene_node_set_enabled(&seat->drag.icons->node, show);
-}
-void
-dnd_icons_move(struct seat *seat, double x, double y)
-{
-	/* Keep the drag icon above nodes that get raised mid-drag (overlays,
-	 * popups, newly mapped views/outputs).  It is already raised once when
-	 * the drag starts; this preserves that ordering for the whole drag. */
-	wlr_scene_node_raise_to_top(&seat->drag.icons->node);
-	wlr_scene_node_set_position(&seat->drag.icons->node, (int)x, (int)y);
 }
 void dnd_finish(struct seat *seat)
 {
@@ -4436,9 +4367,13 @@ struct jt_cursor_image {
 	uint8_t *data;
 	int32_t hotspot_x;
 	int32_t hotspot_y;
+	/* Accent generation this image was drawn with.  Images from an older
+	 * generation are redrawn on demand instead of all at once. */
+	uint64_t gen;
 };
 static struct jt_cursor_image jt_cursors[JT_CURSOR_COUNT];
 static bool jt_cursors_built = false;
+static uint64_t jt_cursor_gen = 1;
 static double jt_cursor_accent_r = 0.2;
 static double jt_cursor_accent_g = 0.6;
 static double jt_cursor_accent_b = 1.0;
@@ -5023,96 +4958,121 @@ jt_cursor_draw(cairo_t *cr, enum jt_cursor_shape shape)
 	}
 }
 static void
+jt_cursor_drop_shape(enum jt_cursor_shape shape)
+{
+	if (jt_cursors[shape].buffer) {
+		readonly_data_buffer_drop(jt_cursors[shape].buffer);
+		jt_cursors[shape].buffer = NULL;
+	}
+	free(jt_cursors[shape].data);
+	jt_cursors[shape].data = NULL;
+}
+static void
 jt_cursor_drop_all(void)
 {
 	for (int i = 0; i < (int)JT_CURSOR_COUNT; i++) {
-		if (jt_cursors[i].buffer) {
-			readonly_data_buffer_drop(jt_cursors[i].buffer);
-			jt_cursors[i].buffer = NULL;
-		}
-		free(jt_cursors[i].data);
-		jt_cursors[i].data = NULL;
+		jt_cursor_drop_shape((enum jt_cursor_shape)i);
 	}
 	jt_cursors_built = false;
 }
 static void
-jt_cursor_build_all(void)
+jt_cursor_build_shape(enum jt_cursor_shape shape)
 {
 	float accent[4] = { 1.0f, 1.0f, 1.0f, 1.0f };
 	jtlabwc_accent_line_color(accent);
 	jt_cursor_accent_r = CLAMP((double)accent[0], 0.0, 1.0);
 	jt_cursor_accent_g = CLAMP((double)accent[1], 0.0, 1.0);
 	jt_cursor_accent_b = CLAMP((double)accent[2], 0.0, 1.0);
-	jt_cursor_drop_all();
-	for (int i = 0; i < (int)JT_CURSOR_COUNT; i++) {
-		enum jt_cursor_shape shape = (enum jt_cursor_shape)i;
-		/* Draw at 4x and box-downsample: at native 24px Cairo's
-		 * 1px strokes land on half pixels and turn to mush. */
-		const int ss = 4;
-		const int big = JT_CURSOR_SIZE * ss;
-		cairo_surface_t *surface = cairo_image_surface_create(
-			CAIRO_FORMAT_ARGB32, big, big);
-		if (!surface ||
-				cairo_surface_status(surface) !=
-					CAIRO_STATUS_SUCCESS) {
-			if (surface) {
-				cairo_surface_destroy(surface);
-			}
-			continue;
+	/* Draw at 4x and box-downsample: at native 24px Cairo's
+	 * 1px strokes land on half pixels and turn to mush. */
+	const int ss = 4;
+	const int big = JT_CURSOR_SIZE * ss;
+	cairo_surface_t *surface = cairo_image_surface_create(
+		CAIRO_FORMAT_ARGB32, big, big);
+	if (!surface ||
+			cairo_surface_status(surface) !=
+				CAIRO_STATUS_SUCCESS) {
+		if (surface) {
+			cairo_surface_destroy(surface);
 		}
-		cairo_t *cr = cairo_create(surface);
-		cairo_scale(cr, (double)ss, (double)ss);
-		cairo_set_line_join(cr, CAIRO_LINE_JOIN_ROUND);
-		jt_cursor_draw(cr, shape);
-		cairo_surface_flush(surface);
-		int src_stride = cairo_image_surface_get_stride(surface);
-		unsigned char *src = cairo_image_surface_get_data(surface);
-		size_t stride = (size_t)JT_CURSOR_SIZE * 4u;
-		uint8_t *data = calloc(1, stride * (size_t)JT_CURSOR_SIZE);
-		if (data && src && src_stride >= big * 4) {
-			for (int y = 0; y < JT_CURSOR_SIZE; y++) {
-				for (int x = 0; x < JT_CURSOR_SIZE; x++) {
-					uint32_t sum[4] = { 0 };
-					for (int sy = 0; sy < ss; sy++) {
-						const unsigned char *row = src +
-							(size_t)(y * ss + sy) *
-								(size_t)src_stride +
-							(size_t)(x * ss) * 4u;
-						for (int sx = 0; sx < ss; sx++) {
-							const unsigned char *px =
-								row + (size_t)sx * 4u;
-							for (int c = 0; c < 4; c++) {
-								sum[c] += px[c];
-							}
+		return;
+	}
+	cairo_t *cr = cairo_create(surface);
+	cairo_scale(cr, (double)ss, (double)ss);
+	cairo_set_line_join(cr, CAIRO_LINE_JOIN_ROUND);
+	jt_cursor_draw(cr, shape);
+	cairo_surface_flush(surface);
+	int src_stride = cairo_image_surface_get_stride(surface);
+	unsigned char *src = cairo_image_surface_get_data(surface);
+	size_t stride = (size_t)JT_CURSOR_SIZE * 4u;
+	uint8_t *data = calloc(1, stride * (size_t)JT_CURSOR_SIZE);
+	if (data && src && src_stride >= big * 4) {
+		for (int y = 0; y < JT_CURSOR_SIZE; y++) {
+			for (int x = 0; x < JT_CURSOR_SIZE; x++) {
+				uint32_t sum[4] = { 0 };
+				for (int sy = 0; sy < ss; sy++) {
+					const unsigned char *row = src +
+						(size_t)(y * ss + sy) *
+							(size_t)src_stride +
+						(size_t)(x * ss) * 4u;
+					for (int sx = 0; sx < ss; sx++) {
+						const unsigned char *px =
+							row + (size_t)sx * 4u;
+						for (int c = 0; c < 4; c++) {
+							sum[c] += px[c];
 						}
 					}
-					uint8_t *dst = data +
-						(size_t)y * stride +
-						(size_t)x * 4u;
-					for (int c = 0; c < 4; c++) {
-						dst[c] = (uint8_t)((sum[c] + 8u) / 16u);
-					}
+				}
+				uint8_t *dst = data +
+					(size_t)y * stride +
+					(size_t)x * 4u;
+				for (int c = 0; c < 4; c++) {
+					dst[c] = (uint8_t)((sum[c] + 8u) / 16u);
 				}
 			}
 		}
-		cairo_destroy(cr);
-		cairo_surface_destroy(surface);
-		if (!data) {
-			continue;
-		}
-		struct wlr_readonly_data_buffer *buffer =
-			readonly_data_buffer_create(DRM_FORMAT_ARGB8888,
-				stride, JT_CURSOR_SIZE, JT_CURSOR_SIZE, data);
-		if (!buffer) {
-			free(data);
-			continue;
-		}
-		jt_cursors[i].buffer = buffer;
-		jt_cursors[i].data = data;
-		jt_cursor_hotspot(shape, &jt_cursors[i].hotspot_x,
-			&jt_cursors[i].hotspot_y);
+	}
+	cairo_destroy(cr);
+	cairo_surface_destroy(surface);
+	if (!data) {
+		return;
+	}
+	struct wlr_readonly_data_buffer *buffer =
+		readonly_data_buffer_create(DRM_FORMAT_ARGB8888,
+			stride, JT_CURSOR_SIZE, JT_CURSOR_SIZE, data);
+	if (!buffer) {
+		free(data);
+		return;
+	}
+	jt_cursors[shape].buffer = buffer;
+	jt_cursors[shape].data = data;
+	jt_cursors[shape].gen = jt_cursor_gen;
+	jt_cursor_hotspot(shape, &jt_cursors[shape].hotspot_x,
+		&jt_cursors[shape].hotspot_y);
+}
+static void
+jt_cursor_build_all(void)
+{
+	jt_cursor_drop_all();
+	for (int i = 0; i < (int)JT_CURSOR_COUNT; i++) {
+		jt_cursor_build_shape((enum jt_cursor_shape)i);
 	}
 	jt_cursors_built = jt_cursors[JT_CURSOR_ARROW].buffer != NULL;
+}
+/* Return true if the shape has an image for the current accent, drawing it
+ * first when the cached one is stale.  An accent change invalidates every
+ * shape, but only the ones actually shown are redrawn. */
+static bool
+jt_cursor_ensure(enum jt_cursor_shape shape)
+{
+	if (shape < 0 || shape >= JT_CURSOR_COUNT) {
+		return false;
+	}
+	if (jt_cursors[shape].gen != jt_cursor_gen) {
+		jt_cursor_drop_shape(shape);
+		jt_cursor_build_shape(shape);
+	}
+	return jt_cursors[shape].buffer != NULL;
 }
 static void
 jt_cursor_apply(struct seat *seat)
@@ -5121,12 +5081,12 @@ jt_cursor_apply(struct seat *seat)
 		return;
 	}
 	int shape = (int)seat->jt_cursor_shape;
-	if (shape < 0 || shape >= (int)JT_CURSOR_COUNT ||
-			!jt_cursors[shape].buffer) {
+	if (shape < 0 || shape >= (int)JT_CURSOR_COUNT
+			|| !jt_cursor_ensure((enum jt_cursor_shape)shape)) {
 		shape = (int)JT_CURSOR_ARROW;
-	}
-	if (!jt_cursors[shape].buffer) {
-		return;
+		if (!jt_cursor_ensure((enum jt_cursor_shape)shape)) {
+			return;
+		}
 	}
 	wlr_cursor_set_buffer(seat->cursor,
 		&jt_cursors[shape].buffer->base,
@@ -5137,7 +5097,7 @@ jt_cursor_xwayland_apply(void)
 {
 #if HAVE_XWAYLAND
 	if (!server.xwayland || !jt_cursors_built ||
-			!jt_cursors[JT_CURSOR_ARROW].buffer) {
+			!jt_cursor_ensure(JT_CURSOR_ARROW)) {
 		return;
 	}
 	wlr_xwayland_set_cursor(server.xwayland,
@@ -5152,7 +5112,10 @@ jtlabwc_cursor_refresh(void)
 	if (!jt_cursors_built) {
 		return;
 	}
-	jt_cursor_build_all();
+	/* Invalidate the cached images.  Each shape is redrawn when it is
+	 * next shown, so a rainbow tick only pays for the cursor in use
+	 * instead of redrawing every shape ten times a second. */
+	jt_cursor_gen++;
 	jt_cursor_xwayland_apply();
 	if (server.seat.cursor && server.seat.cursor_visible &&
 			!server.seat.jt_client_cursor) {
@@ -5654,7 +5617,9 @@ cursor_process_motion(uint32_t time, double *sx, double *sy)
 		return false;
 	}
 	if (seat->drag.active) {
-		dnd_icons_move(seat, seat->cursor->x, seat->cursor->y);
+		wlr_scene_node_raise_to_top(&seat->drag.icons->node);
+		wlr_scene_node_set_position(&seat->drag.icons->node,
+			(int)seat->cursor->x, (int)seat->cursor->y);
 	}
 	struct mousebind *mousebind;
 	wl_list_for_each(mousebind, &rc.mousebinds, link) {
@@ -6806,7 +6771,7 @@ uint32_t *
 key_state_pressed_sent_keycodes(void)
 {
 	LABWC_src_input_key_state_c_pressed_sent = LABWC_src_input_key_state_c_pressed;
-	for (int i = 0; i < LABWC_src_input_key_state_c_bound.size; ++i) {
+	for (size_t i = 0; i < LABWC_src_input_key_state_c_bound.size; ++i) {
 		lab_set_remove(&LABWC_src_input_key_state_c_pressed_sent, LABWC_src_input_key_state_c_bound.values[i]);
 	}
 	return LABWC_src_input_key_state_c_pressed_sent.values;
@@ -6814,7 +6779,7 @@ key_state_pressed_sent_keycodes(void)
 int
 key_state_nr_pressed_sent_keycodes(void)
 {
-	return LABWC_src_input_key_state_c_pressed_sent.size;
+	return (int)LABWC_src_input_key_state_c_pressed_sent.size;
 }
 void
 key_state_set_pressed(uint32_t keycode, bool is_pressed)
@@ -14587,7 +14552,7 @@ view_compute_cascaded_position(struct view *view, struct wlr_box *geom,
 			struct wlr_box other = ssd_max_extents(other_view);
 			if (other_view == view
 					|| other_view->minimized
-					|| !box_intersects(&candidate, &other)) {
+					|| !wlr_box_intersects(&candidate, &other)) {
 				continue;
 			}
 			if (wlr_box_contains_box(&candidate, &other)
@@ -14603,7 +14568,7 @@ view_compute_cascaded_position(struct view *view, struct wlr_box *geom,
 					break;
 				}
 			}
-			box_union(&covered, &covered, &other);
+			wlr_box_bounds(&covered, &covered, &other);
 		}
 	}
 	geom->x = candidate.x + margin.left;
@@ -17695,37 +17660,6 @@ ext_foreign_toplevel_finish(struct ext_foreign_toplevel *ext_toplevel)
 }
 #undef handle_new_app_id
 #undef handle_new_title
-bool
-box_intersects(struct wlr_box *box_a, struct wlr_box *box_b)
-{
-	if (wlr_box_empty(box_a) || wlr_box_empty(box_b)) {
-		return false;
-	}
-	return box_a->x < box_b->x + box_b->width
-		&& box_b->x < box_a->x + box_a->width
-		&& box_a->y < box_b->y + box_b->height
-		&& box_b->y < box_a->y + box_a->height;
-}
-void
-box_union(struct wlr_box *box_dest, struct wlr_box *box_a, struct wlr_box *box_b)
-{
-	if (wlr_box_empty(box_a)) {
-		*box_dest = *box_b;
-		return;
-	}
-	if (wlr_box_empty(box_b)) {
-		*box_dest = *box_a;
-		return;
-	}
-	int x1 = MIN(box_a->x, box_b->x);
-	int y1 = MIN(box_a->y, box_b->y);
-	int x2 = MAX(box_a->x + box_a->width, box_b->x + box_b->width);
-	int y2 = MAX(box_a->y + box_a->height, box_b->y + box_b->height);
-	box_dest->x = x1;
-	box_dest->y = y1;
-	box_dest->width = x2 - x1;
-	box_dest->height = y2 - y1;
-}
 void
 box_center(int width, int height, const struct wlr_box *ref,
 		const struct wlr_box *bound, int *x, int *y)
