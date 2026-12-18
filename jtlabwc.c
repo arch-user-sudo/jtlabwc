@@ -5116,11 +5116,13 @@ jtlabwc_cursor_refresh(void)
 	 * next shown, so a rainbow tick only pays for the cursor in use
 	 * instead of redrawing every shape ten times a second. */
 	jt_cursor_gen++;
-	jt_cursor_xwayland_apply();
+	/* Build the shape that is actually on screen first: when it is the
+	 * arrow, the XWayland cursor below is then already a cache hit. */
 	if (server.seat.cursor && server.seat.cursor_visible &&
 			!server.seat.jt_client_cursor) {
 		jt_cursor_apply(&server.seat);
 	}
+	jt_cursor_xwayland_apply();
 }
 static enum jt_cursor_shape
 jt_cursor_from_lab(enum lab_cursors cursor)
@@ -6056,7 +6058,6 @@ LABWC_src_input_cursor_c_process_cursor_axis(enum wl_pointer_axis orientation,
 		double delta, double delta_discrete)
 {
 	struct cursor_context ctx = get_cursor_context();
-	uint32_t modifiers = keyboard_get_all_modifiers(&server.seat);
 	enum direction direction = LAB_DIRECTION_INVALID;
 	struct LABWC_src_input_cursor_c_scroll_info info = LABWC_src_input_cursor_c_compare_delta(delta, delta_discrete,
 		&server.seat.accumulated_scrolls[orientation]);
@@ -6076,6 +6077,10 @@ LABWC_src_input_cursor_c_process_cursor_axis(enum wl_pointer_axis orientation,
 	}
 	bool consumed = false;
 	if (direction != LAB_DIRECTION_INVALID) {
+		/* Only a scroll that crossed a step threshold can match a
+		 * mousebind; partial touchpad deltas should not walk the
+		 * input devices just to read modifiers. */
+		uint32_t modifiers = keyboard_get_all_modifiers(&server.seat);
 		struct mousebind *mousebind;
 		wl_list_for_each(mousebind, &rc.mousebinds, link) {
 			if (node_type_contains(mousebind->context, ctx.type)
@@ -8450,13 +8455,9 @@ LABWC_src_output_c_output_manager_finish(void)
 struct output *
 output_from_wlr_output(struct wlr_output *wlr_output)
 {
-	struct output *output;
-	wl_list_for_each(output, &server.outputs, link) {
-		if (output->wlr_output == wlr_output) {
-			return output;
-		}
-	}
-	return NULL;
+	/* Every output created here stores itself in wlr_output->data and
+	 * clears it on destroy, so the list scan is not needed. */
+	return wlr_output ? wlr_output->data : NULL;
 }
 struct output *
 output_from_name(const char *name)
@@ -11352,10 +11353,12 @@ jtlabwc_menu_round_rect(cairo_t *cr, double x, double y,
 }
 
 /* The whole popup is one Cairo buffer, drawn the same way as jtfiles.  The
- * per-item scene trees below it are only hitboxes. */
+ * per-item scene trees below it are only hitboxes.  The layout and font
+ * description are owned by the caller and reused for every item: a hover
+ * redraw walks the whole menu and would otherwise allocate both per item. */
 static void
-jtlabwc_menu_text(cairo_t *cr, const char *text, double x, double y,
-	uint32_t rgb, double alpha)
+jtlabwc_menu_text(cairo_t *cr, PangoLayout *layout, const char *text,
+	double x, double y, uint32_t rgb, double alpha)
 {
 	if (!text || !*text) {
 		return;
@@ -11365,13 +11368,9 @@ jtlabwc_menu_text(cairo_t *cr, const char *text, double x, double y,
 		((rgb >> 8) & 0xffu) / 255.0,
 		(rgb & 0xffu) / 255.0, alpha);
 	cairo_move_to(cr, x, y);
-	PangoLayout *layout = pango_cairo_create_layout(cr);
-	PangoFontDescription *desc = font_to_pango_desc(&rc.font_menuitem);
-	pango_layout_set_font_description(layout, desc);
 	pango_layout_set_text(layout, text, -1);
+	pango_cairo_update_layout(cr, layout);
 	pango_cairo_show_layout(cr, layout);
-	g_object_unref(layout);
-	pango_font_description_free(desc);
 }
 
 static struct lab_data_buffer *
@@ -11425,6 +11424,10 @@ jtlabwc_menu_draw_buffer(struct menu *menu)
 	cairo_stroke(cr);
 
 	struct menuitem *item;
+	PangoLayout *layout = pango_cairo_create_layout(cr);
+	PangoFontDescription *font_desc =
+		font_to_pango_desc(&rc.font_menuitem);
+	pango_layout_set_font_description(layout, font_desc);
 	int cy = JTLABWC_MENU_INSET;
 	wl_list_for_each(item, &menu->menuitems, link) {
 		if (item->type == LAB_MENU_SEPARATOR_LINE) {
@@ -11454,7 +11457,7 @@ jtlabwc_menu_draw_buffer(struct menu *menu)
 		}
 		uint32_t col = item->selectable
 			? (hot ? 0xffffffu : 0xe8e8e8u) : 0x5c5c5cu;
-		jtlabwc_menu_text(cr, item->text, 14.0, cy + 5.0,
+		jtlabwc_menu_text(cr, layout, item->text, 14.0, cy + 5.0,
 			col, 0.97);
 		if (item->arrow) {
 			cairo_set_source_rgba(cr,
@@ -11469,6 +11472,8 @@ jtlabwc_menu_draw_buffer(struct menu *menu)
 		}
 		cy += 26;
 	}
+	g_object_unref(layout);
+	pango_font_description_free(font_desc);
 
 	cairo_surface_flush(buffer->surface);
 	cairo_destroy(cr);
@@ -11555,13 +11560,12 @@ jtlabwc_menu_lap_buffer(int width, int height, float progress)
 				cairo_set_line_width(cr,
 					(double)JTLABWC_MENU_LAP_THICKNESS + 5.0);
 				jtlabwc_menu_round_rect(cr, x, y, w, h, r);
-				cairo_stroke(cr);
+				cairo_stroke_preserve(cr);
 
-				/* cairo_stroke() clears the path; rebuild for the core. */
+				/* The path is kept for the core stroke. */
 				set_cairo_color(cr, core);
 				cairo_set_line_width(cr,
 					(double)JTLABWC_MENU_LAP_THICKNESS);
-				jtlabwc_menu_round_rect(cr, x, y, w, h, r);
 				cairo_stroke(cr);
 			}
 		}
@@ -11637,7 +11641,8 @@ jtlabwc_border_anim_step(struct jtlabwc_border_anim *anim)
 	if (parent && anim->tree->node.parent != parent) {
 		wlr_scene_node_reparent(&anim->tree->node, parent);
 	}
-	wlr_scene_node_raise_to_top(&anim->tree->node);
+	/* The tree is raised once at the end; every early exit below stops
+	 * the animation and destroys it anyway. */
 
 	anim->elapsed_ms += JTLABWC_BORDER_ANIM_TICK_MS;
 	float progress = (float)anim->elapsed_ms
@@ -14549,10 +14554,13 @@ view_compute_cascaded_position(struct view *view, struct wlr_box *geom,
 		struct view *other_view;
 		for_each_view(other_view, &server.views,
 				LAB_VIEW_CRITERIA_CURRENT_WORKSPACE) {
+			/* Cheap skips first: neither a view nor a minimized one
+			 * can cover the candidate, so their extents are moot. */
+			if (other_view == view || other_view->minimized) {
+				continue;
+			}
 			struct wlr_box other = ssd_max_extents(other_view);
-			if (other_view == view
-					|| other_view->minimized
-					|| !wlr_box_intersects(&candidate, &other)) {
+			if (!wlr_box_intersects(&candidate, &other)) {
 				continue;
 			}
 			if (wlr_box_contains_box(&candidate, &other)
@@ -19018,7 +19026,7 @@ mousebind_button_from_str(const char *str, uint32_t *modifiers)
 	assert(str);
 	if (modifiers) {
 		*modifiers = 0;
-		while (strlen(str) >= 2 && str[1] == '-') {
+		while (str[0] && str[1] == '-') {
 			char modname[2] = {str[0], 0};
 			uint32_t parsed_modifier = parse_modifier(modname);
 			if (!parsed_modifier) {
@@ -19054,7 +19062,7 @@ mousebind_direction_from_str(const char *str, uint32_t *modifiers)
 	assert(str);
 	if (modifiers) {
 		*modifiers = 0;
-		while (strlen(str) >= 2 && str[1] == '-') {
+		while (str[0] && str[1] == '-') {
 			char modname[2] = {str[0], 0};
 			uint32_t parsed_modifier = parse_modifier(modname);
 			if (!parsed_modifier) {
