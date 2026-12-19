@@ -78,7 +78,8 @@ usage(const char *prog)
 {
 	fprintf(stderr,
 		"usage: %s close COLOR | snap COLOR | accent COLOR | "
-		"rainbow [on|off|toggle] | reload | fonts | reset\n"
+		"rainbow [on|off|toggle] | reload | fonts | reset | "
+		"raw COMMAND...\n"
 		"       %s COLOR\n"
 		"  close COLOR    change the SSD close-button color\n"
 		"  snap COLOR     change the window snapping overlay color\n"
@@ -90,6 +91,10 @@ usage(const char *prog)
 		"                 orientation, scaling, fstearing)\n"
 		"  fonts          re-read /etc/jt/fonts.conf\n"
 		"  reset          return to the theme colors\n"
+		"  raw COMMAND    send a raw control command, e.g.\n"
+		"                 raw pointer move 10 0\n"
+		"                 raw key tap Return\n"
+		"                 raw text hello world\n"
 		"COLOR is #RRGGBB, RRGGBB, or #RRGGBBAA\n",
 		prog, prog);
 }
@@ -114,6 +119,29 @@ main(int argc, char *argv[])
 			return 1;
 		}
 		snprintf(msg, sizeof(msg), "reload\n");
+	} else if (!strcmp(argv[1], "raw")) {
+		if (argc < 3) {
+			usage(argv[0]);
+			return 1;
+		}
+		size_t used = 0;
+		for (int i = 2; i < argc && used < sizeof(msg) - 2; i++) {
+			int n = snprintf(msg + used, sizeof(msg) - used, "%s%s",
+				i > 2 ? " " : "", argv[i]);
+			if (n < 0) {
+				break;
+			}
+			if ((size_t)n >= sizeof(msg) - used) {
+				/* Truncated: snprintf returns the length it
+				 * would have written, so never advance past
+				 * the buffer. */
+				used = sizeof(msg) - 2;
+				break;
+			}
+			used += (size_t)n;
+		}
+		msg[used++] = '\n';
+		msg[used] = '\0';
 	} else if (!strcmp(argv[1], "fonts")) {
 		if (argc != 2) {
 			usage(argv[0]);

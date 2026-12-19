@@ -13595,6 +13595,465 @@ jtlabwc_fonts_reload(void)
 	jtlabwc_menus_font_reload();
 }
 
+/*
+ * Synthetic input for the control socket.
+ *
+ * jtcontrold(1) forwards pointer and keyboard events from a remote client
+ * over the same socket that carries the theme commands.  The events go
+ * through the regular cursor and seat paths, so focus, grabs, window
+ * move/resize and keymap state behave exactly as with a physical device:
+ *
+ *   pointer move DX DY             relative motion in layout coordinates
+ *   pointer abs X Y                warp to layout coordinates
+ *   pointer button BTN down|up|click
+ *                                  BTN is left, right, middle, back,
+ *                                  forward or a numeric evdev code
+ *   pointer scroll DX DY [wheel|finger]
+ *                                  wheel axis, positive = down/right
+ *   key NAME down|up|tap           NAME is an xkb keysym name
+ *   text STRING                    type UTF-8 text
+ */
+
+struct jtlabwc_control_keysym {
+	xkb_keysym_t keysym;
+	xkb_keycode_t keycode;
+	xkb_level_index_t level;
+};
+
+/* Keysym lookups walk the whole keymap and typing text does one per char,
+ * so keysym -> (keycode, level) is built once per keymap.  The keymap ref
+ * is held so its address cannot be reused while the cache is stale. */
+static struct {
+	struct xkb_keymap *keymap;
+	GHashTable *map;
+} jtlabwc_control_keysym_cache;
+
+static void
+jtlabwc_control_keysym_collect(struct xkb_keymap *keymap, xkb_keycode_t key,
+		void *data)
+{
+	GHashTable *map = data;
+	xkb_layout_index_t layouts = xkb_keymap_num_layouts_for_key(keymap, key);
+	for (xkb_layout_index_t layout = 0; layout < layouts; layout++) {
+		xkb_level_index_t levels =
+			xkb_keymap_num_levels_for_key(keymap, key, layout);
+		for (xkb_level_index_t level = 0; level < levels; level++) {
+			const xkb_keysym_t *syms = NULL;
+			int nr = xkb_keymap_key_get_syms_by_level(keymap, key,
+				layout, level, &syms);
+			for (int i = 0; i < nr; i++) {
+				/* First match wins, like the linear scan. */
+				if (g_hash_table_contains(map,
+						GUINT_TO_POINTER(syms[i]))) {
+					continue;
+				}
+				/* Keycodes stay below 2^24 and levels below
+				 * 256 on every real keymap. */
+				g_hash_table_insert(map,
+					GUINT_TO_POINTER(syms[i]),
+					GUINT_TO_POINTER((key << 8) | level));
+			}
+		}
+	}
+}
+
+static struct jtlabwc_control_keysym
+jtlabwc_control_keysym_find(xkb_keysym_t keysym)
+{
+	struct jtlabwc_control_keysym lookup = { .keysym = keysym };
+	struct xkb_keymap *keymap = server.seat.keyboard_group
+		? server.seat.keyboard_group->keyboard.keymap : NULL;
+	if (!keymap) {
+		return lookup;
+	}
+	if (keymap != jtlabwc_control_keysym_cache.keymap) {
+		if (jtlabwc_control_keysym_cache.keymap) {
+			xkb_keymap_unref(jtlabwc_control_keysym_cache.keymap);
+		}
+		if (jtlabwc_control_keysym_cache.map) {
+			g_hash_table_destroy(jtlabwc_control_keysym_cache.map);
+		}
+		jtlabwc_control_keysym_cache.keymap = xkb_keymap_ref(keymap);
+		jtlabwc_control_keysym_cache.map =
+			g_hash_table_new(g_direct_hash, g_direct_equal);
+		xkb_keymap_key_for_each(keymap,
+			jtlabwc_control_keysym_collect,
+			jtlabwc_control_keysym_cache.map);
+	}
+	gpointer packed = g_hash_table_lookup(
+		jtlabwc_control_keysym_cache.map, GUINT_TO_POINTER(keysym));
+	if (packed) {
+		uint32_t value = GPOINTER_TO_UINT(packed);
+		lookup.keycode = (xkb_keycode_t)(value >> 8);
+		lookup.level = (xkb_level_index_t)(value & 0xff);
+	}
+	return lookup;
+}
+
+static uint32_t
+jtlabwc_control_time_msec(void)
+{
+	return (uint32_t)(jtlabwc_monotonic_seconds() * 1000.0);
+}
+
+static void
+jtlabwc_control_send_key(uint32_t keycode, bool pressed)
+{
+	struct seat *seat = &server.seat;
+	if (!seat->keyboard_group || !seat->wlr_seat) {
+		return;
+	}
+	struct wlr_keyboard *keyboard = &seat->keyboard_group->keyboard;
+	struct wlr_keyboard_key_event event = {
+		.time_msec = jtlabwc_control_time_msec(),
+		.keycode = keycode,
+		.update_state = true,
+		.state = pressed ? WL_KEYBOARD_KEY_STATE_PRESSED
+			: WL_KEYBOARD_KEY_STATE_RELEASED,
+	};
+	wlr_keyboard_notify_key(keyboard, &event);
+	wlr_seat_set_keyboard(seat->wlr_seat, keyboard);
+	wlr_seat_keyboard_notify_modifiers(seat->wlr_seat,
+		&keyboard->modifiers);
+	wlr_seat_keyboard_notify_key(seat->wlr_seat, event.time_msec,
+		event.keycode, event.state);
+}
+
+static void
+jtlabwc_control_key_tap(uint32_t keycode, bool shift)
+{
+	uint32_t shift_keycode = 0;
+	if (shift) {
+		struct jtlabwc_control_keysym lookup =
+			jtlabwc_control_keysym_find(XKB_KEY_Shift_L);
+		if (lookup.keycode) {
+			shift_keycode = lookup.keycode - 8;
+			jtlabwc_control_send_key(shift_keycode, true);
+		}
+	}
+	jtlabwc_control_send_key(keycode, true);
+	jtlabwc_control_send_key(keycode, false);
+	if (shift_keycode) {
+		jtlabwc_control_send_key(shift_keycode, false);
+	}
+}
+
+/* Run a compositor keybind for this keysym, exactly like a physical key
+ * press, so e.g. XF86AudioRaiseVolume reaches the pactl bind. Returns true
+ * when a bind consumed the key. */
+static bool
+jtlabwc_control_keybind_run(xkb_keysym_t keysym, xkb_keycode_t keycode)
+{
+	struct keybind *keybind =
+		LABWC_src_input_keyboard_c_match_keybinding_for_sym(
+			keyboard_get_all_modifiers(&server.seat),
+			keysym, keycode);
+	if (!keybind) {
+		return false;
+	}
+	actions_run(server.active_view, &keybind->actions, NULL);
+	return true;
+}
+
+static void
+jtlabwc_control_key_named(const char *name, bool pressed)
+{
+	xkb_keysym_t keysym =
+		xkb_keysym_from_name(name, XKB_KEYSYM_CASE_INSENSITIVE);
+	if (keysym == XKB_KEY_NoSymbol) {
+		return;
+	}
+	struct jtlabwc_control_keysym lookup =
+		jtlabwc_control_keysym_find(keysym);
+	if (lookup.keycode) {
+		jtlabwc_control_send_key(lookup.keycode - 8, pressed);
+	}
+}
+
+static void
+jtlabwc_control_key_tap_named(const char *name)
+{
+	xkb_keysym_t keysym =
+		xkb_keysym_from_name(name, XKB_KEYSYM_CASE_INSENSITIVE);
+	if (keysym == XKB_KEY_NoSymbol) {
+		return;
+	}
+	struct jtlabwc_control_keysym lookup =
+		jtlabwc_control_keysym_find(keysym);
+	if (!lookup.keycode) {
+		return;
+	}
+	if (jtlabwc_control_keybind_run(keysym, lookup.keycode)) {
+		return;
+	}
+	jtlabwc_control_key_tap(lookup.keycode - 8, lookup.level == 1);
+}
+
+static void
+jtlabwc_control_text(const char *text)
+{
+	const char *p = text;
+	while (*p) {
+		gunichar cp;
+		if ((unsigned char)*p < 0x80) {
+			/* ASCII fast path: always a valid one-byte char. */
+			cp = (unsigned char)*p;
+			p++;
+		} else {
+			cp = g_utf8_get_char_validated(p, -1);
+			if (cp == (gunichar)-1 || cp == (gunichar)-2) {
+				break;
+			}
+			p = g_utf8_next_char(p);
+		}
+		if (cp == '\n' || cp == '\r') {
+			jtlabwc_control_key_tap_named("Return");
+			continue;
+		}
+		if (cp == '\t') {
+			jtlabwc_control_key_tap_named("Tab");
+			continue;
+		}
+		xkb_keysym_t keysym = xkb_utf32_to_keysym(cp);
+		if (keysym == XKB_KEY_NoSymbol) {
+			continue;
+		}
+		struct jtlabwc_control_keysym lookup =
+			jtlabwc_control_keysym_find(keysym);
+		if (lookup.keycode) {
+			jtlabwc_control_key_tap(lookup.keycode - 8,
+				lookup.level == 1);
+		}
+	}
+}
+
+static void
+jtlabwc_control_pointer_motion_notify(uint32_t time_msec)
+{
+	double sx = 0, sy = 0;
+	if (cursor_process_motion(time_msec, &sx, &sy)) {
+		wlr_seat_pointer_notify_motion(server.seat.wlr_seat, time_msec,
+			sx, sy);
+	}
+}
+
+static void
+jtlabwc_control_pointer_move(double dx, double dy)
+{
+	struct seat *seat = &server.seat;
+	if (!seat->cursor || !seat->wlr_seat) {
+		return;
+	}
+	uint32_t time_msec = jtlabwc_control_time_msec();
+	wlr_cursor_move(seat->cursor, NULL, dx, dy);
+	jtlabwc_control_pointer_motion_notify(time_msec);
+	wlr_seat_pointer_notify_frame(seat->wlr_seat);
+}
+
+static void
+jtlabwc_control_pointer_warp(double x, double y)
+{
+	struct seat *seat = &server.seat;
+	if (!seat->cursor || !seat->wlr_seat) {
+		return;
+	}
+	uint32_t time_msec = jtlabwc_control_time_msec();
+	wlr_cursor_warp_closest(seat->cursor, NULL, x, y);
+	jtlabwc_control_pointer_motion_notify(time_msec);
+	wlr_seat_pointer_notify_frame(seat->wlr_seat);
+}
+
+static uint32_t
+jtlabwc_control_button_from_name(const char *name)
+{
+	if (!name) {
+		return 0;
+	}
+	if (!strcasecmp(name, "left")) {
+		return BTN_LEFT;
+	}
+	if (!strcasecmp(name, "right")) {
+		return BTN_RIGHT;
+	}
+	if (!strcasecmp(name, "middle")) {
+		return BTN_MIDDLE;
+	}
+	if (!strcasecmp(name, "back") || !strcasecmp(name, "side")) {
+		return BTN_SIDE;
+	}
+	if (!strcasecmp(name, "forward") || !strcasecmp(name, "extra")) {
+		return BTN_EXTRA;
+	}
+	if (name[0] >= '0' && name[0] <= '9') {
+		return (uint32_t)strtoul(name, NULL, 10);
+	}
+	return 0;
+}
+
+static void
+jtlabwc_control_pointer_button(uint32_t button, bool pressed)
+{
+	struct seat *seat = &server.seat;
+	if (!seat->wlr_seat || button == 0) {
+		return;
+	}
+	uint32_t time_msec = jtlabwc_control_time_msec();
+	if (pressed) {
+		if (cursor_process_button_press(seat, button, time_msec)) {
+			wlr_seat_pointer_notify_button(seat->wlr_seat, time_msec,
+				button, WL_POINTER_BUTTON_STATE_PRESSED);
+		}
+	} else {
+		if (cursor_process_button_release(seat, button, time_msec)) {
+			wlr_seat_pointer_notify_button(seat->wlr_seat, time_msec,
+				button, WL_POINTER_BUTTON_STATE_RELEASED);
+		}
+		cursor_finish_button_release(seat, button);
+	}
+	wlr_seat_pointer_notify_frame(seat->wlr_seat);
+}
+
+static void
+jtlabwc_control_pointer_scroll(double dx, double dy,
+		enum wl_pointer_axis_source source)
+{
+	struct seat *seat = &server.seat;
+	if (!seat->wlr_seat) {
+		return;
+	}
+	uint32_t time_msec = jtlabwc_control_time_msec();
+	/* One wheel notch is 15 continuous units; the discrete value is
+	 * expressed in notches like a real wheel event. Finger scrolling is
+	 * continuous, so it carries no discrete steps. */
+	const double wheel_step = 15.0;
+	bool finger = source == WL_POINTER_AXIS_SOURCE_FINGER;
+	if (dy != 0.0) {
+		int32_t discrete = finger ? 0 : (int32_t)llround(dy / wheel_step);
+		if (LABWC_src_input_cursor_c_process_cursor_axis(
+				WL_POINTER_AXIS_VERTICAL_SCROLL, dy,
+				(double)discrete)) {
+			wlr_seat_pointer_notify_axis(seat->wlr_seat, time_msec,
+				WL_POINTER_AXIS_VERTICAL_SCROLL, dy, discrete,
+				source,
+				WL_POINTER_AXIS_RELATIVE_DIRECTION_IDENTICAL);
+		}
+	}
+	if (dx != 0.0) {
+		int32_t discrete = finger ? 0 : (int32_t)llround(dx / wheel_step);
+		if (LABWC_src_input_cursor_c_process_cursor_axis(
+				WL_POINTER_AXIS_HORIZONTAL_SCROLL, dx,
+				(double)discrete)) {
+			wlr_seat_pointer_notify_axis(seat->wlr_seat, time_msec,
+				WL_POINTER_AXIS_HORIZONTAL_SCROLL, dx, discrete,
+				source,
+				WL_POINTER_AXIS_RELATIVE_DIRECTION_IDENTICAL);
+		}
+	}
+	wlr_seat_pointer_notify_frame(seat->wlr_seat);
+}
+
+/* One word, like sscanf("%<size-1>s"): stops at whitespace or after
+ * size-1 chars.  Returns false when no word is left. */
+static bool
+jtlabwc_control_next_word(char **text, char *out, size_t size)
+{
+	char *p = *text;
+	while (isspace((unsigned char)*p)) {
+		p++;
+	}
+	if (!*p) {
+		*text = p;
+		return false;
+	}
+	size_t used = 0;
+	while (*p && !isspace((unsigned char)*p) && used + 1 < size) {
+		out[used++] = *p++;
+	}
+	out[used] = '\0';
+	*text = p;
+	return true;
+}
+
+static void
+jtlabwc_control_pointer_command(char *args)
+{
+	char sub[32] = {0};
+	char a[64] = {0};
+	char b[64] = {0};
+	char c[64] = {0};
+	if (!jtlabwc_control_next_word(&args, sub, sizeof(sub))) {
+		return;
+	}
+	jtlabwc_control_next_word(&args, a, sizeof(a));
+	jtlabwc_control_next_word(&args, b, sizeof(b));
+	jtlabwc_control_next_word(&args, c, sizeof(c));
+	if (!strcmp(sub, "move")) {
+		jtlabwc_control_pointer_move(strtod(a, NULL), strtod(b, NULL));
+	} else if (!strcmp(sub, "abs")) {
+		jtlabwc_control_pointer_warp(strtod(a, NULL), strtod(b, NULL));
+	} else if (!strcmp(sub, "button") || !strcmp(sub, "click")) {
+		const char *name = a;
+		const char *action = b;
+		if (!strcmp(sub, "click")) {
+			/* "pointer click left": a is the button name. */
+			action = "click";
+		}
+		uint32_t button = jtlabwc_control_button_from_name(name);
+		if (!button) {
+			return;
+		}
+		if (!strcmp(action, "down") || !strcmp(action, "press")) {
+			jtlabwc_control_pointer_button(button, true);
+		} else if (!strcmp(action, "up")
+				|| !strcmp(action, "release")) {
+			jtlabwc_control_pointer_button(button, false);
+		} else {
+			jtlabwc_control_pointer_button(button, true);
+			jtlabwc_control_pointer_button(button, false);
+		}
+	} else if (!strcmp(sub, "scroll")) {
+		enum wl_pointer_axis_source source =
+			!strcmp(c, "finger") ? WL_POINTER_AXIS_SOURCE_FINGER
+			: WL_POINTER_AXIS_SOURCE_WHEEL;
+		jtlabwc_control_pointer_scroll(strtod(a, NULL),
+			strtod(b, NULL), source);
+	}
+}
+
+static bool
+jtlabwc_control_is_key_action(const char *word)
+{
+	return word && (!strcmp(word, "tap") || !strcmp(word, "click")
+		|| !strcmp(word, "down") || !strcmp(word, "up")
+		|| !strcmp(word, "press") || !strcmp(word, "release"));
+}
+
+static void
+jtlabwc_control_key_command(char *args)
+{
+	char name[64] = {0};
+	char action[64] = {0};
+	if (!jtlabwc_control_next_word(&args, name, sizeof(name))) {
+		return;
+	}
+	jtlabwc_control_next_word(&args, action, sizeof(action));
+	/* Both "key <name> tap" and "key tap <name>" are accepted. */
+	if (jtlabwc_control_is_key_action(name)
+			&& !jtlabwc_control_is_key_action(action)) {
+		char swap[64];
+		snprintf(swap, sizeof(swap), "%s", name);
+		snprintf(name, sizeof(name), "%s", action);
+		snprintf(action, sizeof(action), "%s", swap);
+	}
+	if (!action[0] || !strcmp(action, "tap") || !strcmp(action, "click")) {
+		jtlabwc_control_key_tap_named(name);
+	} else if (!strcmp(action, "down") || !strcmp(action, "press")) {
+		jtlabwc_control_key_named(name, true);
+	} else if (!strcmp(action, "up") || !strcmp(action, "release")) {
+		jtlabwc_control_key_named(name, false);
+	}
+}
+
 static void
 jtlabwc_control_process_line(char *line)
 {
@@ -13610,6 +14069,18 @@ jtlabwc_control_process_line(char *line)
 		line[--len] = '\0';
 	}
 	if (!*line) {
+		return;
+	}
+	if (!strncmp(line, "pointer ", 8)) {
+		jtlabwc_control_pointer_command(line + 8);
+		return;
+	}
+	if (!strncmp(line, "key ", 4)) {
+		jtlabwc_control_key_command(line + 4);
+		return;
+	}
+	if (!strncmp(line, "text ", 5)) {
+		jtlabwc_control_text(line + 5);
 		return;
 	}
 	char *saveptr = NULL;
