@@ -4160,6 +4160,35 @@ desktop_focus_topmost_view(void)
 		seat_focus_surface(&server.seat, NULL);
 	}
 }
+/* Panels reserve space with an exclusive zone; plain TOP surfaces (the
+ * jthub hub) must stay visible over a fullscreen window. */
+static bool
+top_layer_surface_is_panel(struct wlr_scene_node *node)
+{
+	struct node_descriptor *desc = node->data;
+	struct lab_layer_surface *surface;
+
+	if (!desc || desc->type != LAB_NODE_LAYER_SURFACE || !desc->data) {
+		return false;
+	}
+	surface = desc->data;
+	return surface->layer_surface->current.exclusive_zone > 0;
+}
+
+static void
+top_layer_set_panels_visible(struct output *output, bool visible)
+{
+	struct wlr_scene_tree *tree =
+		output->layer_tree[ZWLR_LAYER_SHELL_V1_LAYER_TOP];
+	struct wlr_scene_node *node;
+
+	wl_list_for_each(node, &tree->children, link) {
+		if (top_layer_surface_is_panel(node)) {
+			wlr_scene_node_set_enabled(node, visible);
+		}
+	}
+}
+
 void
 desktop_update_top_layer_visibility(void)
 {
@@ -4171,6 +4200,7 @@ desktop_update_top_layer_visibility(void)
 			continue;
 		}
 		wlr_scene_node_set_enabled(&output->layer_tree[top]->node, true);
+		top_layer_set_panels_visible(output, true);
 	}
 	uint64_t outputs_covered = 0;
 	for_each_view(view, &server.views, LAB_VIEW_CRITERIA_CURRENT_WORKSPACE) {
@@ -4181,8 +4211,7 @@ desktop_update_top_layer_visibility(void)
 			continue;
 		}
 		if (view->fullscreen && !(view->outputs & outputs_covered)) {
-			wlr_scene_node_set_enabled(
-				&view->output->layer_tree[top]->node, false);
+			top_layer_set_panels_visible(view->output, false);
 		}
 		outputs_covered |= view->outputs;
 	}
@@ -7399,8 +7428,17 @@ LABWC_src_layers_c_handle_surface_commit(struct wl_listener *listener, void *dat
 	uint32_t committed = layer_surface->current.committed;
 	struct output *output = (struct output *)wlr_output->data;
 	if (committed & WLR_LAYER_SURFACE_V1_STATE_LAYER) {
-		wlr_scene_node_reparent(&layer->scene_layer_surface->tree->node,
+		struct wlr_scene_node *node =
+			&layer->scene_layer_surface->tree->node;
+
+		wlr_scene_node_reparent(node,
 			output->layer_tree[layer_surface->current.layer]);
+		/* A layer change is a fresh start: a panel hidden for a
+		 * fullscreen view must come back when it is promoted for the
+		 * fullscreen reveal, and the new layer's visibility policy
+		 * decides everything else. */
+		wlr_scene_node_set_enabled(node, true);
+		desktop_update_top_layer_visibility();
 	}
 	if (committed & WLR_LAYER_SURFACE_V1_STATE_KEYBOARD_INTERACTIVITY) {
 		if (LABWC_src_layers_c_is_on_demand(layer_surface)) {
@@ -7610,10 +7648,12 @@ LABWC_src_layers_c_handle_new_popup(struct wl_listener *listener, void *data)
 	struct lab_layer_popup *popup =
 		LABWC_src_layers_c_create_popup(wlr_popup, surface->tree);
 	popup->output_toplevel_sx_box = output_toplevel_sx_box;
-	if (surface->layer_surface->current.layer
-			<= ZWLR_LAYER_SHELL_V1_LAYER_BOTTOM) {
-		LABWC_src_layers_c_move_popup_to_top_layer(toplevel, popup);
-	}
+	/* Every layer popup lives in the popup tree above all four layer
+	 * trees, so a bar menu opened over an overlay HUD (the jthub hub) is
+	 * not hidden behind it.  A seat only ever has one popup grab, so the
+	 * shared tree's origin cannot be clobbered by a second popup in
+	 * practice. */
+	LABWC_src_layers_c_move_popup_to_top_layer(toplevel, popup);
 }
 static void
 LABWC_src_layers_c_handle_new_layer_surface(struct wl_listener *listener, void *data)
