@@ -4414,19 +4414,26 @@ jt_cursor_fill_stroke(cairo_t *cr)
 	cairo_set_line_join(cr, CAIRO_LINE_JOIN_ROUND);
 	cairo_stroke(cr);
 }
+/* Rounded-rectangle path shared by the cursor art and the menu drawing.
+ * The radius is clamped so it never exceeds half of either side. */
 static void
-jt_cursor_rr(cairo_t *cr, double x, double y, double w, double h, double r)
+jt_round_rect(cairo_t *cr, double x, double y, double w, double h, double r)
 {
+	if (w < 2.0 * r) {
+		r = w / 2.0;
+	}
+	if (h < 2.0 * r) {
+		r = h / 2.0;
+	}
+	if (r < 0.0) {
+		r = 0.0;
+	}
 	cairo_new_path(cr);
 	cairo_move_to(cr, x + r, y);
-	cairo_line_to(cr, x + w - r, y);
 	cairo_arc(cr, x + w - r, y + r, r, -1.5707963267948966, 0.0);
-	cairo_line_to(cr, x + w, y + h - r);
 	cairo_arc(cr, x + w - r, y + h - r, r, 0.0, 1.5707963267948966);
-	cairo_line_to(cr, x + r, y + h);
 	cairo_arc(cr, x + r, y + h - r, r, 1.5707963267948966,
 		3.141592653589793);
-	cairo_line_to(cr, x, y + r);
 	cairo_arc(cr, x + r, y + r, r, 3.141592653589793,
 		4.71238898038469);
 	cairo_close_path(cr);
@@ -4529,26 +4536,26 @@ jt_cursor_hand(cairo_t *cr, int mode)
 {
 	/* mode 0 = pointing hand, 1 = open hand (grab), 2 = closed (grabbing) */
 	if (mode == 1) {
-		jt_cursor_rr(cr, 6.9, 3.4, 2.7, 8.6, 1.3);
+		jt_round_rect(cr, 6.9, 3.4, 2.7, 8.6, 1.3);
 		jt_cursor_fill_stroke(cr);
-		jt_cursor_rr(cr, 9.9, 2.2, 2.7, 10.0, 1.3);
+		jt_round_rect(cr, 9.9, 2.2, 2.7, 10.0, 1.3);
 		jt_cursor_fill_stroke(cr);
-		jt_cursor_rr(cr, 12.9, 2.8, 2.7, 9.4, 1.3);
+		jt_round_rect(cr, 12.9, 2.8, 2.7, 9.4, 1.3);
 		jt_cursor_fill_stroke(cr);
-		jt_cursor_rr(cr, 15.9, 4.2, 2.6, 7.8, 1.3);
+		jt_round_rect(cr, 15.9, 4.2, 2.6, 7.8, 1.3);
 		jt_cursor_fill_stroke(cr);
-		jt_cursor_rr(cr, 6.4, 10.5, 12.4, 10.8, 3.0);
+		jt_round_rect(cr, 6.4, 10.5, 12.4, 10.8, 3.0);
 		jt_cursor_fill_stroke(cr);
-		jt_cursor_rr(cr, 3.9, 13.5, 4.8, 3.0, 1.5);
+		jt_round_rect(cr, 3.9, 13.5, 4.8, 3.0, 1.5);
 		jt_cursor_fill_stroke(cr);
 	} else if (mode == 2) {
-		jt_cursor_rr(cr, 7.0, 4.8, 2.7, 4.0, 1.3);
+		jt_round_rect(cr, 7.0, 4.8, 2.7, 4.0, 1.3);
 		jt_cursor_fill_stroke(cr);
-		jt_cursor_rr(cr, 10.1, 4.1, 2.7, 4.6, 1.3);
+		jt_round_rect(cr, 10.1, 4.1, 2.7, 4.6, 1.3);
 		jt_cursor_fill_stroke(cr);
-		jt_cursor_rr(cr, 13.2, 4.5, 2.7, 4.2, 1.3);
+		jt_round_rect(cr, 13.2, 4.5, 2.7, 4.2, 1.3);
 		jt_cursor_fill_stroke(cr);
-		jt_cursor_rr(cr, 6.0, 7.5, 12.2, 12.5, 3.0);
+		jt_round_rect(cr, 6.0, 7.5, 12.2, 12.5, 3.0);
 		jt_cursor_fill_stroke(cr);
 		/* thumb curve across the fist */
 		cairo_set_source_rgb(cr, 0.0, 0.0, 0.0);
@@ -4730,7 +4737,7 @@ jt_cursor_hourglass(cairo_t *cr)
 static void
 jt_cursor_cell(cairo_t *cr)
 {
-	jt_cursor_rr(cr, 4.0, 4.0, 16.0, 16.0, 2.0);
+	jt_round_rect(cr, 4.0, 4.0, 16.0, 16.0, 2.0);
 	jt_cursor_fill_stroke(cr);
 	cairo_set_source_rgb(cr, 0.0, 0.0, 0.0);
 	cairo_set_line_width(cr, 2.0);
@@ -4831,7 +4838,7 @@ jt_cursor_draw(cairo_t *cr, enum jt_cursor_shape shape)
 		break;
 	case JT_CURSOR_CONTEXT_MENU:
 		jt_cursor_arrow(cr, 0.0, 0.0, 0.75);
-		jt_cursor_rr(cr, 12.5, 12.0, 9.5, 8.0, 1.0);
+		jt_round_rect(cr, 12.5, 12.0, 9.5, 8.0, 1.0);
 		jt_cursor_fill_stroke(cr);
 		cairo_set_source_rgb(cr, 0.0, 0.0, 0.0);
 		cairo_set_line_width(cr, 1.2);
@@ -11230,20 +11237,6 @@ static int jtlabwc_control_fd = -1;
 static struct wl_event_source *jtlabwc_control_source;
 static char jtlabwc_control_path[sizeof(((struct sockaddr_un *)0)->sun_path)];
 static struct wl_list jtlabwc_control_clients;
-static int
-jtlabwc_control_hex_nibble(char c)
-{
-	if (c >= '0' && c <= '9') {
-		return c - '0';
-	}
-	if (c >= 'a' && c <= 'f') {
-		return c - 'a' + 10;
-	}
-	if (c >= 'A' && c <= 'F') {
-		return c - 'A' + 10;
-	}
-	return -1;
-}
 static bool
 jtlabwc_control_parse_color(const char *text, struct jtlabwc_control_color *color)
 {
@@ -11261,11 +11254,11 @@ jtlabwc_control_parse_color(const char *text, struct jtlabwc_control_color *colo
 	}
 	unsigned value = 0;
 	for (size_t i = 0; i < len; i++) {
-		int nibble = jtlabwc_control_hex_nibble(text[i]);
-		if (nibble < 0) {
+		if (!isxdigit((unsigned char)text[i])) {
 			return false;
 		}
-		value = (value << 4) | (unsigned)nibble;
+		value = (value << 4)
+			| (unsigned)LABWC_src_theme_c_hex_to_dec(text[i]);
 	}
 	color->set = true;
 	if (len == 6) {
@@ -11311,29 +11304,7 @@ jtlabwc_accent_line_color(float out[4])
 	jtlabwc_control_apply_color(out, &jtlabwc_accent_color);
 }
 
-static void
-jtlabwc_menu_round_rect(cairo_t *cr, double x, double y,
-	double w, double h, double r)
-{
-	if (w < 2.0 * r) {
-		r = w / 2.0;
-	}
-	if (h < 2.0 * r) {
-		r = h / 2.0;
-	}
-	if (r < 0.0) {
-		r = 0.0;
-	}
-	cairo_new_path(cr);
-	cairo_move_to(cr, x + r, y);
-	cairo_arc(cr, x + w - r, y + r, r, -1.5707963267948966, 0.0);
-	cairo_arc(cr, x + w - r, y + h - r, r, 0.0, 1.5707963267948966);
-	cairo_arc(cr, x + r, y + h - r, r, 1.5707963267948966,
-		3.141592653589793);
-	cairo_arc(cr, x + r, y + r, r, 3.141592653589793,
-		4.71238898038469);
-	cairo_close_path(cr);
-}
+
 
 /* The whole popup is one Cairo buffer, drawn the same way as jtfiles.  The
  * per-item scene trees below it are only hitboxes.  The layout and font
@@ -11378,11 +11349,11 @@ jtlabwc_menu_draw_buffer(struct menu *menu)
 	 * the offset shadow to the panel path so it cannot leak into the
 	 * transparent area outside the bottom rounded corners. */
 	cairo_save(cr);
-	jtlabwc_menu_round_rect(cr, 0.0, 0.0,
+	jt_round_rect(cr, 0.0, 0.0,
 		(double)width, (double)height, 8.0);
 	cairo_clip(cr);
 	cairo_set_source_rgba(cr, 0.0, 0.0, 0.0, 0.45);
-	jtlabwc_menu_round_rect(cr, 2.0, 4.0,
+	jt_round_rect(cr, 2.0, 4.0,
 		(double)width, (double)height, 8.0);
 	cairo_fill(cr);
 	cairo_restore(cr);
@@ -11394,7 +11365,7 @@ jtlabwc_menu_draw_buffer(struct menu *menu)
 	cairo_pattern_add_color_stop_rgba(grad, 1.0,
 		0x11 / 255.0, 0x11 / 255.0, 0x13 / 255.0, 0.98);
 	cairo_set_source(cr, grad);
-	jtlabwc_menu_round_rect(cr, 0.0, 0.0,
+	jt_round_rect(cr, 0.0, 0.0,
 		(double)width, (double)height, 8.0);
 	cairo_fill(cr);
 	cairo_pattern_destroy(grad);
@@ -11402,7 +11373,7 @@ jtlabwc_menu_draw_buffer(struct menu *menu)
 	cairo_set_source_rgba(cr, 0x40 / 255.0, 0x40 / 255.0,
 		0x40 / 255.0, 0.85);
 	cairo_set_line_width(cr, 1.0);
-	jtlabwc_menu_round_rect(cr, 0.5, 0.5,
+	jt_round_rect(cr, 0.5, 0.5,
 		(double)width - 1.0, (double)height - 1.0, 7.5);
 	cairo_stroke(cr);
 
@@ -11434,7 +11405,7 @@ jtlabwc_menu_draw_buffer(struct menu *menu)
 				accent[3] * 0.28f,
 			};
 			set_cairo_color(cr, fill);
-			jtlabwc_menu_round_rect(cr, 5.0, (double)cy,
+			jt_round_rect(cr, 5.0, (double)cy,
 				(double)width - 10.0, 26.0, 4.0);
 			cairo_fill(cr);
 		}
@@ -11542,7 +11513,7 @@ jtlabwc_menu_lap_buffer(int width, int height, float progress)
 				set_cairo_color(cr, halo);
 				cairo_set_line_width(cr,
 					(double)JTLABWC_MENU_LAP_THICKNESS + 5.0);
-				jtlabwc_menu_round_rect(cr, x, y, w, h, r);
+				jt_round_rect(cr, x, y, w, h, r);
 				cairo_stroke_preserve(cr);
 
 				/* The path is kept for the core stroke. */
@@ -11896,53 +11867,73 @@ jtlabwc_border_anim_finish(void)
 	}
 }
 
+static FILE *
+jtlabwc_open_jt_config(const char *filename)
+{
+	const char *home = getenv("HOME");
+	if (!home || !*home) {
+		return NULL;
+	}
+	char path[512];
+	snprintf(path, sizeof(path), "%s/.config/jt/%s", home, filename);
+	return fopen(path, "r");
+}
+static char *
+jtlabwc_config_line(char *line)
+{
+	char *p = line;
+	while (*p == ' ' || *p == '\t') {
+		p++;
+	}
+	char *end = p + strlen(p);
+	while (end > p && (end[-1] == '\n' || end[-1] == '\r'
+			|| end[-1] == ' ' || end[-1] == '\t')) {
+		*--end = '\0';
+	}
+	return p;
+}
+
+/* Trim a config line in place and split its optional key=value pair.
+ * Returns false for blank/comment lines and for empty values.  key is ""
+ * when the line is a bare value. */
+static bool
+jtlabwc_config_next(char *line, char **key, char **value)
+{
+	char *text = jtlabwc_config_line(line);
+	if (!*text || *text == '#') {
+		return false;
+	}
+	*key = "";
+	*value = text;
+	char *equals = strchr(text, '=');
+	if (equals) {
+		*equals = '\0';
+		*key = text;
+		*value = equals + 1;
+		char *key_end = *key + strlen(*key);
+		while (key_end > *key && (key_end[-1] == ' '
+				|| key_end[-1] == '\t')) {
+			*--key_end = '\0';
+		}
+		while (**value == ' ' || **value == '\t') {
+			(*value)++;
+		}
+	}
+	return **value;
+}
+
 static void
 jtlabwc_appearance_config_load(void)
 {
 	jtlabwc_border_anim_enabled = true;
-	const char *home = getenv("HOME");
-	if (!home || !*home) {
-		return;
-	}
-	char path[512];
-	snprintf(path, sizeof(path), "%s/.config/jt/%s", home,
-		JTLABWC_APPEARANCE_CONFIG);
-	FILE *file = fopen(path, "r");
+	FILE *file = jtlabwc_open_jt_config(JTLABWC_APPEARANCE_CONFIG);
 	if (!file) {
 		return;
 	}
 	char line[256];
 	while (fgets(line, sizeof(line), file)) {
-		char *text = line;
-		while (*text == ' ' || *text == '\t') {
-			text++;
-		}
-		char *end = text + strlen(text);
-		while (end > text && (end[-1] == '\n' || end[-1] == '\r'
-				|| end[-1] == ' ' || end[-1] == '\t')) {
-			*--end = '\0';
-		}
-		if (!*text || *text == '#') {
-			continue;
-		}
-		/* Accept a bare true/false or key=value. */
-		char *key = "";
-		char *value = text;
-		char *equals = strchr(text, '=');
-		if (equals) {
-			*equals = '\0';
-			key = text;
-			value = equals + 1;
-			char *key_end = key + strlen(key);
-			while (key_end > key && (key_end[-1] == ' '
-					|| key_end[-1] == '\t')) {
-				*--key_end = '\0';
-			}
-			while (*value == ' ' || *value == '\t') {
-				value++;
-			}
-		}
-		if (!*value) {
+		char *key, *value;
+		if (!jtlabwc_config_next(line, &key, &value)) {
 			continue;
 		}
 		if (!*key || !strcmp(key, "accent_border_animation")
@@ -12351,51 +12342,15 @@ jtlabwc_keybinds_config_load(void)
 	snprintf(jtlabwc_terminal, sizeof(jtlabwc_terminal), "%s",
 		JTLABWC_TERMINAL_DEFAULT);
 
-	const char *home = getenv("HOME");
-	if (!home || !*home) {
-		return;
-	}
-
-	char path[512];
-	snprintf(path, sizeof(path), "%s/.config/jt/%s", home,
-		JTLABWC_KEYBINDS_CONFIG);
-
-	FILE *file = fopen(path, "r");
+	FILE *file = jtlabwc_open_jt_config(JTLABWC_KEYBINDS_CONFIG);
 	if (!file) {
 		return;
 	}
 
 	char line[256];
 	while (fgets(line, sizeof(line), file)) {
-		char *key = line;
-		while (*key == ' ' || *key == '\t') {
-			key++;
-		}
-		if (!*key || *key == '#' || *key == '\n' || *key == '\r') {
-			continue;
-		}
-		char *equals = strchr(key, '=');
-		if (!equals) {
-			continue;
-		}
-		*equals = '\0';
-		char *value = equals + 1;
-
-		char *key_end = key + strlen(key);
-		while (key_end > key && (key_end[-1] == ' ' ||
-				key_end[-1] == '\t')) {
-			*--key_end = '\0';
-		}
-		while (*value == ' ' || *value == '\t') {
-			value++;
-		}
-		char *value_end = value + strlen(value);
-		while (value_end > value && (value_end[-1] == '\n' ||
-				value_end[-1] == '\r' || value_end[-1] == ' ' ||
-				value_end[-1] == '\t')) {
-			*--value_end = '\0';
-		}
-		if (!*value) {
+		char *key, *value;
+		if (!jtlabwc_config_next(line, &key, &value) || !*key) {
 			continue;
 		}
 
@@ -12465,51 +12420,18 @@ static void
 jtlabwc_input_config_load(void)
 {
 	struct libinput_category *category = libinput_category_get_default();
-	const char *home = getenv("HOME");
-	if (!category || !home || !*home) {
+	if (!category) {
 		return;
 	}
-
-	char path[512];
-	snprintf(path, sizeof(path), "%s/.config/jt/%s", home,
-		JTLABWC_INPUT_CONFIG);
-
-	FILE *file = fopen(path, "r");
+	FILE *file = jtlabwc_open_jt_config(JTLABWC_INPUT_CONFIG);
 	if (!file) {
 		return;
 	}
 
 	char line[256];
 	while (fgets(line, sizeof(line), file)) {
-		char *key = line;
-		while (*key == ' ' || *key == '\t') {
-			key++;
-		}
-		if (!*key || *key == '#' || *key == '\n' || *key == '\r') {
-			continue;
-		}
-		char *equals = strchr(key, '=');
-		if (!equals) {
-			continue;
-		}
-		*equals = '\0';
-		char *value = equals + 1;
-
-		char *key_end = key + strlen(key);
-		while (key_end > key && (key_end[-1] == ' ' ||
-				key_end[-1] == '\t')) {
-			*--key_end = '\0';
-		}
-		while (*value == ' ' || *value == '\t') {
-			value++;
-		}
-		char *value_end = value + strlen(value);
-		while (value_end > value && (value_end[-1] == '\n' ||
-				value_end[-1] == '\r' || value_end[-1] == ' ' ||
-				value_end[-1] == '\t')) {
-			*--value_end = '\0';
-		}
-		if (!*value) {
+		char *key, *value;
+		if (!jtlabwc_config_next(line, &key, &value) || !*key) {
 			continue;
 		}
 
@@ -12692,32 +12614,7 @@ jtlabwc_position_for_output(const char *name, int *x, int *y)
 	return true;
 }
 
-static FILE *
-jtlabwc_open_jt_config(const char *filename)
-{
-	const char *home = getenv("HOME");
-	if (!home || !*home) {
-		return NULL;
-	}
-	char path[512];
-	snprintf(path, sizeof(path), "%s/.config/jt/%s", home, filename);
-	return fopen(path, "r");
-}
 
-static char *
-jtlabwc_config_line(char *line)
-{
-	char *p = line;
-	while (*p == ' ' || *p == '\t') {
-		p++;
-	}
-	char *end = p + strlen(p);
-	while (end > p && (end[-1] == '\n' || end[-1] == '\r'
-			|| end[-1] == ' ' || end[-1] == '\t')) {
-		*--end = '\0';
-	}
-	return p;
-}
 
 /* Split one config line into output name and the rest.  Handles both
  * "output=NAME,rest" and the alias form "NAME=value" (rest = value, with
@@ -13317,28 +13214,13 @@ jtlabwc_scaling_config_load(void)
 {
 	jtlabwc_scaling_count = 0;
 	jtlabwc_scaling_global = 0;
-	const char *home = getenv("HOME");
-	if (!home || !*home) {
-		return;
-	}
-	char path[512];
-	snprintf(path, sizeof(path), "%s/.config/jt/%s", home,
-		JTLABWC_SCALING_CONFIG);
-	FILE *file = fopen(path, "r");
+	FILE *file = jtlabwc_open_jt_config(JTLABWC_SCALING_CONFIG);
 	if (!file) {
 		return;
 	}
 	char line[256];
 	while (fgets(line, sizeof(line), file)) {
-		char *p = line;
-		while (*p == ' ' || *p == '\t') {
-			p++;
-		}
-		char *end = p + strlen(p);
-		while (end > p && (end[-1] == '\n' || end[-1] == '\r'
-				|| end[-1] == ' ' || end[-1] == '\t')) {
-			*--end = '\0';
-		}
+		char *p = jtlabwc_config_line(line);
 		if (!*p || *p == '#') {
 			continue;
 		}
@@ -13427,48 +13309,14 @@ static void
 jtlabwc_tearing_config_load(void)
 {
 	rc.allow_tearing = LAB_TEARING_DISABLED;
-	const char *home = getenv("HOME");
-	if (!home || !*home) {
-		return;
-	}
-	char path[512];
-	snprintf(path, sizeof(path), "%s/.config/jt/%s", home,
-		JTLABWC_TEARING_CONFIG);
-	FILE *file = fopen(path, "r");
+	FILE *file = jtlabwc_open_jt_config(JTLABWC_TEARING_CONFIG);
 	if (!file) {
 		return;
 	}
 	char line[256];
 	while (fgets(line, sizeof(line), file)) {
-		char *text = line;
-		while (*text == ' ' || *text == '\t') {
-			text++;
-		}
-		char *end = text + strlen(text);
-		while (end > text && (end[-1] == '\n' || end[-1] == '\r'
-				|| end[-1] == ' ' || end[-1] == '\t')) {
-			*--end = '\0';
-		}
-		if (!*text || *text == '#') {
-			continue;
-		}
-		char *key = "";
-		char *value = text;
-		char *equals = strchr(text, '=');
-		if (equals) {
-			*equals = '\0';
-			key = text;
-			value = equals + 1;
-			char *key_end = key + strlen(key);
-			while (key_end > key && (key_end[-1] == ' '
-					|| key_end[-1] == '\t')) {
-				*--key_end = '\0';
-			}
-			while (*value == ' ' || *value == '\t') {
-				value++;
-			}
-		}
-		if (!*value) {
+		char *key, *value;
+		if (!jtlabwc_config_next(line, &key, &value)) {
 			continue;
 		}
 		if (*key && strcasecmp(key, "fullscreen_tearing")
@@ -13522,35 +13370,8 @@ jtlabwc_fonts_config_load(void)
 	char line[256];
 	char family[128] = "";
 	while (fgets(line, sizeof(line), file)) {
-		char *s = line;
-		while (*s == ' ' || *s == '\t') {
-			s++;
-		}
-		char *end = s + strlen(s);
-		while (end > s && (end[-1] == '\n' || end[-1] == '\r'
-				|| end[-1] == ' ' || end[-1] == '\t')) {
-			*--end = '\0';
-		}
-		if (!*s || *s == '#') {
-			continue;
-		}
-		char *eq = strchr(s, '=');
-		char *key = "";
-		char *value = s;
-		if (eq) {
-			*eq = '\0';
-			key = s;
-			value = eq + 1;
-			char *key_end = key + strlen(key);
-			while (key_end > key && (key_end[-1] == ' '
-					|| key_end[-1] == '\t')) {
-				*--key_end = '\0';
-			}
-			while (*value == ' ' || *value == '\t') {
-				value++;
-			}
-		}
-		if (!*value) {
+		char *key, *value;
+		if (!jtlabwc_config_next(line, &key, &value)) {
 			continue;
 		}
 		if (!*key || !strcasecmp(key, "font")
@@ -18051,10 +17872,8 @@ LABWC_src_foreign_toplevel_ext_foreign_c_handle_handle_destroy(struct wl_listene
 	ext_toplevel->handle = NULL;
 }
 static void
-LABWC_src_foreign_toplevel_ext_foreign_c_handle_new_app_id(struct wl_listener *listener, void *data)
+ext_foreign_toplevel_update_state(struct ext_foreign_toplevel *ext_toplevel)
 {
-	struct ext_foreign_toplevel *ext_toplevel =
-		wl_container_of(listener, ext_toplevel, on_view.new_app_id);
 	assert(ext_toplevel->handle);
 	struct wlr_ext_foreign_toplevel_handle_v1_state state = {
 		.title = ext_toplevel->view->title,
@@ -18066,19 +17885,18 @@ LABWC_src_foreign_toplevel_ext_foreign_c_handle_new_app_id(struct wl_listener *l
 		&state);
 }
 static void
+LABWC_src_foreign_toplevel_ext_foreign_c_handle_new_app_id(struct wl_listener *listener, void *data)
+{
+	struct ext_foreign_toplevel *ext_toplevel =
+		wl_container_of(listener, ext_toplevel, on_view.new_app_id);
+	ext_foreign_toplevel_update_state(ext_toplevel);
+}
+static void
 LABWC_src_foreign_toplevel_ext_foreign_c_handle_new_title(struct wl_listener *listener, void *data)
 {
 	struct ext_foreign_toplevel *ext_toplevel =
 		wl_container_of(listener, ext_toplevel, on_view.new_title);
-	assert(ext_toplevel->handle);
-	struct wlr_ext_foreign_toplevel_handle_v1_state state = {
-		.title = ext_toplevel->view->title,
-		.app_id = ext_toplevel->view->app_id,
-		.pid = ext_toplevel->view->impl->get_pid
-			? (int32_t)ext_toplevel->view->impl->get_pid(ext_toplevel->view) : -1,
-	};
-	wlr_ext_foreign_toplevel_handle_v1_update_state(ext_toplevel->handle,
-		&state);
+	ext_foreign_toplevel_update_state(ext_toplevel);
 }
 void
 ext_foreign_toplevel_init(struct ext_foreign_toplevel *ext_toplevel,
@@ -18347,19 +18165,16 @@ LABWC_src_menu_menu_c_separator_create(struct menu *menu, const char *label)
 	wl_list_init(&menuitem->actions);
 	return menuitem;
 }
+/* Scene scaffold shared by non-interactive items (separators, titles). */
 static void
-LABWC_src_menu_menu_c_separator_create_scene(struct menuitem *menuitem, int *item_y)
+LABWC_src_menu_menu_c_create_item_scene(struct menuitem *menuitem, int *item_y,
+		int bg_height)
 {
-	assert(menuitem);
-	assert(menuitem->type == LAB_MENU_SEPARATOR_LINE);
 	struct menu *menu = menuitem->parent;
-	struct theme *theme = rc.theme;
 	menuitem->tree = lab_wlr_scene_tree_create(menu->scene_tree);
 	node_descriptor_create(&menuitem->tree->node, LAB_NODE_MENUITEM,
 		  NULL, menuitem);
 	menuitem->normal_tree = lab_wlr_scene_tree_create(menuitem->tree);
-	int bg_height = theme->menu_separator_line_thickness
-		+ 2 * theme->menu_separator_padding_height;
 	int bg_width = menu->size.width - 2 * JTLABWC_MENU_INSET;
 	float transparent[4] = {0.0f, 0.0f, 0.0f, 0.0f};
 	if (bg_width > 0) {
@@ -18371,25 +18186,22 @@ LABWC_src_menu_menu_c_separator_create_scene(struct menuitem *menuitem, int *ite
 	*item_y += bg_height;
 }
 static void
+LABWC_src_menu_menu_c_separator_create_scene(struct menuitem *menuitem, int *item_y)
+{
+	assert(menuitem);
+	assert(menuitem->type == LAB_MENU_SEPARATOR_LINE);
+	struct theme *theme = rc.theme;
+	LABWC_src_menu_menu_c_create_item_scene(menuitem, item_y,
+		theme->menu_separator_line_thickness
+			+ 2 * theme->menu_separator_padding_height);
+}
+static void
 LABWC_src_menu_menu_c_title_create_scene(struct menuitem *menuitem, int *item_y)
 {
 	assert(menuitem);
 	assert(menuitem->type == LAB_MENU_TITLE);
-	struct menu *menu = menuitem->parent;
-	struct theme *theme = rc.theme;
-	menuitem->tree = lab_wlr_scene_tree_create(menu->scene_tree);
-	node_descriptor_create(&menuitem->tree->node, LAB_NODE_MENUITEM,
-		  NULL, menuitem);
-	menuitem->normal_tree = lab_wlr_scene_tree_create(menuitem->tree);
-	int bg_width = menu->size.width - 2 * JTLABWC_MENU_INSET;
-	float transparent[4] = {0.0f, 0.0f, 0.0f, 0.0f};
-	if (bg_width > 0) {
-		lab_wlr_scene_rect_create(menuitem->normal_tree,
-			bg_width, theme->menu_header_height, transparent);
-	}
-	wlr_scene_node_set_position(&menuitem->tree->node,
-		JTLABWC_MENU_INSET, *item_y);
-	*item_y += theme->menu_header_height;
+	LABWC_src_menu_menu_c_create_item_scene(menuitem, item_y,
+		rc.theme->menu_header_height);
 }
 static void
 jtlabwc_menu_lap_stop(struct menu *menu)
