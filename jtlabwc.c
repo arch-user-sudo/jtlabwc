@@ -2498,6 +2498,65 @@ LABWC_src_action_c_view_for_action(struct view *activator, struct action *action
 static bool jtlab_preview_cycling;
 
 static void
+action_run_execute(struct action *action)
+{
+	struct buf cmd = BUF_INIT;
+	buf_add(&cmd, action_get_str(action, "command", NULL));
+	buf_expand_tilde(&cmd);
+	if (cmd.data && strcmp(cmd.data, "jtlabctl next") == 0) {
+		jtlab_preview_cycling = true;
+		jtlab_ctl_send("next");
+	} else if (cmd.data && strcmp(cmd.data, "jtlabctl previous") == 0) {
+		jtlab_preview_cycling = true;
+		jtlab_ctl_send("previous");
+	} else if (cmd.data && strcmp(cmd.data, "jtlabctl focus") == 0) {
+		jtlab_preview_cycling = false;
+		jtlab_ctl_send("focus");
+	} else {
+		if (cmd.data && strstr(cmd.data, "jtlabctl next")) {
+			jtlab_preview_cycling = true;
+		} else if (cmd.data && strstr(cmd.data, "jtlabctl previous")) {
+			jtlab_preview_cycling = true;
+		} else if (cmd.data && strstr(cmd.data, "jtlabctl focus")) {
+			jtlab_preview_cycling = false;
+		}
+		spawn_async_no_shell(cmd.data);
+	}
+	buf_reset(&cmd);
+}
+
+/* SendToDesktop falls through into GoToDesktop: move the view first, then
+ * optionally follow it to the target workspace. */
+static void
+action_run_desktop(struct view *view, struct action *action)
+{
+	bool follow = true;
+	bool wrap = LABWC_src_action_c_action_get_bool(action, "wrap", true);
+	const char *to = action_get_str(action, "to", NULL);
+	struct workspace *target_workspace =
+		workspaces_find(server.workspaces.current, to, wrap);
+	if (action->type == ACTION_TYPE_GO_TO_DESKTOP) {
+		bool toggle = LABWC_src_action_c_action_get_bool(action, "toggle", false);
+		if (target_workspace == server.workspaces.current && toggle) {
+			target_workspace = server.workspaces.last;
+		}
+	}
+	if (!target_workspace) {
+		return;
+	}
+	if (action->type == ACTION_TYPE_SEND_TO_DESKTOP) {
+		view_move_to_workspace(view, target_workspace);
+		follow = LABWC_src_action_c_action_get_bool(action, "follow", true);
+		if (!follow && server.active_view == view) {
+			desktop_focus_topmost_view();
+		}
+	}
+	if (follow) {
+		workspaces_switch_to(target_workspace, true);
+	}
+}
+
+static void
 LABWC_src_action_c_run_action(struct view *view, struct action *action,
 	struct cursor_context *ctx)
 {
@@ -2507,31 +2566,9 @@ LABWC_src_action_c_run_action(struct view *view, struct action *action,
 			view_close(view);
 		}
 		break;
-	case ACTION_TYPE_EXECUTE: {
-		struct buf cmd = BUF_INIT;
-		buf_add(&cmd, action_get_str(action, "command", NULL));
-		buf_expand_tilde(&cmd);
-		if (cmd.data && strcmp(cmd.data, "jtlabctl next") == 0) {
-			jtlab_preview_cycling = true;
-			jtlab_ctl_send("next");
-		} else if (cmd.data && strcmp(cmd.data, "jtlabctl previous") == 0) {
-			jtlab_preview_cycling = true;
-			jtlab_ctl_send("previous");
-		} else if (cmd.data && strcmp(cmd.data, "jtlabctl focus") == 0) {
-			jtlab_preview_cycling = false;
-			jtlab_ctl_send("focus");
-		} else {
-			if (cmd.data && strstr(cmd.data, "jtlabctl next"))
-				jtlab_preview_cycling = true;
-			else if (cmd.data && strstr(cmd.data, "jtlabctl previous"))
-				jtlab_preview_cycling = true;
-			else if (cmd.data && strstr(cmd.data, "jtlabctl focus"))
-				jtlab_preview_cycling = false;
-			spawn_async_no_shell(cmd.data);
-		}
-		buf_reset(&cmd);
+	case ACTION_TYPE_EXECUTE:
+		action_run_execute(action);
 		break;
-	}
 	case ACTION_TYPE_SNAP_TO_EDGE:
 		if (view) {
 			enum lab_edge edge = LABWC_src_action_c_action_get_int(action, "direction", 0);
@@ -2615,35 +2652,9 @@ LABWC_src_action_c_run_action(struct view *view, struct action *action,
 			break;
 		}
 		__attribute__((fallthrough));
-	case ACTION_TYPE_GO_TO_DESKTOP: {
-		bool follow = true;
-		bool wrap = LABWC_src_action_c_action_get_bool(action, "wrap", true);
-		const char *to = action_get_str(action, "to", NULL);
-		struct workspace *target_workspace = workspaces_find(
-			server.workspaces.current, to, wrap);
-		if (action->type == ACTION_TYPE_GO_TO_DESKTOP) {
-			bool toggle = LABWC_src_action_c_action_get_bool(action, "toggle", false);
-			if (target_workspace == server.workspaces.current
-				&& toggle) {
-				target_workspace = server.workspaces.last;
-			}
-		}
-		if (!target_workspace) {
-			break;
-		}
-		if (action->type == ACTION_TYPE_SEND_TO_DESKTOP) {
-			view_move_to_workspace(view, target_workspace);
-			follow = LABWC_src_action_c_action_get_bool(action, "follow", true);
-			if (!follow && server.active_view == view) {
-				desktop_focus_topmost_view();
-			}
-		}
-		if (follow) {
-			workspaces_switch_to(target_workspace,
-				  true);
-		}
+	case ACTION_TYPE_GO_TO_DESKTOP:
+		action_run_desktop(view, action);
 		break;
-	}
 	case ACTION_TYPE_UNSNAP:
 		if (view && !view->fullscreen && !view_is_floating(view)) {
 			view_maximize(view, false);
@@ -3600,43 +3611,37 @@ scaled_img_buffer_create(struct wlr_scene_tree *parent, struct lab_img *img,
 enum lab_node_type
 node_type_parse(const char *context)
 {
-	if (!strcasecmp(context, "Close")) {
-		return LAB_NODE_BUTTON_CLOSE;
-	} else if (!strcasecmp(context, "Maximize")) {
-		return LAB_NODE_BUTTON_MAXIMIZE;
-	} else if (!strcasecmp(context, "Iconify")) {
-		return LAB_NODE_BUTTON_ICONIFY;
-	} else if (!strcasecmp(context, "Titlebar")
-			|| !strcasecmp(context, "Title")) {
-		return LAB_NODE_TITLEBAR;
-	} else if (!strcasecmp(context, "TLCorner")) {
-		return LAB_NODE_CORNER_TOP_LEFT;
-	} else if (!strcasecmp(context, "TRCorner")) {
-		return LAB_NODE_CORNER_TOP_RIGHT;
-	} else if (!strcasecmp(context, "BRCorner")) {
-		return LAB_NODE_CORNER_BOTTOM_RIGHT;
-	} else if (!strcasecmp(context, "BLCorner")) {
-		return LAB_NODE_CORNER_BOTTOM_LEFT;
-	} else if (!strcasecmp(context, "Border")) {
-		return LAB_NODE_BORDER;
-	} else if (!strcasecmp(context, "Top")) {
-		return LAB_NODE_BORDER_TOP;
-	} else if (!strcasecmp(context, "Right")) {
-		return LAB_NODE_BORDER_RIGHT;
-	} else if (!strcasecmp(context, "Bottom")) {
-		return LAB_NODE_BORDER_BOTTOM;
-	} else if (!strcasecmp(context, "Left")) {
-		return LAB_NODE_BORDER_LEFT;
-	} else if (!strcasecmp(context, "Frame")) {
-		return LAB_NODE_FRAME;
-	} else if (!strcasecmp(context, "Client")) {
-		return LAB_NODE_CLIENT;
-	} else if (!strcasecmp(context, "Desktop")) {
-		return LAB_NODE_ROOT;
-	} else if (!strcasecmp(context, "Root")) {
-		return LAB_NODE_ROOT;
-	} else if (!strcasecmp(context, "All")) {
-		return LAB_NODE_ALL;
+	static const struct {
+		const char *name;
+		enum lab_node_type type;
+	} names[] = {
+		{ "Close", LAB_NODE_BUTTON_CLOSE },
+		{ "Maximize", LAB_NODE_BUTTON_MAXIMIZE },
+		{ "Iconify", LAB_NODE_BUTTON_ICONIFY },
+		{ "Titlebar", LAB_NODE_TITLEBAR },
+		{ "Title", LAB_NODE_TITLEBAR },
+		{ "TLCorner", LAB_NODE_CORNER_TOP_LEFT },
+		{ "TRCorner", LAB_NODE_CORNER_TOP_RIGHT },
+		{ "BRCorner", LAB_NODE_CORNER_BOTTOM_RIGHT },
+		{ "BLCorner", LAB_NODE_CORNER_BOTTOM_LEFT },
+		{ "Border", LAB_NODE_BORDER },
+		{ "Top", LAB_NODE_BORDER_TOP },
+		{ "Right", LAB_NODE_BORDER_RIGHT },
+		{ "Bottom", LAB_NODE_BORDER_BOTTOM },
+		{ "Left", LAB_NODE_BORDER_LEFT },
+		{ "Frame", LAB_NODE_FRAME },
+		{ "Client", LAB_NODE_CLIENT },
+		{ "Desktop", LAB_NODE_ROOT },
+		{ "Root", LAB_NODE_ROOT },
+		{ "All", LAB_NODE_ALL },
+	};
+	if (!context) {
+		return LAB_NODE_NONE;
+	}
+	for (size_t i = 0; i < ARRAY_SIZE(names); i++) {
+		if (!strcasecmp(context, names[i].name)) {
+			return names[i].type;
+		}
 	}
 	return LAB_NODE_NONE;
 }
@@ -5108,107 +5113,77 @@ jtlabwc_cursor_refresh(void)
 static enum jt_cursor_shape
 jt_cursor_from_lab(enum lab_cursors cursor)
 {
-	switch (cursor) {
-	case LAB_CURSOR_GRAB:
-		return JT_CURSOR_GRABBING;
-	case LAB_CURSOR_RESIZE_NW:
-		return JT_CURSOR_NW;
-	case LAB_CURSOR_RESIZE_N:
-		return JT_CURSOR_N;
-	case LAB_CURSOR_RESIZE_NE:
-		return JT_CURSOR_NE;
-	case LAB_CURSOR_RESIZE_E:
-		return JT_CURSOR_E;
-	case LAB_CURSOR_RESIZE_SE:
-		return JT_CURSOR_SE;
-	case LAB_CURSOR_RESIZE_S:
-		return JT_CURSOR_S;
-	case LAB_CURSOR_RESIZE_SW:
-		return JT_CURSOR_SW;
-	case LAB_CURSOR_RESIZE_W:
-		return JT_CURSOR_W;
-	case LAB_CURSOR_CLIENT:
-	case LAB_CURSOR_DEFAULT:
-	case LAB_CURSOR_COUNT:
-	default:
+	/* Indexed by lab_cursors; anything without a resize meaning (client,
+	 * default, unknown values) falls back to the arrow. */
+	static const enum jt_cursor_shape shapes[LAB_CURSOR_COUNT] = {
+		[LAB_CURSOR_GRAB] = JT_CURSOR_GRABBING,
+		[LAB_CURSOR_RESIZE_NW] = JT_CURSOR_NW,
+		[LAB_CURSOR_RESIZE_N] = JT_CURSOR_N,
+		[LAB_CURSOR_RESIZE_NE] = JT_CURSOR_NE,
+		[LAB_CURSOR_RESIZE_E] = JT_CURSOR_E,
+		[LAB_CURSOR_RESIZE_SE] = JT_CURSOR_SE,
+		[LAB_CURSOR_RESIZE_S] = JT_CURSOR_S,
+		[LAB_CURSOR_RESIZE_SW] = JT_CURSOR_SW,
+		[LAB_CURSOR_RESIZE_W] = JT_CURSOR_W,
+	};
+	if ((unsigned)cursor >= LAB_CURSOR_COUNT) {
 		return JT_CURSOR_ARROW;
 	}
+	return shapes[cursor];
 }
 static enum jt_cursor_shape
 jt_cursor_from_wp_shape(enum wp_cursor_shape_device_v1_shape shape)
 {
-	switch (shape) {
-	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_CONTEXT_MENU:
-		return JT_CURSOR_CONTEXT_MENU;
-	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_HELP:
-		return JT_CURSOR_HELP;
-	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_POINTER:
-		return JT_CURSOR_POINTER;
-	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_PROGRESS:
-		return JT_CURSOR_PROGRESS;
-	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_WAIT:
-		return JT_CURSOR_WAIT;
-	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_CELL:
-		return JT_CURSOR_CELL;
-	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_CROSSHAIR:
-		return JT_CURSOR_CROSSHAIR;
-	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_TEXT:
-		return JT_CURSOR_TEXT;
-	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_VERTICAL_TEXT:
-		return JT_CURSOR_VERTICAL_TEXT;
-	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_ALIAS:
-		return JT_CURSOR_ALIAS;
-	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_COPY:
-		return JT_CURSOR_COPY;
-	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_MOVE:
-		return JT_CURSOR_MOVE;
-	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_NO_DROP:
-		return JT_CURSOR_NO_DROP;
-	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_NOT_ALLOWED:
-		return JT_CURSOR_NOT_ALLOWED;
-	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_GRAB:
-		return JT_CURSOR_GRAB;
-	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_GRABBING:
-		return JT_CURSOR_GRABBING;
-	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_E_RESIZE:
-		return JT_CURSOR_E;
-	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_N_RESIZE:
-		return JT_CURSOR_N;
-	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_NE_RESIZE:
-		return JT_CURSOR_NE;
-	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_NW_RESIZE:
-		return JT_CURSOR_NW;
-	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_S_RESIZE:
-		return JT_CURSOR_S;
-	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_SE_RESIZE:
-		return JT_CURSOR_SE;
-	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_SW_RESIZE:
-		return JT_CURSOR_SW;
-	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_W_RESIZE:
-		return JT_CURSOR_W;
-	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_EW_RESIZE:
-	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_COL_RESIZE:
-		return JT_CURSOR_EW;
-	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_NS_RESIZE:
-	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_ROW_RESIZE:
-		return JT_CURSOR_NS;
-	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_NESW_RESIZE:
-		return JT_CURSOR_NESW;
-	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_NWSE_RESIZE:
-		return JT_CURSOR_NWSE;
-	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_ALL_SCROLL:
-	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_ALL_RESIZE:
-		return JT_CURSOR_ALL_SCROLL;
-	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_ZOOM_IN:
-		return JT_CURSOR_ZOOM_IN;
-	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_ZOOM_OUT:
-		return JT_CURSOR_ZOOM_OUT;
-	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_DND_ASK:
-		return JT_CURSOR_HELP;
-	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_DEFAULT:
-	default:
+	/* Indexed by wp_cursor_shape_device_v1_shape; unlisted shapes fall
+	 * back to the arrow.  Values are part of the protocol, so they are
+	 * stable. */
+	static const enum jt_cursor_shape shapes[] = {
+		[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_CONTEXT_MENU] =
+			JT_CURSOR_CONTEXT_MENU,
+		[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_HELP] = JT_CURSOR_HELP,
+		[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_POINTER] = JT_CURSOR_POINTER,
+		[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_PROGRESS] = JT_CURSOR_PROGRESS,
+		[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_WAIT] = JT_CURSOR_WAIT,
+		[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_CELL] = JT_CURSOR_CELL,
+		[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_CROSSHAIR] =
+			JT_CURSOR_CROSSHAIR,
+		[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_TEXT] = JT_CURSOR_TEXT,
+		[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_VERTICAL_TEXT] =
+			JT_CURSOR_VERTICAL_TEXT,
+		[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_ALIAS] = JT_CURSOR_ALIAS,
+		[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_COPY] = JT_CURSOR_COPY,
+		[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_MOVE] = JT_CURSOR_MOVE,
+		[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_NO_DROP] = JT_CURSOR_NO_DROP,
+		[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_NOT_ALLOWED] =
+			JT_CURSOR_NOT_ALLOWED,
+		[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_GRAB] = JT_CURSOR_GRAB,
+		[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_GRABBING] = JT_CURSOR_GRABBING,
+		[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_E_RESIZE] = JT_CURSOR_E,
+		[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_N_RESIZE] = JT_CURSOR_N,
+		[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_NE_RESIZE] = JT_CURSOR_NE,
+		[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_NW_RESIZE] = JT_CURSOR_NW,
+		[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_S_RESIZE] = JT_CURSOR_S,
+		[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_SE_RESIZE] = JT_CURSOR_SE,
+		[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_SW_RESIZE] = JT_CURSOR_SW,
+		[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_W_RESIZE] = JT_CURSOR_W,
+		[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_EW_RESIZE] = JT_CURSOR_EW,
+		[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_COL_RESIZE] = JT_CURSOR_EW,
+		[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_NS_RESIZE] = JT_CURSOR_NS,
+		[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_ROW_RESIZE] = JT_CURSOR_NS,
+		[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_NESW_RESIZE] = JT_CURSOR_NESW,
+		[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_NWSE_RESIZE] = JT_CURSOR_NWSE,
+		[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_ALL_SCROLL] =
+			JT_CURSOR_ALL_SCROLL,
+		[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_ALL_RESIZE] =
+			JT_CURSOR_ALL_SCROLL,
+		[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_ZOOM_IN] = JT_CURSOR_ZOOM_IN,
+		[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_ZOOM_OUT] = JT_CURSOR_ZOOM_OUT,
+		[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_DND_ASK] = JT_CURSOR_HELP,
+	};
+	if ((unsigned)shape >= ARRAY_SIZE(shapes)) {
 		return JT_CURSOR_ARROW;
 	}
+	return shapes[shape];
 }
 enum lab_cursors
 cursor_get_from_edge(enum lab_edge resize_edges)
@@ -6897,6 +6872,11 @@ LABWC_src_input_keyboard_c_match_keybinding_for_sym(uint32_t modifiers,
 		xkb_keysym_t sym, xkb_keycode_t xkb_keycode)
 {
 	struct keybind *keybind;
+	if (sym != XKB_KEY_NoSymbol) {
+		/* Keybind keysyms are stored lowercased; convert once instead of
+		 * once per keybind. */
+		sym = xkb_keysym_to_lower(sym);
+	}
 	wl_list_for_each(keybind, &rc.keybinds, link) {
 		if (modifiers ^ keybind->modifiers) {
 			continue;
@@ -6906,8 +6886,7 @@ LABWC_src_input_keyboard_c_match_keybinding_for_sym(uint32_t modifiers,
 				return keybind;
 			}
 		} else {
-			if (keybind_contains_keysym(keybind,
-					xkb_keysym_to_lower(sym))) {
+			if (keybind_contains_keysym(keybind, sym)) {
 				return keybind;
 			}
 		}
@@ -6934,9 +6913,22 @@ LABWC_src_input_keyboard_c_match_keybinding(struct LABWC_src_input_keyboard_c_ke
 		}
 	}
 	for (int i = 0; i < keyinfo->raw.nr_syms; i++) {
+		xkb_keysym_t sym = keyinfo->raw.syms[i];
+		/* Translated and raw syms are usually identical; skip the
+		 * duplicate scan, the match result cannot differ. */
+		bool already_tried = false;
+		for (int j = 0; j < keyinfo->translated.nr_syms; j++) {
+			if (sym == keyinfo->translated.syms[j]) {
+				already_tried = true;
+				break;
+			}
+		}
+		if (already_tried) {
+			continue;
+		}
 		struct keybind *keybind =
 			LABWC_src_input_keyboard_c_match_keybinding_for_sym(keyinfo->modifiers,
-				keyinfo->raw.syms[i], keyinfo->xkb_keycode);
+				sym, keyinfo->xkb_keycode);
 		if (keybind) {
 			return keybind;
 		}
@@ -8631,9 +8623,8 @@ LABWC_src_overlay_c_get_edge_snap_box(enum lab_edge edge, struct output *output)
 {
 	if (edge == LAB_EDGE_TOP && rc.snap_top_maximize) {
 		return output_usable_area_in_layout_coords(output);
-	} else {
-		return view_get_edge_snap_box(NULL, output, edge);
 	}
+	return view_get_edge_snap_box(NULL, output, edge);
 }
 static int
 LABWC_src_overlay_c_handle_edge_overlay_timeout(void *data)
@@ -12854,14 +12845,8 @@ jtlabwc_orientation_value(const char *value)
 	int degrees = 0;
 	if (jtlabwc_parse_int(value, &degrees)) {
 		switch (degrees) {
-		case 0:
-		case 1:
-		case 2:
-		case 3:
-		case 4:
-		case 5:
-		case 6:
-		case 7:
+		case 0 ... 7:
+			/* Already a wl_output_transform value. */
 			return degrees;
 		case 90:
 			return 1;
