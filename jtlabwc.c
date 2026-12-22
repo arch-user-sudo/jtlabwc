@@ -89,7 +89,6 @@ struct jtlabwc_border_anim {
 #define JTLABWC_MENU_LAP_MS 900
 #define JTLABWC_MENU_LAP_TICK_MS 16
 #define JTLABWC_MENU_LAP_THICKNESS 3
-#define JTLABWC_MENU_LAP_HALO 8
 #define JTLABWC_MENU_INSET 5
 struct jtlabwc_menu_border_anim {
 	struct wl_list link;
@@ -146,12 +145,7 @@ void buf_move(struct buf *dst, struct buf *src);
 #ifndef MAX
 #define MAX(a, b) (((a) > (b)) ? (a) : (b))
 #endif
-#ifndef BOUNDED_INT
-#define BOUNDED_INT(a) ((a) < INT_MAX && (a) > INT_MIN)
-#endif
 #define _LAB_CALC_WLR_VERSION_NUM(major, minor, micro) (((uint32_t)(major) << 16) | ((uint32_t)(minor) << 8) | (uint32_t)(micro))
-#define LAB_WLR_VERSION_AT_LEAST(major, minor, micro) ( \
-	server.wlr_version >= _LAB_CALC_WLR_VERSION_NUM(major, minor, micro))
 static inline void
 wl_list_append(struct wl_list *list, struct wl_list *elm)
 {
