@@ -145,7 +145,6 @@ void buf_move(struct buf *dst, struct buf *src);
 #ifndef MAX
 #define MAX(a, b) (((a) > (b)) ? (a) : (b))
 #endif
-#define _LAB_CALC_WLR_VERSION_NUM(major, minor, micro) (((uint32_t)(major) << 16) | ((uint32_t)(minor) << 8) | (uint32_t)(micro))
 static inline void
 wl_list_append(struct wl_list *list, struct wl_list *elm)
 {
@@ -552,7 +551,6 @@ struct seat {
 	struct wl_listener new_virtual_keyboard;
 };
 struct server {
-	uint32_t wlr_version;
 	struct wl_display *wl_display;
 	struct wl_event_loop *wl_event_loop;
 	struct wlr_renderer *renderer;
@@ -19876,11 +19874,6 @@ main(int argc, char *argv[])
 	char *startup_cmd = NULL;
 	char *primary_client = NULL;
 	bool rainbow_arg = jtlabwc_strip_rainbow_arg(&argc, argv);
-	server.wlr_version = _LAB_CALC_WLR_VERSION_NUM(
-		wlr_version_get_major(),
-		wlr_version_get_minor(),
-		wlr_version_get_micro()
-	);
 	int c;
 	while (1) {
 		int index = 0;
