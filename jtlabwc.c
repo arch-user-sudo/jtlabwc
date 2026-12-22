@@ -13539,7 +13539,9 @@ jtlabwc_control_keysym_find(xkb_keysym_t keysym)
 static uint32_t
 jtlabwc_control_time_msec(void)
 {
-	return (uint32_t)(jtlabwc_monotonic_seconds() * 1000.0);
+	struct timespec now;
+	clock_gettime(CLOCK_MONOTONIC, &now);
+	return (uint32_t)(now.tv_sec * 1000 + now.tv_nsec / 1000000);
 }
 
 static void
@@ -13826,18 +13828,24 @@ jtlabwc_control_pointer_command(char *args)
 	char sub[32] = {0};
 	char a[64] = {0};
 	char b[64] = {0};
-	char c[64] = {0};
 	if (!jtlabwc_control_next_word(&args, sub, sizeof(sub))) {
 		return;
 	}
-	jtlabwc_control_next_word(&args, a, sizeof(a));
-	jtlabwc_control_next_word(&args, b, sizeof(b));
-	jtlabwc_control_next_word(&args, c, sizeof(c));
-	if (!strcmp(sub, "move")) {
-		jtlabwc_control_pointer_move(strtod(a, NULL), strtod(b, NULL));
-	} else if (!strcmp(sub, "abs")) {
-		jtlabwc_control_pointer_warp(strtod(a, NULL), strtod(b, NULL));
+	/* Only the words a subcommand actually reads are parsed; a missing word
+	 * stays an empty string, as before. */
+	if (!strcmp(sub, "move") || !strcmp(sub, "abs")) {
+		jtlabwc_control_next_word(&args, a, sizeof(a));
+		jtlabwc_control_next_word(&args, b, sizeof(b));
+		if (!strcmp(sub, "move")) {
+			jtlabwc_control_pointer_move(strtod(a, NULL),
+				strtod(b, NULL));
+		} else {
+			jtlabwc_control_pointer_warp(strtod(a, NULL),
+				strtod(b, NULL));
+		}
 	} else if (!strcmp(sub, "button") || !strcmp(sub, "click")) {
+		jtlabwc_control_next_word(&args, a, sizeof(a));
+		jtlabwc_control_next_word(&args, b, sizeof(b));
 		const char *name = a;
 		const char *action = b;
 		if (!strcmp(sub, "click")) {
@@ -13858,6 +13866,10 @@ jtlabwc_control_pointer_command(char *args)
 			jtlabwc_control_pointer_button(button, false);
 		}
 	} else if (!strcmp(sub, "scroll")) {
+		char c[64] = {0};
+		jtlabwc_control_next_word(&args, a, sizeof(a));
+		jtlabwc_control_next_word(&args, b, sizeof(b));
+		jtlabwc_control_next_word(&args, c, sizeof(c));
 		enum wl_pointer_axis_source source =
 			!strcmp(c, "finger") ? WL_POINTER_AXIS_SOURCE_FINGER
 			: WL_POINTER_AXIS_SOURCE_WHEEL;
@@ -13877,26 +13889,29 @@ jtlabwc_control_is_key_action(const char *word)
 static void
 jtlabwc_control_key_command(char *args)
 {
-	char name[64] = {0};
-	char action[64] = {0};
+	char name[64];
+	char action[64];
 	if (!jtlabwc_control_next_word(&args, name, sizeof(name))) {
 		return;
 	}
-	jtlabwc_control_next_word(&args, action, sizeof(action));
+	if (!jtlabwc_control_next_word(&args, action, sizeof(action))) {
+		action[0] = '\0';
+	}
 	/* Both "key <name> tap" and "key tap <name>" are accepted. */
+	const char *key_name = name;
+	const char *key_action = action;
 	if (jtlabwc_control_is_key_action(name)
 			&& !jtlabwc_control_is_key_action(action)) {
-		char swap[64];
-		snprintf(swap, sizeof(swap), "%s", name);
-		snprintf(name, sizeof(name), "%s", action);
-		snprintf(action, sizeof(action), "%s", swap);
+		key_name = action;
+		key_action = name;
 	}
-	if (!action[0] || !strcmp(action, "tap") || !strcmp(action, "click")) {
-		jtlabwc_control_key_tap_named(name);
-	} else if (!strcmp(action, "down") || !strcmp(action, "press")) {
-		jtlabwc_control_key_named(name, true);
-	} else if (!strcmp(action, "up") || !strcmp(action, "release")) {
-		jtlabwc_control_key_named(name, false);
+	if (!key_action[0] || !strcmp(key_action, "tap")
+			|| !strcmp(key_action, "click")) {
+		jtlabwc_control_key_tap_named(key_name);
+	} else if (!strcmp(key_action, "down") || !strcmp(key_action, "press")) {
+		jtlabwc_control_key_named(key_name, true);
+	} else if (!strcmp(key_action, "up") || !strcmp(key_action, "release")) {
+		jtlabwc_control_key_named(key_name, false);
 	}
 }
 
