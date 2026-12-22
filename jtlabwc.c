@@ -8067,9 +8067,6 @@ LABWC_src_output_c_output_test_auto(struct wlr_output *wlr_output, struct wlr_ou
 			|| state->custom_mode.width
 			|| state->custom_mode.height
 			|| state->custom_mode.refresh)) {
-		if (state->mode) {
-		} else {
-		}
 		return wlr_output_test_state(wlr_output, state);
 	}
 	struct wlr_output_mode *preferred_mode =
