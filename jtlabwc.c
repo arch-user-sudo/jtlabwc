@@ -13770,6 +13770,21 @@ jtlabwc_control_pointer_scroll(double dx, double dy,
 		return;
 	}
 	uint32_t time_msec = jtlabwc_control_time_msec();
+	if (dx == 0.0 && dy == 0.0) {
+		/* A zero delta ends the axis sequence: wlroots turns each of
+		 * these into wl_pointer.axis_stop. Finger-scrolling clients
+		 * (browsers in particular) need the stop to finish the
+		 * gesture instead of treating every later scroll as a
+		 * continuation of it. */
+		wlr_seat_pointer_notify_axis(seat->wlr_seat, time_msec,
+			WL_POINTER_AXIS_VERTICAL_SCROLL, 0, 0, source,
+			WL_POINTER_AXIS_RELATIVE_DIRECTION_IDENTICAL);
+		wlr_seat_pointer_notify_axis(seat->wlr_seat, time_msec,
+			WL_POINTER_AXIS_HORIZONTAL_SCROLL, 0, 0, source,
+			WL_POINTER_AXIS_RELATIVE_DIRECTION_IDENTICAL);
+		wlr_seat_pointer_notify_frame(seat->wlr_seat);
+		return;
+	}
 	/* One wheel notch is 15 continuous units; the discrete value is
 	 * expressed in notches like a real wheel event. Finger scrolling is
 	 * continuous, so it carries no discrete steps. */
@@ -13873,6 +13888,12 @@ jtlabwc_control_pointer_command(char *args)
 		enum wl_pointer_axis_source source =
 			!strcmp(c, "finger") ? WL_POINTER_AXIS_SOURCE_FINGER
 			: WL_POINTER_AXIS_SOURCE_WHEEL;
+		if (!strcmp(a, "stop")) {
+			/* "pointer scroll stop": end of a finger scroll. */
+			jtlabwc_control_pointer_scroll(0, 0,
+				WL_POINTER_AXIS_SOURCE_FINGER);
+			return;
+		}
 		jtlabwc_control_pointer_scroll(strtod(a, NULL),
 			strtod(b, NULL), source);
 	}
