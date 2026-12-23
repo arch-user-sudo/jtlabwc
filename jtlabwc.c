@@ -7905,15 +7905,11 @@ output_state_commit(struct output *output)
 	if (committed) {
 		wlr_output_state_finish(&output->pending);
 		wlr_output_state_init(&output->pending);
-	} else {
 	}
 	return committed;
 }
-#if WLR_HAS_DRM_BACKEND
-#else
+#if !WLR_HAS_DRM_BACKEND
 	#define wlr_output_is_drm(output) (false)
-#endif
-#if WLR_HAS_SESSION
 #endif
 bool
 output_get_tearing_allowance(struct output *output)
@@ -8761,8 +8757,7 @@ resistance_unsnap_apply(struct view *view, int *x, int *y)
 #define handle_new_input LABWC_src_seat_c_handle_new_input
 #define handle_new_virtual_keyboard LABWC_src_seat_c_handle_new_virtual_keyboard
 #define handle_new_virtual_pointer LABWC_src_seat_c_handle_new_virtual_pointer
-#if WLR_HAS_LIBINPUT_BACKEND
-#else
+#if !WLR_HAS_LIBINPUT_BACKEND
 	#define wlr_input_device_is_libinput(device) (false)
 #endif
 static void
@@ -13447,6 +13442,7 @@ jtlabwc_fonts_reload(void)
  *                                  wheel axis, positive = down/right
  *   key NAME down|up|tap           NAME is an xkb keysym name
  *   text STRING                    type UTF-8 text
+ *   hub                            open the jthub overview
  */
 
 struct jtlabwc_control_keysym {
@@ -13925,6 +13921,42 @@ jtlabwc_control_key_command(char *args)
 	}
 }
 
+/* The hub overlay's control socket doubles as its liveness probe: a
+ * successful connect means it is running. */
+static bool
+jtlabwc_hub_ctl(const char *cmd)
+{
+	const char *runtime = getenv("XDG_RUNTIME_DIR");
+	char path[256];
+	if (!runtime || !*runtime) {
+		runtime = "/tmp";
+	}
+	int n = snprintf(path, sizeof(path), "%s/jthub-ctl.sock", runtime);
+	if (n < 0 || (size_t)n >= sizeof(path)) {
+		return false;
+	}
+	int fd = socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0);
+	if (fd < 0) {
+		return false;
+	}
+	struct sockaddr_un addr = { .sun_family = AF_UNIX };
+	snprintf(addr.sun_path, sizeof(addr.sun_path), "%s", path);
+	if (connect(fd, (struct sockaddr *)&addr, sizeof(addr)) < 0) {
+		close(fd);
+		return false;
+	}
+	if (cmd) {
+		char buf[64];
+		n = snprintf(buf, sizeof(buf), "%s\n", cmd);
+		if (n > 0) {
+			ssize_t wr = write(fd, buf, (size_t)n);
+			(void)wr;
+		}
+	}
+	close(fd);
+	return true;
+}
+
 static void
 jtlabwc_control_process_line(char *line)
 {
@@ -13976,6 +14008,15 @@ jtlabwc_control_process_line(char *line)
 		return;
 	} else if (!strcmp(command, "reload")) {
 		jtlabwc_config_reload();
+		return;
+	} else if (!strcmp(command, "hub")) {
+		/* Toggle like JTLab's hub item: close it when it is open,
+		 * otherwise open it at twice the size for the phone.  The
+		 * command is fixed, never client-controlled: the remote
+		 * socket can open the hub but not run arbitrary programs. */
+		if (!jtlabwc_hub_ctl("quit")) {
+			spawn_async_no_shell("jthub --scale 2");
+		}
 		return;
 	} else if (!strcmp(command, "rainbow")) {
 		if (!argument || !strcmp(argument, "toggle")) {
@@ -19542,8 +19583,7 @@ rcxml_init(void)
 	LABWC_src_config_rcxml_c_init_defaults();
 	LABWC_src_config_rcxml_c_post_processing();
 }
-#if WLR_HAS_DRM_BACKEND
-#else
+#if !WLR_HAS_DRM_BACKEND
 	#define wlr_backend_is_drm(backend) (false)
 #endif
 static const char * const LABWC_src_config_session_c_env_vars[] = {
