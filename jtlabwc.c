@@ -13800,13 +13800,21 @@ jtlabwc_control_pointer_scroll(double dx, double dy,
 	wlr_seat_pointer_notify_frame(seat->wlr_seat);
 }
 
+/* C-locale isspace() without the locale table lookup; the compositor never
+ * calls setlocale(), so this is exactly what isspace() returns. */
+static inline bool
+jtlabwc_control_isspace(char c)
+{
+	return c == ' ' || (c >= '\t' && c <= '\r');
+}
+
 /* One word, like sscanf("%<size-1>s"): stops at whitespace or after
  * size-1 chars.  Returns false when no word is left. */
 static bool
 jtlabwc_control_next_word(char **text, char *out, size_t size)
 {
 	char *p = *text;
-	while (isspace((unsigned char)*p)) {
+	while (jtlabwc_control_isspace(*p)) {
 		p++;
 	}
 	if (!*p) {
@@ -13814,12 +13822,70 @@ jtlabwc_control_next_word(char **text, char *out, size_t size)
 		return false;
 	}
 	size_t used = 0;
-	while (*p && !isspace((unsigned char)*p) && used + 1 < size) {
+	while (*p && !jtlabwc_control_isspace(*p) && used + 1 < size) {
 		out[used++] = *p++;
 	}
 	out[used] = '\0';
 	*text = p;
 	return true;
+}
+
+/* strtod() fast path for plain decimals ("12.5", "-0.25"), the shape of
+ * every pointer delta.  Anything else (exponents, hex floats, inf/nan,
+ * huge or very precise numbers) falls back to strtod() so the accepted
+ * grammar does not change. */
+static double
+jtlabwc_control_strtod(const char *text, char **end)
+{
+	const char *p = text;
+	while (jtlabwc_control_isspace(*p)) {
+		p++;
+	}
+	bool neg = false;
+	if (*p == '+' || *p == '-') {
+		neg = *p == '-';
+		p++;
+	}
+	uint64_t mantissa = 0;
+	int digits = 0;
+	int fraction = 0;
+	while (*p >= '0' && *p <= '9') {
+		if (mantissa > (UINT64_MAX - 9) / 10) {
+			return strtod(text, end);
+		}
+		mantissa = mantissa * 10 + (uint64_t)(*p - '0');
+		digits++;
+		p++;
+	}
+	if (*p == '.') {
+		p++;
+		while (*p >= '0' && *p <= '9') {
+			if (mantissa > (UINT64_MAX - 9) / 10) {
+				return strtod(text, end);
+			}
+			mantissa = mantissa * 10 + (uint64_t)(*p - '0');
+			digits++;
+			fraction++;
+			p++;
+		}
+	}
+	if (digits == 0 || *p == 'e' || *p == 'E' || *p == 'x' || *p == 'X'
+			|| mantissa > (1ULL << 53) || fraction > 22) {
+		return strtod(text, end);
+	}
+	static const double pow10[] = {
+		1e0, 1e1, 1e2, 1e3, 1e4, 1e5, 1e6, 1e7, 1e8, 1e9, 1e10, 1e11,
+		1e12, 1e13, 1e14, 1e15, 1e16, 1e17, 1e18, 1e19, 1e20, 1e21,
+		1e22,
+	};
+	double value = (double)mantissa;
+	if (fraction) {
+		value /= pow10[fraction];
+	}
+	if (end) {
+		*end = (char *)p;
+	}
+	return neg ? -value : value;
 }
 
 static void
@@ -13837,11 +13903,13 @@ jtlabwc_control_pointer_command(char *args)
 		jtlabwc_control_next_word(&args, a, sizeof(a));
 		jtlabwc_control_next_word(&args, b, sizeof(b));
 		if (!strcmp(sub, "move")) {
-			jtlabwc_control_pointer_move(strtod(a, NULL),
-				strtod(b, NULL));
+			jtlabwc_control_pointer_move(
+				jtlabwc_control_strtod(a, NULL),
+				jtlabwc_control_strtod(b, NULL));
 		} else {
-			jtlabwc_control_pointer_warp(strtod(a, NULL),
-				strtod(b, NULL));
+			jtlabwc_control_pointer_warp(
+				jtlabwc_control_strtod(a, NULL),
+				jtlabwc_control_strtod(b, NULL));
 		}
 	} else if (!strcmp(sub, "button") || !strcmp(sub, "click")) {
 		jtlabwc_control_next_word(&args, a, sizeof(a));
@@ -13879,8 +13947,9 @@ jtlabwc_control_pointer_command(char *args)
 				WL_POINTER_AXIS_SOURCE_FINGER);
 			return;
 		}
-		jtlabwc_control_pointer_scroll(strtod(a, NULL),
-			strtod(b, NULL), source);
+		jtlabwc_control_pointer_scroll(
+			jtlabwc_control_strtod(a, NULL),
+			jtlabwc_control_strtod(b, NULL), source);
 	}
 }
 
@@ -14073,24 +14142,24 @@ jtlabwc_control_process_buffer(struct jtlabwc_control_client *client)
 		/* An overlong line overflowed the buffer earlier. Skip bytes
 		 * until its terminating newline so the tail is never mistaken
 		 * for a complete command. */
-		while (start < client->len && client->buf[start] != '\n') {
-			start++;
-		}
-		if (start == client->len) {
+		char *newline = memchr(client->buf, '\n', client->len);
+		if (!newline) {
 			client->len = 0;
 			client->buf[0] = '\0';
 			return;
 		}
-		start++;
+		start = (size_t)(newline - client->buf) + 1;
 		client->discard_line = false;
 	}
-	for (size_t i = start; i < client->len; i++) {
-		if (client->buf[i] != '\n') {
-			continue;
+	while (start < client->len) {
+		char *newline = memchr(client->buf + start, '\n',
+			client->len - start);
+		if (!newline) {
+			break;
 		}
-		client->buf[i] = '\0';
+		*newline = '\0';
 		jtlabwc_control_process_line(&client->buf[start]);
-		start = i + 1;
+		start = (size_t)(newline - client->buf) + 1;
 	}
 	if (start > 0) {
 		client->len -= start;
