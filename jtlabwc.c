@@ -7983,19 +7983,26 @@ LABWC_src_output_c_handle_output_frame(struct wl_listener *listener, void *data)
 #endif
 	struct wlr_scene_output *scene_output = output->scene_output;
 	struct wlr_output_state *pending = &output->pending;
+	struct wlr_output *wlr_output = output->wlr_output;
+
 	if (!wlr_scene_output_needs_frame(scene_output)) {
 		return;
 	}
-	pending->tearing_page_flip = output_get_tearing_allowance(output);
+
+	pending->tearing_page_flip = rc.allow_tearing ?
+		output_get_tearing_allowance(output) : false;
 	if (!lab_wlr_scene_output_commit(scene_output, pending)) {
 		/*
 		 * Commit failed (for example a page-flip is already pending).
-		 * Request another frame so we retry; the DRM backend will also
-		 * send a frame event on page-flip completion.
+		 * Request another frame only when none is pending; if one is pending,
+		 * the backend will send a frame event on page-flip completion.
 		 */
-		wlr_output_schedule_frame(output->wlr_output);
+		if (!wlr_output->frame_pending) {
+			wlr_output_schedule_frame(wlr_output);
+		}
 		return;
 	}
+
 	struct timespec now = { 0 };
 	clock_gettime(CLOCK_MONOTONIC, &now);
 	wlr_scene_output_send_frame_done(scene_output, &now);
