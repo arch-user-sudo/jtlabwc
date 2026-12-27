@@ -1361,9 +1361,6 @@ struct wlr_output {
 	bool needs_frame;
 	// damage for cursors and fullscreen surface, in output-local coordinates
 	bool frame_pending;
-	// When a frame is already pending, allow one extra render/commit to be
-	// scheduled (triple-buffering). The idle_frame guard keeps this to one.
-	bool frame_pending_queued;
 
 	// true for example with VR headsets
 	bool non_desktop;
@@ -76308,7 +76305,6 @@ bool wlr_output_commit_state(struct wlr_output *output,
 
 void wlr_output_send_frame(struct wlr_output *output) {
 	output->frame_pending = false;
-	output->frame_pending_queued = false;
 	if (output->enabled) {
 		wl_signal_emit_mutable(&output->events.frame, NULL);
 	}
@@ -76317,13 +76313,9 @@ void wlr_output_send_frame(struct wlr_output *output) {
 static void WLR_types_output_output_c_schedule_frame_handle_idle_timer(void *data) {
 	struct wlr_output *output = data;
 	output->idle_frame = NULL;
-	output->frame_pending_queued = false;
-	/*
-	 * Send frame even when a page-flip is already pending. This allows one
-	 * extra render/commit while the previous frame is in flight (triple
-	 * buffering). The DRM backend queues one pending commit.
-	 */
-	wlr_output_send_frame(output);
+	if (!output->frame_pending) {
+		wlr_output_send_frame(output);
+	}
 }
 
 void wlr_output_schedule_frame(struct wlr_output *output) {
@@ -76332,14 +76324,8 @@ void wlr_output_schedule_frame(struct wlr_output *output) {
 	// work.
 	wlr_output_update_needs_frame(output);
 
-	if (output->idle_frame != NULL) {
+	if (output->frame_pending || output->idle_frame != NULL) {
 		return;
-	}
-	if (output->frame_pending && output->frame_pending_queued) {
-		return;
-	}
-	if (output->frame_pending) {
-		output->frame_pending_queued = true;
 	}
 
 	// We're using an idle timer here in case a buffer swap happens right after
