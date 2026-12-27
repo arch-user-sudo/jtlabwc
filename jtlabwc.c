@@ -42,6 +42,7 @@
 #include <sys/socket.h>
 #include <sys/stat.h>
 #include <sys/un.h>
+#include <poll.h>
 #include <linux/input-event-codes.h>
 #include <dirent.h>
 
@@ -2814,33 +2815,59 @@ LABWC_src_common_spawn_c_reset_signals_and_limits(void)
 	sigprocmask(SIG_SETMASK, &set, NULL);
 	signal(SIGPIPE, SIG_DFL);
 }
+static int
+jtlabwc_unix_connect(const char *path)
+{
+	int fd = socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC | SOCK_NONBLOCK, 0);
+	if (fd < 0) {
+		return -1;
+	}
+	struct sockaddr_un addr = { .sun_family = AF_UNIX };
+	int n = snprintf(addr.sun_path, sizeof(addr.sun_path), "%s", path);
+	if (n < 0 || (size_t)n >= sizeof(addr.sun_path)) {
+		close(fd);
+		return -1;
+	}
+	if (connect(fd, (struct sockaddr *)&addr, sizeof(addr)) < 0) {
+		if (errno != EINPROGRESS) {
+			close(fd);
+			return -1;
+		}
+		struct pollfd pfd = { .fd = fd, .events = POLLOUT };
+		if (poll(&pfd, 1, 0) != 1) {
+			close(fd);
+			return -1;
+		}
+		int err = 0;
+		socklen_t len = sizeof(err);
+		if (getsockopt(fd, SOL_SOCKET, SO_ERROR, &err, &len) < 0 || err != 0) {
+			close(fd);
+			return -1;
+		}
+	}
+	return fd;
+}
+
 static void
 jtlab_ctl_send(const char *cmd)
 {
 	const char *rt = getenv("XDG_RUNTIME_DIR");
 	if (!rt || !rt[0])
 		rt = "/tmp";
-	char path[256];
+	char path[sizeof(((struct sockaddr_un *)0)->sun_path)];
 	int n = snprintf(path, sizeof(path), "%s/jtlab-ctl.sock", rt);
 	if (n < 0 || (size_t)n >= sizeof(path))
 		return;
 
-	int fd = socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0);
+	int fd = jtlabwc_unix_connect(path);
 	if (fd < 0)
 		return;
-
-	struct sockaddr_un addr = {0};
-	addr.sun_family = AF_UNIX;
-	snprintf(addr.sun_path, sizeof(addr.sun_path), "%s", path);
-	if (connect(fd, (struct sockaddr *)&addr, sizeof(addr)) < 0) {
-		close(fd);
-		return;
-	}
 
 	char buf[64];
 	n = snprintf(buf, sizeof(buf), "%s\n", cmd);
 	if (n > 0) {
-		ssize_t wr = write(fd, buf, (size_t)n);
+		size_t len = (size_t)n < sizeof(buf) ? (size_t)n : sizeof(buf) - 1;
+		ssize_t wr = send(fd, buf, len, MSG_NOSIGNAL | MSG_DONTWAIT);
 		(void)wr;
 	}
 	close(fd);
@@ -7956,11 +7983,24 @@ LABWC_src_output_c_handle_output_frame(struct wl_listener *listener, void *data)
 #endif
 	struct wlr_scene_output *scene_output = output->scene_output;
 	struct wlr_output_state *pending = &output->pending;
+	if (!wlr_scene_output_needs_frame(scene_output)) {
+		return;
+	}
 	pending->tearing_page_flip = output_get_tearing_allowance(output);
-	lab_wlr_scene_output_commit(scene_output, pending);
+	if (!lab_wlr_scene_output_commit(scene_output, pending)) {
+		/*
+		 * Commit failed (for example a page-flip is already pending).
+		 * Request another frame only when none is pending; if one is pending,
+		 * the backend will send a frame event on page-flip completion.
+		 */
+		if (!output->wlr_output->frame_pending) {
+			wlr_output_schedule_frame(output->wlr_output);
+		}
+		return;
+	}
 	struct timespec now = { 0 };
 	clock_gettime(CLOCK_MONOTONIC, &now);
-	wlr_scene_output_send_frame_done(output->scene_output, &now);
+	wlr_scene_output_send_frame_done(scene_output, &now);
 }
 static void
 LABWC_src_output_c_handle_output_destroy(struct wl_listener *listener, void *data)
@@ -13674,7 +13714,7 @@ static void
 jtlabwc_control_pointer_move(double dx, double dy)
 {
 	struct seat *seat = &server.seat;
-	if (!seat->cursor || !seat->wlr_seat) {
+	if (!seat->cursor || !seat->wlr_seat || !isfinite(dx) || !isfinite(dy)) {
 		return;
 	}
 	uint32_t time_msec = jtlabwc_control_time_msec();
@@ -13687,7 +13727,7 @@ static void
 jtlabwc_control_pointer_warp(double x, double y)
 {
 	struct seat *seat = &server.seat;
-	if (!seat->cursor || !seat->wlr_seat) {
+	if (!seat->cursor || !seat->wlr_seat || !isfinite(x) || !isfinite(y)) {
 		return;
 	}
 	uint32_t time_msec = jtlabwc_control_time_msec();
@@ -13751,7 +13791,7 @@ jtlabwc_control_pointer_scroll(double dx, double dy,
 		enum wl_pointer_axis_source source)
 {
 	struct seat *seat = &server.seat;
-	if (!seat->wlr_seat) {
+	if (!seat->wlr_seat || !isfinite(dx) || !isfinite(dy)) {
 		return;
 	}
 	uint32_t time_msec = jtlabwc_control_time_msec();
@@ -13826,6 +13866,9 @@ jtlabwc_control_next_word(char **text, char *out, size_t size)
 		out[used++] = *p++;
 	}
 	out[used] = '\0';
+	while (*p && !jtlabwc_control_isspace(*p)) {
+		p++;
+	}
 	*text = p;
 	return true;
 }
@@ -13996,29 +14039,23 @@ static bool
 jtlabwc_hub_ctl(const char *cmd)
 {
 	const char *runtime = getenv("XDG_RUNTIME_DIR");
-	char path[256];
 	if (!runtime || !*runtime) {
 		runtime = "/tmp";
 	}
+	char path[sizeof(((struct sockaddr_un *)0)->sun_path)];
 	int n = snprintf(path, sizeof(path), "%s/jthub-ctl.sock", runtime);
-	if (n < 0 || (size_t)n >= sizeof(path)) {
+	if (n < 0 || (size_t)n >= sizeof(path))
 		return false;
-	}
-	int fd = socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0);
-	if (fd < 0) {
+
+	int fd = jtlabwc_unix_connect(path);
+	if (fd < 0)
 		return false;
-	}
-	struct sockaddr_un addr = { .sun_family = AF_UNIX };
-	snprintf(addr.sun_path, sizeof(addr.sun_path), "%s", path);
-	if (connect(fd, (struct sockaddr *)&addr, sizeof(addr)) < 0) {
-		close(fd);
-		return false;
-	}
 	if (cmd) {
 		char buf[64];
 		n = snprintf(buf, sizeof(buf), "%s\n", cmd);
 		if (n > 0) {
-			ssize_t wr = write(fd, buf, (size_t)n);
+			size_t len = (size_t)n < sizeof(buf) ? (size_t)n : sizeof(buf) - 1;
+			ssize_t wr = send(fd, buf, len, MSG_NOSIGNAL | MSG_DONTWAIT);
 			(void)wr;
 		}
 	}

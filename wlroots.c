@@ -1361,6 +1361,9 @@ struct wlr_output {
 	bool needs_frame;
 	// damage for cursors and fullscreen surface, in output-local coordinates
 	bool frame_pending;
+	// When a frame is already pending, allow one extra render/commit to be
+	// scheduled (triple-buffering). The idle_frame guard keeps this to one.
+	bool frame_pending_queued;
 
 	// true for example with VR headsets
 	bool non_desktop;
@@ -3463,6 +3466,14 @@ struct wlr_drm_connector {
 
 	// Last committed page-flip
 	struct wlr_drm_page_flip *pending_page_flip;
+
+	/*
+	 * One-deep commit queue for triple-buffering: when a non-modeset
+	 * page-flip is already pending, store the next state here and submit
+	 * it from the page-flip completion handler.
+	 */
+	bool has_queued_commit;
+	struct wlr_output_state queued_commit;
 
 	// Atomic modesetting only
 	uint32_t colorspace;
@@ -57107,9 +57118,45 @@ static bool WLR_backend_drm_drm_c_drm_connector_commit_state(struct wlr_drm_conn
 	// we'll wait for all queued page-flips to complete, so we don't need this
 	// safeguard.
 	if (!test_only && pending_dev.nonblock && conn->pending_page_flip != NULL) {
-		wlr_drm_conn_log(conn, WLR_ERROR, "Failed to page-flip output: "
-			"a page-flip is already pending");
+		if (pending_dev.modeset) {
+			wlr_drm_conn_log(conn, WLR_ERROR, "Failed to page-flip output: "
+				"a page-flip is already pending");
+			goto out;
+		}
+		/*
+		 * Triple-buffering: allow one queued commit while a page-flip is
+		 * already pending (2 frames in flight). The queued state is
+		 * submitted from the page-flip completion handler.
+		 *
+		 * Only queue plain page-flip commits; modesets/config changes fall
+		 * back to the normal blocking/error path for reliability.
+		 */
+		if ((state->committed & (WLR_OUTPUT_STATE_MODE |
+				WLR_OUTPUT_STATE_ENABLED |
+				WLR_OUTPUT_STATE_ADAPTIVE_SYNC_ENABLED)) != 0) {
+			wlr_drm_conn_log(conn, WLR_ERROR, "Failed to page-flip output: "
+				"a page-flip is already pending");
+			goto out;
+		}
+		if (conn->has_queued_commit) {
+			wlr_output_state_finish(&conn->queued_commit);
+			conn->has_queued_commit = false;
+		}
+		wlr_output_state_init(&conn->queued_commit);
+		if (!wlr_output_state_copy(&conn->queued_commit, state)) {
+			wlr_output_state_finish(&conn->queued_commit);
+			wlr_drm_conn_log(conn, WLR_ERROR, "Failed to queue output commit");
+			goto out;
+		}
+		conn->has_queued_commit = true;
+		ok = true;
 		goto out;
+	}
+
+	/* A real commit supersedes any previously queued state. */
+	if (conn->has_queued_commit) {
+		wlr_output_state_finish(&conn->queued_commit);
+		conn->has_queued_commit = false;
 	}
 
 	uint32_t flags = 0;
@@ -58086,6 +58133,10 @@ static void WLR_backend_drm_drm_c_handle_page_flip(int fd, unsigned seq,
 	if (conn->status != DRM_MODE_CONNECTED || conn->crtc == NULL) {
 		wlr_drm_conn_log(conn, WLR_DEBUG,
 			"Ignoring page-flip event for disabled connector");
+		if (conn->has_queued_commit) {
+			wlr_output_state_finish(&conn->queued_commit);
+			conn->has_queued_commit = false;
+		}
 		return;
 	}
 
@@ -58137,6 +58188,23 @@ static void WLR_backend_drm_drm_c_handle_page_flip(int fd, unsigned seq,
 	if (drm->session->active) {
 		wlr_output_send_frame(&conn->output);
 	}
+
+	if (conn->has_queued_commit) {
+		if (drm->session->active && conn->status == DRM_MODE_CONNECTED && conn->crtc != NULL) {
+			struct wlr_output_state queued = conn->queued_commit;
+			conn->has_queued_commit = false;
+			memset(&conn->queued_commit, 0, sizeof(conn->queued_commit));
+			if (!WLR_backend_drm_drm_c_drm_connector_commit_state(conn, &queued, false)) {
+				wlr_drm_conn_log(conn, WLR_DEBUG,
+					"Failed to submit queued output commit");
+				wlr_output_schedule_frame(&conn->output);
+			}
+			wlr_output_state_finish(&queued);
+		} else {
+			wlr_output_state_finish(&conn->queued_commit);
+			conn->has_queued_commit = false;
+		}
+	}
 }
 
 int handle_drm_event(int fd, uint32_t mask, void *data) {
@@ -58159,6 +58227,11 @@ static void WLR_backend_drm_drm_c_disconnect_drm_connector(struct wlr_drm_connec
 		return;
 	}
 
+	if (conn->has_queued_commit) {
+		wlr_output_state_finish(&conn->queued_commit);
+		conn->has_queued_commit = false;
+	}
+
 	// This will cleanup the compositor-facing wlr_output, but won't destroy
 	// our wlr_drm_connector.
 	wlr_output_destroy(&conn->output);
@@ -58169,6 +58242,10 @@ static void WLR_backend_drm_drm_c_disconnect_drm_connector(struct wlr_drm_connec
 void destroy_drm_connector(struct wlr_drm_connector *conn) {
 	WLR_backend_drm_drm_c_disconnect_drm_connector(conn);
 
+	if (conn->has_queued_commit) {
+		wlr_output_state_finish(&conn->queued_commit);
+		conn->has_queued_commit = false;
+	}
 	wl_list_remove(&conn->link);
 	free(conn);
 }
@@ -76231,6 +76308,7 @@ bool wlr_output_commit_state(struct wlr_output *output,
 
 void wlr_output_send_frame(struct wlr_output *output) {
 	output->frame_pending = false;
+	output->frame_pending_queued = false;
 	if (output->enabled) {
 		wl_signal_emit_mutable(&output->events.frame, NULL);
 	}
@@ -76239,9 +76317,13 @@ void wlr_output_send_frame(struct wlr_output *output) {
 static void WLR_types_output_output_c_schedule_frame_handle_idle_timer(void *data) {
 	struct wlr_output *output = data;
 	output->idle_frame = NULL;
-	if (!output->frame_pending) {
-		wlr_output_send_frame(output);
-	}
+	output->frame_pending_queued = false;
+	/*
+	 * Send frame even when a page-flip is already pending. This allows one
+	 * extra render/commit while the previous frame is in flight (triple
+	 * buffering). The DRM backend queues one pending commit.
+	 */
+	wlr_output_send_frame(output);
 }
 
 void wlr_output_schedule_frame(struct wlr_output *output) {
@@ -76250,8 +76332,14 @@ void wlr_output_schedule_frame(struct wlr_output *output) {
 	// work.
 	wlr_output_update_needs_frame(output);
 
-	if (output->frame_pending || output->idle_frame != NULL) {
+	if (output->idle_frame != NULL) {
 		return;
+	}
+	if (output->frame_pending && output->frame_pending_queued) {
+		return;
+	}
+	if (output->frame_pending) {
+		output->frame_pending_queued = true;
 	}
 
 	// We're using an idle timer here in case a buffer swap happens right after
