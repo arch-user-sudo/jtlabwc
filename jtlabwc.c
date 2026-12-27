@@ -7989,7 +7989,8 @@ LABWC_src_output_c_handle_output_frame(struct wl_listener *listener, void *data)
 		return;
 	}
 
-	pending->tearing_page_flip = output_get_tearing_allowance(output);
+	pending->tearing_page_flip = rc.allow_tearing ?
+		output_get_tearing_allowance(output) : false;
 	if (!lab_wlr_scene_output_commit(scene_output, pending)) {
 		/*
 		 * Commit failed (for example a page-flip is already pending).
