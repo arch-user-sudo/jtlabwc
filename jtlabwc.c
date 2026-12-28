@@ -2,6 +2,13 @@
 #define WLR_USE_UNSTABLE 1
 #endif
 
+/*
+ * Global toggle read by the inlined wlroots DRM queue.
+ * false (default): FIFO pacing (no skipped UI frames).
+ * true: latest-wins pacing (lower latency for games).
+ */
+static bool jtlabwc_gaming_frame_pacing;
+
 #include "wlroots.c"
 #include <stdbool.h>
 #include <sys/types.h>
@@ -299,6 +306,12 @@ struct rcxml {
 	char *config_dir;
 	bool xdg_shell_server_side_deco;
 	enum tearing_mode allow_tearing;
+	/*
+	 * When enabled, prefer lowest-latency frame delivery (latest-wins when
+	 * the output queue is full). When disabled (default), keep FIFO frame
+	 * pacing to avoid skipped UI updates in normal desktop/browser use.
+	 */
+	bool gaming_frame_pacing;
 	bool auto_enable_outputs;
 	bool xwayland_persistence;
 	bool primary_selection;
@@ -13364,6 +13377,43 @@ jtlabwc_tearing_config_load(void)
 	fclose(file);
 }
 
+/*
+ * Gaming/low-latency frame pacing persisted by JTLab in
+ * ~/.config/jt/gamemode.conf.  Off by default: normal desktop/browser use
+ * keeps FIFO frame pacing (no skipped UI updates).  On uses latest-wins
+ * replacement when the output queue is full for lower latency.
+ */
+#define JTLABWC_GAMING_CONFIG "gamemode.conf"
+static void
+jtlabwc_gaming_config_load(void)
+{
+	rc.gaming_frame_pacing = false;
+	jtlabwc_gaming_frame_pacing = false;
+	FILE *file = jtlabwc_open_jt_config(JTLABWC_GAMING_CONFIG);
+	if (!file) {
+		return;
+	}
+	char line[256];
+	while (fgets(line, sizeof(line), file)) {
+		char *key, *value;
+		if (!jtlabwc_config_next(line, &key, &value)) {
+			continue;
+		}
+		if (*key && strcasecmp(key, "gaming_frame_pacing")
+				&& strcasecmp(key, "gaming")
+				&& strcasecmp(key, "low_latency_frames")) {
+			continue;
+		}
+		int on = parse_bool(value, -1);
+		if (on < 0) {
+			continue;
+		}
+		rc.gaming_frame_pacing = (on != 0);
+		jtlabwc_gaming_frame_pacing = rc.gaming_frame_pacing;
+	}
+	fclose(file);
+}
+
 static void
 jtlabwc_config_reload(void)
 {
@@ -13374,6 +13424,7 @@ jtlabwc_config_reload(void)
 	jtlabwc_keybinds_config_load();
 	jtlabwc_keybinds_config_apply();
 	jtlabwc_tearing_config_load();
+	jtlabwc_gaming_config_load();
 	jtlabwc_scaling_config_load();
 	jtlabwc_scaling_config_apply();
 	jtlabwc_resolution_config_load();
@@ -14128,6 +14179,18 @@ jtlabwc_control_process_line(char *line)
 		if (!jtlabwc_hub_ctl("quit")) {
 			spawn_async_no_shell("jthub --scale 2");
 		}
+		return;
+	} else if (!strcmp(command, "gaming") || !strcmp(command, "gamemode")) {
+		bool on = jtlabwc_gaming_frame_pacing;
+		if (!argument || !strcmp(argument, "toggle")) {
+			on = !on;
+		} else if (!strcmp(argument, "on")) {
+			on = true;
+		} else if (!strcmp(argument, "off")) {
+			on = false;
+		}
+		jtlabwc_gaming_frame_pacing = on;
+		rc.gaming_frame_pacing = on;
 		return;
 	} else if (!strcmp(command, "rainbow")) {
 		if (!argument || !strcmp(argument, "toggle")) {
@@ -20064,11 +20127,12 @@ main(int argc, char *argv[])
 	rcxml_init();
 	(void)jtlabwc_fonts_config_load();
 	jtlabwc_input_config_load();
-	/* Persisted tearing allowance, per-output scales, resolutions, frame
-	 * rates, orientations and positions.  These must be read before the
-	 * backend starts so the first outputs are configured with them; the
-	 * values are cached for outputs that appear later. */
+	/* Persisted tearing allowance, gaming frame pacing, per-output scales,
+	 * resolutions, frame rates, orientations and positions.  These must be
+	 * read before the backend starts so the first outputs are configured with
+	 * them; the values are cached for outputs that appear later. */
 	jtlabwc_tearing_config_load();
+	jtlabwc_gaming_config_load();
 	jtlabwc_scaling_config_load();
 	jtlabwc_resolution_config_load();
 	jtlabwc_framerate_config_load();

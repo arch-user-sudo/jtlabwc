@@ -57136,6 +57136,11 @@ static bool WLR_backend_drm_drm_c_drm_connector_commit_state(struct wlr_drm_conn
 			goto out;
 		}
 		if (conn->has_queued_commit) {
+			if (!jtlabwc_gaming_frame_pacing) {
+				/* FIFO: keep queued frame to avoid skipped UI updates. */
+				goto out;
+			}
+			/* Gaming/low-latency: latest-wins replacement. */
 			wlr_output_state_finish(&conn->queued_commit);
 			conn->has_queued_commit = false;
 		}
