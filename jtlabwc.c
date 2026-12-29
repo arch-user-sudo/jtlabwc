@@ -7998,6 +7998,16 @@ LABWC_src_output_c_handle_output_frame(struct wl_listener *listener, void *data)
 	struct wlr_output_state *pending = &output->pending;
 	struct wlr_output *wlr_output = output->wlr_output;
 
+	if (!jtlabwc_gaming_frame_pacing) {
+		/* d95566c-style (original) */
+		pending->tearing_page_flip = output_get_tearing_allowance(output);
+		lab_wlr_scene_output_commit(scene_output, pending);
+		struct timespec now = { 0 };
+		clock_gettime(CLOCK_MONOTONIC, &now);
+		wlr_scene_output_send_frame_done(output->scene_output, &now);
+		return;
+	}
+
 	if (!wlr_scene_output_needs_frame(scene_output)) {
 		return;
 	}
@@ -8005,11 +8015,6 @@ LABWC_src_output_c_handle_output_frame(struct wl_listener *listener, void *data)
 	pending->tearing_page_flip = rc.allow_tearing ?
 		output_get_tearing_allowance(output) : false;
 	if (!lab_wlr_scene_output_commit(scene_output, pending)) {
-		/*
-		 * Commit failed (for example a page-flip is already pending).
-		 * Request another frame only when none is pending; if one is pending,
-		 * the backend will send a frame event on page-flip completion.
-		 */
 		if (!wlr_output->frame_pending) {
 			wlr_output_schedule_frame(wlr_output);
 		}

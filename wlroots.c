@@ -1361,6 +1361,8 @@ struct wlr_output {
 	bool needs_frame;
 	// damage for cursors and fullscreen surface, in output-local coordinates
 	bool frame_pending;
+	/* Gaming mode: allow one extra render while a page-flip is pending. */
+	bool frame_pending_queued;
 
 	// true for example with VR headsets
 	bool non_desktop;
@@ -3465,12 +3467,14 @@ struct wlr_drm_connector {
 	struct wlr_drm_page_flip *pending_page_flip;
 
 	/*
-	 * One-deep commit queue for triple-buffering: when a non-modeset
-	 * page-flip is already pending, store the next state here and submit
-	 * it from the page-flip completion handler.
+	 * Commit queue for frame pacing.
+	 * OFF mode uses a 2-deep FIFO queue (3 frames in flight) for smoothness.
+	 * ON mode uses a 1-deep latest-wins queue (2 frames in flight) for latency.
 	 */
 	bool has_queued_commit;
 	struct wlr_output_state queued_commit;
+	bool has_queued_commit2;
+	struct wlr_output_state queued_commit2;
 
 	// Atomic modesetting only
 	uint32_t colorspace;
@@ -57121,12 +57125,9 @@ static bool WLR_backend_drm_drm_c_drm_connector_commit_state(struct wlr_drm_conn
 			goto out;
 		}
 		/*
-		 * Triple-buffering: allow one queued commit while a page-flip is
-		 * already pending (2 frames in flight). The queued state is
-		 * submitted from the page-flip completion handler.
-		 *
-		 * Only queue plain page-flip commits; modesets/config changes fall
-		 * back to the normal blocking/error path for reliability.
+		 * Frame queue while a page-flip is already pending.
+		 * ON = 1-deep latest-wins (2 frames in flight, lower latency).
+		 * OFF = 2-deep FIFO (3 frames in flight, smoother).
 		 */
 		if ((state->committed & (WLR_OUTPUT_STATE_MODE |
 				WLR_OUTPUT_STATE_ENABLED |
@@ -57136,13 +57137,24 @@ static bool WLR_backend_drm_drm_c_drm_connector_commit_state(struct wlr_drm_conn
 			goto out;
 		}
 		if (conn->has_queued_commit) {
-			if (!jtlabwc_gaming_frame_pacing) {
-				/* FIFO: keep queued frame to avoid skipped UI updates. */
+			if (jtlabwc_gaming_frame_pacing) {
+				/* ON/latest-wins: replace queued frame. */
+				wlr_output_state_finish(&conn->queued_commit);
+				conn->has_queued_commit = false;
+			} else if (conn->has_queued_commit2) {
+				/* OFF/FIFO queue full (3 in flight). */
+				goto out;
+			} else {
+				wlr_output_state_init(&conn->queued_commit2);
+				if (!wlr_output_state_copy(&conn->queued_commit2, state)) {
+					wlr_output_state_finish(&conn->queued_commit2);
+					wlr_drm_conn_log(conn, WLR_ERROR, "Failed to queue output commit");
+					goto out;
+				}
+				conn->has_queued_commit2 = true;
+				ok = true;
 				goto out;
 			}
-			/* Gaming/low-latency: latest-wins replacement. */
-			wlr_output_state_finish(&conn->queued_commit);
-			conn->has_queued_commit = false;
 		}
 		wlr_output_state_init(&conn->queued_commit);
 		if (!wlr_output_state_copy(&conn->queued_commit, state)) {
@@ -57156,6 +57168,10 @@ static bool WLR_backend_drm_drm_c_drm_connector_commit_state(struct wlr_drm_conn
 	}
 
 	/* A real commit supersedes any previously queued state. */
+	if (conn->has_queued_commit2) {
+		wlr_output_state_finish(&conn->queued_commit2);
+		conn->has_queued_commit2 = false;
+	}
 	if (conn->has_queued_commit) {
 		wlr_output_state_finish(&conn->queued_commit);
 		conn->has_queued_commit = false;
@@ -58135,6 +58151,10 @@ static void WLR_backend_drm_drm_c_handle_page_flip(int fd, unsigned seq,
 	if (conn->status != DRM_MODE_CONNECTED || conn->crtc == NULL) {
 		wlr_drm_conn_log(conn, WLR_DEBUG,
 			"Ignoring page-flip event for disabled connector");
+		if (conn->has_queued_commit2) {
+			wlr_output_state_finish(&conn->queued_commit2);
+			conn->has_queued_commit2 = false;
+		}
 		if (conn->has_queued_commit) {
 			wlr_output_state_finish(&conn->queued_commit);
 			conn->has_queued_commit = false;
@@ -58202,7 +58222,18 @@ static void WLR_backend_drm_drm_c_handle_page_flip(int fd, unsigned seq,
 				wlr_output_schedule_frame(&conn->output);
 			}
 			wlr_output_state_finish(&queued);
+			/* Promote FIFO slot 2 -> slot 1 so OFF keeps 3-in-flight depth. */
+			if (conn->has_queued_commit2 && !conn->has_queued_commit) {
+				conn->queued_commit = conn->queued_commit2;
+				conn->has_queued_commit = true;
+				conn->has_queued_commit2 = false;
+				memset(&conn->queued_commit2, 0, sizeof(conn->queued_commit2));
+			}
 		} else {
+			if (conn->has_queued_commit2) {
+				wlr_output_state_finish(&conn->queued_commit2);
+				conn->has_queued_commit2 = false;
+			}
 			wlr_output_state_finish(&conn->queued_commit);
 			conn->has_queued_commit = false;
 		}
@@ -58229,6 +58260,10 @@ static void WLR_backend_drm_drm_c_disconnect_drm_connector(struct wlr_drm_connec
 		return;
 	}
 
+	if (conn->has_queued_commit2) {
+		wlr_output_state_finish(&conn->queued_commit2);
+		conn->has_queued_commit2 = false;
+	}
 	if (conn->has_queued_commit) {
 		wlr_output_state_finish(&conn->queued_commit);
 		conn->has_queued_commit = false;
@@ -58244,6 +58279,10 @@ static void WLR_backend_drm_drm_c_disconnect_drm_connector(struct wlr_drm_connec
 void destroy_drm_connector(struct wlr_drm_connector *conn) {
 	WLR_backend_drm_drm_c_disconnect_drm_connector(conn);
 
+	if (conn->has_queued_commit2) {
+		wlr_output_state_finish(&conn->queued_commit2);
+		conn->has_queued_commit2 = false;
+	}
 	if (conn->has_queued_commit) {
 		wlr_output_state_finish(&conn->queued_commit);
 		conn->has_queued_commit = false;
@@ -76310,6 +76349,7 @@ bool wlr_output_commit_state(struct wlr_output *output,
 
 void wlr_output_send_frame(struct wlr_output *output) {
 	output->frame_pending = false;
+	output->frame_pending_queued = false;
 	if (output->enabled) {
 		wl_signal_emit_mutable(&output->events.frame, NULL);
 	}
@@ -76318,9 +76358,15 @@ void wlr_output_send_frame(struct wlr_output *output) {
 static void WLR_types_output_output_c_schedule_frame_handle_idle_timer(void *data) {
 	struct wlr_output *output = data;
 	output->idle_frame = NULL;
-	if (!output->frame_pending) {
-		wlr_output_send_frame(output);
+	output->frame_pending_queued = false;
+	if (output->frame_pending) {
+		if (jtlabwc_gaming_frame_pacing && output->enabled) {
+			/* Gaming mode: render one extra frame without clearing frame_pending. */
+			wl_signal_emit_mutable(&output->events.frame, NULL);
+		}
+		return;
 	}
+	wlr_output_send_frame(output);
 }
 
 void wlr_output_schedule_frame(struct wlr_output *output) {
@@ -76329,8 +76375,14 @@ void wlr_output_schedule_frame(struct wlr_output *output) {
 	// work.
 	wlr_output_update_needs_frame(output);
 
-	if (output->frame_pending || output->idle_frame != NULL) {
+	if (output->idle_frame != NULL) {
 		return;
+	}
+	if (output->frame_pending) {
+		if (!jtlabwc_gaming_frame_pacing || output->frame_pending_queued) {
+			return;
+		}
+		output->frame_pending_queued = true;
 	}
 
 	// We're using an idle timer here in case a buffer swap happens right after
