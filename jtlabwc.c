@@ -9,6 +9,7 @@
  */
 static bool jtlabwc_gaming_frame_pacing;
 
+
 #include "wlroots.c"
 #include <stdbool.h>
 #include <sys/types.h>
@@ -23,7 +24,6 @@ static bool jtlabwc_gaming_frame_pacing;
 #include <wayland-server-protocol.h>
 #include <wayland-server.h>
 #include <assert.h>
-#include <libinput.h>
 #include <string.h>
 #include <stddef.h>
 #include <signal.h>

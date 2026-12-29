@@ -2,7 +2,7 @@
  * wlroots.c - all of wlroots 0.21 plus its generated protocol,
  * shader and config code, inlined into one file. 
  * */
-
+#include "libinput.c"
 #ifndef _GNU_SOURCE
 #define _GNU_SOURCE 1
 #endif
@@ -2741,7 +2741,7 @@ struct wlr_drm_backend_monitor *drm_backend_monitor_create(
 #ifndef WLR_BACKEND_LIBINPUT_H
 #define WLR_BACKEND_LIBINPUT_H
 
-#include <libinput.h>
+/* #include <libinput.h> removed: using inlined libinput.c */
 #include <wayland-server-core.h>
 
 struct wlr_input_device;
@@ -4673,7 +4673,7 @@ struct wlr_touch *wlr_touch_from_input_device(
 #ifndef BACKEND_LIBINPUT_H
 #define BACKEND_LIBINPUT_H
 
-#include <libinput.h>
+/* #include <libinput.h> removed: using inlined libinput.c */
 #include <wayland-server-core.h>
 
 struct wlr_libinput_backend {
@@ -60497,7 +60497,7 @@ struct wlr_output *wlr_headless_add_output(struct wlr_backend *wlr_backend,
 
 /* ===== source: backend/libinput/backend.c ===== */
 #include <assert.h>
-#include <libinput.h>
+/* #include <libinput.h> removed: using inlined libinput.c */
 #include <stdlib.h>
 #include <stdio.h>
 
@@ -60740,7 +60740,7 @@ const char *get_libinput_device_name(struct libinput_device *device) {
 
 /* ===== source: backend/libinput/events.c ===== */
 
-#include <libinput.h>
+/* #include <libinput.h> removed: using inlined libinput.c */
 #include <stdlib.h>
 
 void destroy_libinput_input_device(struct wlr_libinput_input_device *dev) {
@@ -60938,7 +60938,7 @@ void handle_libinput_event(struct wlr_libinput_backend *backend,
 
 /* ===== source: backend/libinput/keyboard.c ===== */
 #include <assert.h>
-#include <libinput.h>
+/* #include <libinput.h> removed: using inlined libinput.c */
 #include <stdlib.h>
 
 struct wlr_libinput_input_device *device_from_keyboard(
@@ -60998,7 +60998,7 @@ void handle_keyboard_key(struct libinput_event *event,
 
 /* ===== source: backend/libinput/pointer.c ===== */
 #include <assert.h>
-#include <libinput.h>
+/* #include <libinput.h> removed: using inlined libinput.c */
 
 const struct wlr_pointer_impl libinput_pointer_impl = {
 	.name = "libinput-pointer",
@@ -61232,7 +61232,7 @@ void handle_pointer_hold_end(struct libinput_event *event,
 
 /* ===== source: backend/libinput/switch.c ===== */
 #include <assert.h>
-#include <libinput.h>
+/* #include <libinput.h> removed: using inlined libinput.c */
 
 const struct wlr_switch_impl libinput_switch_impl = {
 	.name = "libinput-switch",
@@ -61307,7 +61307,7 @@ void handle_switch_toggle(struct libinput_event *event,
 
 /* ===== source: backend/libinput/touch.c ===== */
 #include <assert.h>
-#include <libinput.h>
+/* #include <libinput.h> removed: using inlined libinput.c */
 
 const struct wlr_touch_impl libinput_touch_impl = {
 	.name = "libinput-touch",

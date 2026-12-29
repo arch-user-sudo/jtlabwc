@@ -6,8 +6,8 @@ all: jtlabwc jtlabwcctl
 
 include config.mk
 
-PKGS = wayland-server wayland-client xkbcommon libinput pixman-1 libdrm egl gbm glesv2 \
-       libudev libseat libdisplay-info libliftoff \
+PKGS = wayland-server wayland-client xkbcommon pixman-1 libdrm egl gbm glesv2 \
+       libudev libevdev libseat libdisplay-info libliftoff \
        cairo pangocairo pango harfbuzz glib-2.0
 
 # XCB is only needed by the XWayland and X11 backend paths.
