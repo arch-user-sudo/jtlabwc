@@ -8425,9 +8425,73 @@ wlr_output_configuration_v1 *LABWC_src_output_c_create_output_config(void)
 	return config;
 }
 static void
+LABWC_src_output_c_normalize_output_layout(void)
+{
+	struct output *output;
+	int min_x = INT_MAX;
+	int min_y = INT_MAX;
+	int count = 0;
+
+	wl_list_for_each(output, &server.outputs, link) {
+		struct wlr_box box = {0};
+		if (!output->wlr_output->enabled) {
+			continue;
+		}
+		if (!wlr_output_layout_get(server.output_layout, output->wlr_output)) {
+			continue;
+		}
+		wlr_output_layout_get_box(server.output_layout, output->wlr_output, &box);
+		if (count == 0 || box.x < min_x) {
+			min_x = box.x;
+		}
+		if (count == 0 || box.y < min_y) {
+			min_y = box.y;
+		}
+		count++;
+	}
+
+	if (count == 0) {
+		return;
+	}
+
+	/* Single monitor: snap to origin so the layout fits the screen exactly.
+	 * Multiple monitors: shift to origin to remove wasted space while
+	 * preserving their relative arrangement. */
+	if (count == 1) {
+		min_x = 0;
+		min_y = 0;
+	}
+	if (min_x == 0 && min_y == 0 && count != 1) {
+		return;
+	}
+
+	wl_list_for_each(output, &server.outputs, link) {
+		struct wlr_box box = {0};
+		int nx;
+		int ny;
+		if (!output->wlr_output->enabled) {
+			continue;
+		}
+		if (!wlr_output_layout_get(server.output_layout, output->wlr_output)) {
+			continue;
+		}
+		wlr_output_layout_get_box(server.output_layout, output->wlr_output, &box);
+		nx = (count == 1) ? 0 : box.x - min_x;
+		ny = (count == 1) ? 0 : box.y - min_y;
+		if (box.x != nx || box.y != ny) {
+			wlr_output_layout_add(server.output_layout, output->wlr_output, nx, ny);
+		}
+	}
+}
+
+static void
 LABWC_src_output_c_do_output_layout_change(void)
 {
 	if (!server.pending_output_layout_change) {
+		server.pending_output_layout_change++;
+		LABWC_src_output_c_normalize_output_layout();
+		server.pending_output_layout_change--;
+
 		struct wlr_output_configuration_v1 *config =
 			LABWC_src_output_c_create_output_config();
 		if (config) {
