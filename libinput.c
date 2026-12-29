@@ -1,7 +1,3 @@
-/* libinput amalgamation (inlined into jtlabwc tree)
- * Generated from libinput 1.33.1 source.
- * Original code is SPDX-License-Identifier: MIT (see upstream libinput).
- */
 #ifndef LIBINPUT_AMALGAM_H
 #define LIBINPUT_AMALGAM_H
 

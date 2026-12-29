@@ -60289,7 +60289,7 @@ struct wlr_backend *wlr_headless_backend_create(struct wl_event_loop *loop) {
 }
 
 bool wlr_backend_is_headless(const struct wlr_backend *backend) {
-	return backend->impl == &WLR_backend_headless_backend_c_backend_impl;
+	return backend && backend->impl == &WLR_backend_headless_backend_c_backend_impl;
 }
 
 

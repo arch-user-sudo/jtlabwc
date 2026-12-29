@@ -29,11 +29,11 @@ LDFLAGS += $(shell $(PKG_CONFIG) --libs $(PKGS)) -lm -Wl,--gc-sections
 # All jtlabwc code lives in the generated monolith jtlabwc.c.
 LABWC_OBJS = build/jtlabwc.o
 
-build/jtlabwc.o: jtlabwc.c wlroots.c config.mk
+build/jtlabwc.o: jtlabwc.c config.mk
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) -Wall -Wextra -Wno-unused-parameter $(STRICT) -c -o $@ $<
 
-jtlabwc: wlroots.c jtlabwc.c $(LABWC_OBJS)
+jtlabwc: jtlabwc.c $(LABWC_OBJS)
 	$(CC) $(CFLAGS) -Wall -Wextra -Wno-unused-parameter -flto -o $@ $(LABWC_OBJS) $(LDFLAGS)
 	$(STRIP) $@
 

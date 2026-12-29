@@ -9,7 +9,7 @@
  *   jtlabwcctl rainbow [on|off|toggle]
  *                                 cycle the accent through the hue wheel;
  *                                 with no argument, toggle it
- *   jtlabwcctl reload             re-read the ~/.config/jt/*.conf files
+ *   jtlabwcctl reload             re-read the ~/.config/jt/ conf files
  *                                 (appearance, input, keybinds, position,
  *                                 resolution, framerate, orientation,
  *                                 scaling, fstearing)
@@ -66,7 +66,7 @@ parse_color(const char *s, unsigned *out, int *digits)
 		int nibble = hex_nibble(s[i]);
 		if (nibble < 0)
 			return 0;
-		value = (value << 4) | (unsigned)nibble;
+		value = (value << 4U) | (unsigned)nibble;
 	}
 	*out = value;
 	*digits = (int)len;
@@ -140,8 +140,11 @@ main(int argc, char *argv[])
 			}
 			used += (size_t)n;
 		}
-		msg[used++] = '\n';
-		msg[used] = '\0';
+		if (used > sizeof(msg) - 2) {
+			used = sizeof(msg) - 2;
+		}
+		msg[used] = '\n';
+		msg[used + 1] = '\0';
 	} else if (!strcmp(argv[1], "fonts")) {
 		if (argc != 2) {
 			usage(argv[0]);
@@ -157,9 +160,9 @@ main(int argc, char *argv[])
 	} else if (!strcmp(argv[1], "rainbow")) {
 		const char *mode = argc == 3 ? argv[2] : NULL;
 		if ((argc != 2 && argc != 3)
-				|| (mode && strcmp(mode, "on")
-					&& strcmp(mode, "off")
-					&& strcmp(mode, "toggle"))) {
+				|| (mode && strcmp(mode, "on") != 0
+					&& strcmp(mode, "off") != 0
+					&& strcmp(mode, "toggle") != 0)) {
 			usage(argv[0]);
 			return 1;
 		}
