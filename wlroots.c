@@ -15,9 +15,6 @@
 #ifndef _FILE_OFFSET_BITS
 #define _FILE_OFFSET_BITS 64
 #endif
-#ifndef WLR_USE_UNSTABLE
-#define WLR_USE_UNSTABLE 1
-#endif
 #ifndef WLR_PRIVATE
 #define WLR_PRIVATE
 #endif
@@ -59,12 +56,7 @@
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_UTIL_ADDON_H
-#define WLR_UTIL_ADDON_H
 
 #include <wayland-server-core.h>
 
@@ -101,7 +93,6 @@ void wlr_addon_finish(struct wlr_addon *addon);
 struct wlr_addon *wlr_addon_find(struct wlr_addon_set *set, const void *owner,
 	const struct wlr_addon_interface *impl);
 
-#endif
 
 
 /* ===== header: include/wlr/render/color.h ===== */
@@ -109,12 +100,7 @@ struct wlr_addon *wlr_addon_find(struct wlr_addon_set *set, const void *owner,
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_RENDER_COLOR_H
-#define WLR_RENDER_COLOR_H
 
 #include <stdbool.h>
 #include <stdint.h>
@@ -370,7 +356,6 @@ void wlr_color_primaries_transform_absolute_colorimetric(
 	const struct wlr_color_primaries *source,
 	const struct wlr_color_primaries *destination, float matrix[static 9]);
 
-#endif
 
 
 /* ===== header: include/wlr/util/box.h ===== */
@@ -388,8 +373,6 @@ void wlr_color_primaries_transform_absolute_colorimetric(
  * Breaking changes are announced in the release notes and follow a 1-year
  * deprecation schedule.
  */
-#ifndef WLR_UTIL_BOX_H
-#define WLR_UTIL_BOX_H
 
 #include <stdbool.h>
 #include <wayland-server-protocol.h>
@@ -490,7 +473,6 @@ bool wlr_fbox_empty(const struct wlr_fbox *box);
 void wlr_fbox_transform(struct wlr_fbox *dest, const struct wlr_fbox *box,
 	enum wl_output_transform transform, double width, double height);
 
-#ifdef WLR_USE_UNSTABLE
 
 /**
  * Checks whether two boxes intersect.
@@ -509,9 +491,7 @@ bool wlr_box_equal(const struct wlr_box *a, const struct wlr_box *b);
  */
 bool wlr_fbox_equal(const struct wlr_fbox *a, const struct wlr_fbox *b);
 
-#endif
 
-#endif
 
 
 /* ===== header: include/wlr/render/pass.h ===== */
@@ -519,12 +499,7 @@ bool wlr_fbox_equal(const struct wlr_fbox *a, const struct wlr_fbox *b);
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_RENDER_PASS_H
-#define WLR_RENDER_PASS_H
 
 #include <pixman.h>
 #include <stdint.h>
@@ -672,7 +647,6 @@ struct wlr_render_rect_options {
 void wlr_render_pass_add_rect(struct wlr_render_pass *render_pass,
 	const struct wlr_render_rect_options *options);
 
-#endif
 
 
 /* ===== header: include/wlr/render/dmabuf.h ===== */
@@ -680,12 +654,7 @@ void wlr_render_pass_add_rect(struct wlr_render_pass *render_pass,
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_RENDER_DMABUF_H
-#define WLR_RENDER_DMABUF_H
 
 #include <stdbool.h>
 #include <stdint.h>
@@ -730,7 +699,6 @@ void wlr_dmabuf_attributes_finish(struct wlr_dmabuf_attributes *attribs);
 bool wlr_dmabuf_attributes_copy(struct wlr_dmabuf_attributes *dst,
 	const struct wlr_dmabuf_attributes *src);
 
-#endif
 
 
 /* ===== header: include/wlr/render/wlr_texture.h ===== */
@@ -738,12 +706,7 @@ bool wlr_dmabuf_attributes_copy(struct wlr_dmabuf_attributes *dst,
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_RENDER_WLR_TEXTURE_H
-#define WLR_RENDER_WLR_TEXTURE_H
 
 #include <pixman.h>
 #include <stdint.h>
@@ -808,7 +771,6 @@ void wlr_texture_destroy(struct wlr_texture *texture);
 struct wlr_texture *wlr_texture_from_buffer(struct wlr_renderer *renderer,
 	struct wlr_buffer *buffer);
 
-#endif
 
 
 /* ===== header: include/wlr/render/wlr_renderer.h ===== */
@@ -816,12 +778,7 @@ struct wlr_texture *wlr_texture_from_buffer(struct wlr_renderer *renderer,
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_RENDER_WLR_RENDERER_H
-#define WLR_RENDER_WLR_RENDERER_H
 
 #include <stdint.h>
 #include <wayland-server-core.h>
@@ -928,7 +885,6 @@ struct wlr_render_timer *wlr_render_timer_create(struct wlr_renderer *renderer);
  */
 void wlr_render_timer_destroy(struct wlr_render_timer *timer);
 
-#endif
 
 
 /* ===== header: include/wlr/types/wlr_buffer.h ===== */
@@ -936,12 +892,7 @@ void wlr_render_timer_destroy(struct wlr_render_timer *timer);
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_TYPES_WLR_BUFFER_H
-#define WLR_TYPES_WLR_BUFFER_H
 
 #include <pixman.h>
 #include <wayland-server-core.h>
@@ -1138,7 +1089,6 @@ struct wlr_single_pixel_buffer_v1 {
 struct wlr_single_pixel_buffer_v1 *wlr_single_pixel_buffer_v1_try_from_buffer(
 	struct wlr_buffer *buffer);
 
-#endif
 
 
 /* ===== header: include/wlr/types/wlr_output.h ===== */
@@ -1146,12 +1096,7 @@ struct wlr_single_pixel_buffer_v1 *wlr_single_pixel_buffer_v1_try_from_buffer(
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_TYPES_WLR_OUTPUT_H
-#define WLR_TYPES_WLR_OUTPUT_H
 
 #include <pixman.h>
 #include <stdbool.h>
@@ -1798,7 +1743,6 @@ bool wlr_output_configure_primary_swapchain(struct wlr_output *output,
 struct wlr_render_pass *wlr_output_begin_render_pass(struct wlr_output *output,
 	struct wlr_output_state *state, struct wlr_buffer_pass_options *render_options);
 
-#endif
 
 
 /* ===== header: include/wlr/backend.h ===== */
@@ -1806,12 +1750,7 @@ struct wlr_render_pass *wlr_output_begin_render_pass(struct wlr_output *output,
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_BACKEND_H
-#define WLR_BACKEND_H
 
 #include <wayland-server-core.h>
 
@@ -1903,7 +1842,6 @@ bool wlr_backend_test(struct wlr_backend *backend,
 bool wlr_backend_commit(struct wlr_backend *backend,
 	const struct wlr_backend_output_state *states, size_t states_len);
 
-#endif
 
 
 /* ===== header: include/wlr/backend/headless.h ===== */
@@ -1911,12 +1849,7 @@ bool wlr_backend_commit(struct wlr_backend *backend,
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_BACKEND_HEADLESS_H
-#define WLR_BACKEND_HEADLESS_H
 
 
 /**
@@ -1935,7 +1868,6 @@ struct wlr_output *wlr_headless_add_output(struct wlr_backend *backend,
 bool wlr_backend_is_headless(const struct wlr_backend *backend);
 bool wlr_output_is_headless(const struct wlr_output *output);
 
-#endif
 
 
 /* ===== header: include/wlr/backend/interface.h ===== */
@@ -1943,12 +1875,7 @@ bool wlr_output_is_headless(const struct wlr_output *output);
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_BACKEND_INTERFACE_H
-#define WLR_BACKEND_INTERFACE_H
 
 #include <stdbool.h>
 
@@ -1975,7 +1902,6 @@ void wlr_backend_init(struct wlr_backend *backend,
  */
 void wlr_backend_finish(struct wlr_backend *backend);
 
-#endif
 
 
 /* ===== header: include/wlr/backend/multi.h ===== */
@@ -1983,12 +1909,7 @@ void wlr_backend_finish(struct wlr_backend *backend);
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_BACKEND_MULTI_H
-#define WLR_BACKEND_MULTI_H
 
 
 /**
@@ -2011,12 +1932,9 @@ bool wlr_backend_is_multi(const struct wlr_backend *backend);
 void wlr_multi_for_each_backend(struct wlr_backend *backend,
 		void (*callback)(struct wlr_backend *backend, void *data), void *data);
 
-#endif
 
 
 /* ===== header: include/wlr/backend/wayland.h ===== */
-#ifndef WLR_BACKEND_WAYLAND_H
-#define WLR_BACKEND_WAYLAND_H
 
 #include <stdbool.h>
 #include <wayland-client-protocol.h>
@@ -2075,12 +1993,9 @@ void wlr_wl_output_set_app_id(struct wlr_output *output, const char *app_id);
 
 
 
-#endif
 
 
 /* ===== header: amalgamate-build/include/wlr/config.h ===== */
-#ifndef WLR_CONFIG_H
-#define WLR_CONFIG_H
 
 /**
  * Whether the DRM backend is compile-time enabled. Equivalent to the
@@ -2166,7 +2081,6 @@ void wlr_wl_output_set_app_id(struct wlr_output *output, const char *app_id);
  */
 /* #undef WLR_HAS_COLOR_MANAGEMENT */
 
-#endif
 
 
 /* ===== header: include/wlr/util/log.h ===== */
@@ -2185,8 +2099,6 @@ void wlr_wl_output_set_app_id(struct wlr_output *output, const char *app_id);
  * deprecation schedule.
  */
 
-#ifndef WLR_UTIL_LOG_H
-#define WLR_UTIL_LOG_H
 
 #include <stdbool.h>
 #include <stdarg.h>
@@ -2257,7 +2169,6 @@ void _wlr_vlog(enum wlr_log_importance verbosity, const char *format, va_list ar
 
 #endif
 
-#endif
 
 
 /* ===== header: include/wlr/render/drm_format_set.h ===== */
@@ -2265,12 +2176,7 @@ void _wlr_vlog(enum wlr_log_importance verbosity, const char *format, va_list ar
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_RENDER_DRM_FORMAT_SET_H
-#define WLR_RENDER_DRM_FORMAT_SET_H
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -2360,12 +2266,9 @@ bool wlr_drm_format_set_intersect(struct wlr_drm_format_set *dst,
  */
 bool wlr_drm_format_set_union(struct wlr_drm_format_set *dst,
 	const struct wlr_drm_format_set *a, const struct wlr_drm_format_set *b);
-#endif
 
 
 /* ===== header: include/types/wlr_output.h ===== */
-#ifndef TYPES_WLR_OUTPUT_H
-#define TYPES_WLR_OUTPUT_H
 
 
 void output_pending_resolution(struct wlr_output *output,
@@ -2400,12 +2303,9 @@ void output_state_get_buffer_src_box(const struct wlr_output_state *state,
 void output_state_get_buffer_dst_box(const struct wlr_output_state *state,
 	struct wlr_box *out);
 
-#endif
 
 
 /* ===== header: include/util/env.h ===== */
-#ifndef UTIL_ENV_H
-#define UTIL_ENV_H
 
 #include <stdbool.h>
 #include <unistd.h>
@@ -2426,12 +2326,9 @@ bool env_parse_bool(const char *option);
  */
 size_t env_parse_switch(const char *option, const char **switches);
 
-#endif
 
 
 /* ===== header: include/util/time.h ===== */
-#ifndef UTIL_TIME_H
-#define UTIL_TIME_H
 
 #include <stdint.h>
 #include <time.h>
@@ -2464,12 +2361,9 @@ void timespec_from_nsec(struct timespec *r, int64_t nsec);
 void timespec_sub(struct timespec *r, const struct timespec *a,
 		const struct timespec *b);
 
-#endif
 
 
 /* ===== header: include/wlr/backend/session.h ===== */
-#ifndef WLR_BACKEND_SESSION_H
-#define WLR_BACKEND_SESSION_H
 
 #include <stdbool.h>
 #include <sys/types.h>
@@ -2613,7 +2507,6 @@ bool wlr_session_change_vt(struct wlr_session *session, unsigned vt);
 ssize_t wlr_session_find_gpus(struct wlr_session *session,
 	size_t ret_len, struct wlr_device **ret);
 
-#endif
 
 
 /* ===== header: include/wlr/backend/drm.h ===== */
@@ -2621,12 +2514,7 @@ ssize_t wlr_session_find_gpus(struct wlr_session *session,
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_BACKEND_DRM_H
-#define WLR_BACKEND_DRM_H
 
 #include <wayland-server-core.h>
 
@@ -2698,12 +2586,9 @@ void wlr_drm_lease_terminate(struct wlr_drm_lease *lease);
 
 
 
-#endif
 
 
 /* ===== header: include/backend/drm/monitor.h ===== */
-#ifndef BACKEND_DRM_MONITOR_H
-#define BACKEND_DRM_MONITOR_H
 
 
 /**
@@ -2724,7 +2609,6 @@ struct wlr_drm_backend_monitor *drm_backend_monitor_create(
 	struct wlr_backend *multi, struct wlr_backend *primary_drm,
 	struct wlr_session *session);
 
-#endif
 
 
 /* ===== header: include/wlr/backend/libinput.h ===== */
@@ -2732,12 +2616,7 @@ struct wlr_drm_backend_monitor *drm_backend_monitor_create(
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_BACKEND_LIBINPUT_H
-#define WLR_BACKEND_LIBINPUT_H
 
 /* #include <libinput.h> removed: using inlined libinput.c */
 #include <wayland-server-core.h>
@@ -2761,13 +2640,10 @@ struct libinput_tablet_tool *wlr_libinput_get_tablet_tool_handle(
 bool wlr_backend_is_libinput(const struct wlr_backend *backend);
 bool wlr_input_device_is_libinput(struct wlr_input_device *device);
 
-#endif
 
 
 #ifdef X11_BACKEND
 /* ===== header: include/wlr/backend/x11.h ===== */
-#ifndef WLR_BACKEND_X11_H
-#define WLR_BACKEND_X11_H
 
 #include <stdbool.h>
 
@@ -2811,14 +2687,11 @@ bool wlr_output_is_x11(const struct wlr_output *output);
  */
 void wlr_x11_output_set_title(struct wlr_output *output, const char *title);
 
-#endif
 
 
 #endif /* X11_BACKEND */
 
 /* ===== header: include/wlr/render/drm_syncobj.h ===== */
-#ifndef WLR_RENDER_DRM_SYNCOBJ_H
-#define WLR_RENDER_DRM_SYNCOBJ_H
 
 #include <stdbool.h>
 #include <stdint.h>
@@ -2947,7 +2820,6 @@ int wlr_drm_syncobj_timeline_export_sync_file(struct wlr_drm_syncobj_timeline *t
 bool wlr_drm_syncobj_timeline_import_sync_file(struct wlr_drm_syncobj_timeline *timeline,
 	uint64_t dst_point, int sync_file_fd);
 
-#endif
 
 
 /* ===== header: include/wlr/types/wlr_output_layer.h ===== */
@@ -2955,12 +2827,7 @@ bool wlr_drm_syncobj_timeline_import_sync_file(struct wlr_drm_syncobj_timeline *
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_TYPES_WLR_OUTPUT_LAYER_H
-#define WLR_TYPES_WLR_OUTPUT_LAYER_H
 
 
 /**
@@ -3049,12 +2916,9 @@ struct wlr_output_layer *wlr_output_layer_create(struct wlr_output *output);
  */
 void wlr_output_layer_destroy(struct wlr_output_layer *layer);
 
-#endif
 
 
 /* ===== header: include/backend/drm/iface.h ===== */
-#ifndef BACKEND_DRM_IFACE_H
-#define BACKEND_DRM_IFACE_H
 
 #include <stdbool.h>
 #include <stdint.h>
@@ -3099,12 +2963,9 @@ bool drm_atomic_connector_set_props(drmModeAtomicReq *req,
 bool drm_atomic_crtc_set_props(drmModeAtomicReq *req,
 	const struct wlr_drm_connector_state *state);
 
-#endif
 
 
 /* ===== header: include/backend/drm/properties.h ===== */
-#ifndef BACKEND_DRM_PROPERTIES_H
-#define BACKEND_DRM_PROPERTIES_H
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -3200,12 +3061,9 @@ char *get_drm_prop_enum(int fd, uint32_t obj, uint32_t prop);
 bool introspect_drm_prop_range(int fd, uint32_t prop_id,
 	uint64_t *min, uint64_t *max);
 
-#endif
 
 
 /* ===== header: include/backend/drm/renderer.h ===== */
-#ifndef BACKEND_DRM_RENDERER_H
-#define BACKEND_DRM_RENDERER_H
 
 #include <stdbool.h>
 #include <stdint.h>
@@ -3244,12 +3102,9 @@ struct wlr_buffer *drm_surface_blit(struct wlr_drm_surface *surf,
 bool drm_plane_pick_render_format(struct wlr_drm_plane *plane,
 	struct wlr_drm_format *fmt, struct wlr_drm_renderer *renderer);
 
-#endif
 
 
 /* ===== header: include/backend/drm/drm.h ===== */
-#ifndef BACKEND_DRM_DRM_H
-#define BACKEND_DRM_DRM_H
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -3518,12 +3373,9 @@ struct wlr_drm_layer *get_drm_layer(struct wlr_drm_backend *drm,
 
 #endif
 
-#endif
 
 
 /* ===== header: include/backend/drm/fb.h ===== */
-#ifndef BACKEND_DRM_FB_H
-#define BACKEND_DRM_FB_H
 
 #include <stdbool.h>
 #include <stdint.h>
@@ -3548,12 +3400,9 @@ void drm_fb_copy(struct wlr_drm_fb **new, struct wlr_drm_fb *old);
 void drm_fb_move(struct wlr_drm_fb **new, struct wlr_drm_fb **old);
 struct wlr_drm_fb *drm_fb_lock(struct wlr_drm_fb *fb);
 
-#endif
 
 
 /* ===== header: include/backend/drm/util.h ===== */
-#ifndef BACKEND_DRM_UTIL_H
-#define BACKEND_DRM_UTIL_H
 
 #include <stdint.h>
 #include <xf86drm.h>
@@ -3592,12 +3441,9 @@ void match_connectors_with_crtcs(size_t num_conns,
 	size_t num_crtcs, const uint32_t prev_crtcs[static num_crtcs],
 	uint32_t new_crtcs[static num_crtcs]);
 
-#endif
 
 
 /* ===== header: include/render/color.h ===== */
-#ifndef RENDER_COLOR_H
-#define RENDER_COLOR_H
 
 
 void wlr_color_transform_init(struct wlr_color_transform *tr,
@@ -3624,7 +3470,6 @@ void wlr_color_primaries_to_xyz(const struct wlr_color_primaries *primaries, flo
 void wlr_color_transfer_function_get_default_luminance(enum wlr_color_transfer_function tf,
 	struct wlr_color_luminances *lum);
 
-#endif
 
 
 /* ===== header: include/wlr/interfaces/wlr_output.h ===== */
@@ -3632,12 +3477,7 @@ void wlr_color_transfer_function_get_default_luminance(enum wlr_color_transfer_f
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_INTERFACES_WLR_OUTPUT_H
-#define WLR_INTERFACES_WLR_OUTPUT_H
 
 #include <stdbool.h>
 
@@ -3764,12 +3604,9 @@ void wlr_output_send_present(struct wlr_output *output,
 void wlr_output_send_request_state(struct wlr_output *output,
 	const struct wlr_output_state *state);
 
-#endif
 
 
 /* ===== header: include/render/drm_format_set.h ===== */
-#ifndef RENDER_DRM_FORMAT_SET_H
-#define RENDER_DRM_FORMAT_SET_H
 
 
 void wlr_drm_format_init(struct wlr_drm_format *fmt, uint32_t format);
@@ -3789,7 +3626,6 @@ bool wlr_drm_format_intersect(struct wlr_drm_format *dst,
 
 bool wlr_drm_format_set_copy(struct wlr_drm_format_set *dst, const struct wlr_drm_format_set *src);
 
-#endif
 
 
 /* ===== header: include/wlr/util/transform.h ===== */
@@ -3797,12 +3633,7 @@ bool wlr_drm_format_set_copy(struct wlr_drm_format_set *dst, const struct wlr_dr
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_UTIL_TRANSFORM_H
-#define WLR_UTIL_TRANSFORM_H
 
 #include <wayland-server-protocol.h>
 
@@ -3825,7 +3656,6 @@ enum wl_output_transform wlr_output_transform_compose(
  */
 void wlr_output_transform_coords(enum wl_output_transform tr, int *x, int *y);
 
-#endif
 
 
 /* ===== header: amalgamate-build/config.h ===== */
@@ -3865,8 +3695,6 @@ void wlr_output_transform_coords(enum wl_output_transform tr, int *x, int *y);
 
 
 /* ===== header: include/render/pixel_format.h ===== */
-#ifndef RENDER_PIXEL_FORMAT_H
-#define RENDER_PIXEL_FORMAT_H
 
 #include <wayland-server-protocol.h>
 
@@ -3941,12 +3769,9 @@ bool pixel_format_is_ycbcr(uint32_t fmt);
  */
 uint32_t pixel_format_get_opaque_substitute(uint32_t fmt);
 
-#endif
 
 
 /* ===== header: include/backend/multi.h ===== */
-#ifndef BACKEND_MULTI_H
-#define BACKEND_MULTI_H
 
 #include <wayland-util.h>
 
@@ -3963,12 +3788,9 @@ struct wlr_multi_backend {
 	} events;
 };
 
-#endif
 
 
 /* ===== header: include/backend/session/session.h ===== */
-#ifndef BACKEND_SESSION_SESSION_H
-#define BACKEND_SESSION_SESSION_H
 
 #include <stdbool.h>
 
@@ -3986,7 +3808,6 @@ void session_init(struct wlr_session *session);
 struct wlr_device *session_open_if_kms(struct wlr_session *session,
 	const char *path);
 
-#endif
 
 
 /* ===== header: include/wlr/render/allocator.h ===== */
@@ -3994,12 +3815,7 @@ struct wlr_device *session_open_if_kms(struct wlr_session *session,
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_ALLOCATOR_H
-#define WLR_ALLOCATOR_H
 
 #include <wayland-server-core.h>
 
@@ -4069,12 +3885,9 @@ void wlr_allocator_destroy(struct wlr_allocator *alloc);
 struct wlr_buffer *wlr_allocator_create_buffer(struct wlr_allocator *alloc,
 	int width, int height, const struct wlr_drm_format *format);
 
-#endif
 
 
 /* ===== header: include/wlr/render/swapchain.h ===== */
-#ifndef WLR_RENDER_SWAPCHAIN_H
-#define WLR_RENDER_SWAPCHAIN_H
 
 #include <stdbool.h>
 #include <wayland-server-core.h>
@@ -4116,12 +3929,9 @@ void wlr_swapchain_destroy(struct wlr_swapchain *swapchain);
 struct wlr_buffer *wlr_swapchain_acquire(struct wlr_swapchain *swapchain);
 
 
-#endif
 
 
 /* ===== header: include/render/wlr_renderer.h ===== */
-#ifndef RENDER_WLR_RENDERER_H
-#define RENDER_WLR_RENDERER_H
 
 
 /**
@@ -4135,12 +3945,9 @@ struct wlr_renderer *renderer_autocreate_with_drm_fd(int drm_fd);
 const struct wlr_drm_format_set *wlr_renderer_get_render_formats(
 	struct wlr_renderer *renderer);
 
-#endif
 
 
 /* ===== header: include/backend/headless.h ===== */
-#ifndef BACKEND_HEADLESS_H
-#define BACKEND_HEADLESS_H
 
 
 #define HEADLESS_DEFAULT_REFRESH (60 * 1000) // 60 Hz
@@ -4166,7 +3973,6 @@ struct wlr_headless_output {
 struct wlr_headless_backend *headless_backend_from_backend(
 	struct wlr_backend *wlr_backend);
 
-#endif
 
 
 /* ===== header: include/wlr/types/wlr_input_device.h ===== */
@@ -4174,12 +3980,7 @@ struct wlr_headless_backend *headless_backend_from_backend(
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_TYPES_WLR_INPUT_DEVICE_H
-#define WLR_TYPES_WLR_INPUT_DEVICE_H
 
 #include <wayland-server-core.h>
 
@@ -4220,7 +4021,6 @@ struct wlr_input_device {
 	void *data;
 };
 
-#endif
 
 
 /* ===== header: include/wlr/types/wlr_keyboard.h ===== */
@@ -4228,12 +4028,7 @@ struct wlr_input_device {
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_TYPES_WLR_KEYBOARD_H
-#define WLR_TYPES_WLR_KEYBOARD_H
 
 #include <stdbool.h>
 #include <stdint.h>
@@ -4370,7 +4165,6 @@ void wlr_keyboard_led_update(struct wlr_keyboard *keyboard, uint32_t leds);
  */
 uint32_t wlr_keyboard_get_modifiers(struct wlr_keyboard *keyboard);
 
-#endif
 
 
 /* ===== header: include/wlr/types/wlr_pointer.h ===== */
@@ -4378,12 +4172,7 @@ uint32_t wlr_keyboard_get_modifiers(struct wlr_keyboard *keyboard);
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_TYPES_WLR_POINTER_H
-#define WLR_TYPES_WLR_POINTER_H
 
 #include <stdint.h>
 #include <wayland-server-core.h>
@@ -4524,7 +4313,6 @@ struct wlr_pointer_hold_end_event {
 struct wlr_pointer *wlr_pointer_from_input_device(
 	struct wlr_input_device *input_device);
 
-#endif
 
 
 /* ===== header: include/wlr/types/wlr_switch.h ===== */
@@ -4532,12 +4320,7 @@ struct wlr_pointer *wlr_pointer_from_input_device(
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_TYPES_WLR_SWITCH_H
-#define WLR_TYPES_WLR_SWITCH_H
 
 #include <stdint.h>
 #include <wayland-server-core.h>
@@ -4587,7 +4370,6 @@ struct wlr_switch_toggle_event {
 struct wlr_switch *wlr_switch_from_input_device(
 	struct wlr_input_device *input_device);
 
-#endif
 
 
 /* ===== header: include/wlr/types/wlr_touch.h ===== */
@@ -4595,12 +4377,7 @@ struct wlr_switch *wlr_switch_from_input_device(
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_TYPES_WLR_TOUCH_H
-#define WLR_TYPES_WLR_TOUCH_H
 
 #include <stdint.h>
 #include <wayland-server-core.h>
@@ -4662,12 +4439,9 @@ struct wlr_touch_cancel_event {
 struct wlr_touch *wlr_touch_from_input_device(
 	struct wlr_input_device *input_device);
 
-#endif
 
 
 /* ===== header: include/backend/libinput.h ===== */
-#ifndef BACKEND_LIBINPUT_H
-#define BACKEND_LIBINPUT_H
 
 /* #include <libinput.h> removed: using inlined libinput.c */
 #include <wayland-server-core.h>
@@ -4764,7 +4538,6 @@ void handle_touch_frame(struct libinput_event *event,
 
 
 
-#endif
 
 
 /* ===== header: include/wlr/interfaces/wlr_keyboard.h ===== */
@@ -4772,12 +4545,7 @@ void handle_touch_frame(struct libinput_event *event,
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_INTERFACES_WLR_KEYBOARD_H
-#define WLR_INTERFACES_WLR_KEYBOARD_H
 
 #include <stdint.h>
 
@@ -4800,7 +4568,6 @@ void wlr_keyboard_notify_modifiers(struct wlr_keyboard *keyboard,
 		uint32_t mods_depressed, uint32_t mods_latched, uint32_t mods_locked,
 		uint32_t group);
 
-#endif
 
 
 /* ===== header: include/wlr/interfaces/wlr_pointer.h ===== */
@@ -4808,12 +4575,7 @@ void wlr_keyboard_notify_modifiers(struct wlr_keyboard *keyboard,
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_INTERFACES_WLR_POINTER_H
-#define WLR_INTERFACES_WLR_POINTER_H
 
 
 struct wlr_pointer_impl {
@@ -4827,7 +4589,6 @@ void wlr_pointer_finish(struct wlr_pointer *pointer);
 void wlr_pointer_notify_button(struct wlr_pointer *pointer,
 		struct wlr_pointer_button_event *event);
 
-#endif
 
 
 /* ===== header: include/wlr/interfaces/wlr_touch.h ===== */
@@ -4835,12 +4596,7 @@ void wlr_pointer_notify_button(struct wlr_pointer *pointer,
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_INTERFACES_WLR_TOUCH_H
-#define WLR_INTERFACES_WLR_TOUCH_H
 
 
 struct wlr_touch_impl {
@@ -4851,7 +4607,6 @@ void wlr_touch_init(struct wlr_touch *touch,
 	const struct wlr_touch_impl *impl, const char *name);
 void wlr_touch_finish(struct wlr_touch *touch);
 
-#endif
 
 
 /* ===== header: include/wlr/interfaces/wlr_switch.h ===== */
@@ -4859,12 +4614,7 @@ void wlr_touch_finish(struct wlr_touch *touch);
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_INTERFACES_WLR_SWITCH_H
-#define WLR_INTERFACES_WLR_SWITCH_H
 
 
 struct wlr_switch_impl {
@@ -4875,12 +4625,9 @@ void wlr_switch_init(struct wlr_switch *switch_device,
 	const struct wlr_switch_impl *impl, const char *name);
 void wlr_switch_finish(struct wlr_switch *switch_device);
 
-#endif
 
 
 /* ===== header: include/backend/wayland.h ===== */
-#ifndef BACKEND_WAYLAND_H
-#define BACKEND_WAYLAND_H
 
 #include <stdbool.h>
 
@@ -5072,14 +4819,11 @@ void destroy_wl_drm_syncobj_timeline(struct wlr_wl_drm_syncobj_timeline *timelin
 
 extern const struct wlr_pointer_impl wl_pointer_impl;
 
-#endif
 
 
 /* ===== header: amalgamate-build/protocol/drm-client-protocol.h ===== */
 /* Generated by wayland-scanner 1.26.0 */
 
-#ifndef DRM_CLIENT_PROTOCOL_H
-#define DRM_CLIENT_PROTOCOL_H
 
 #include <stdint.h>
 #include <stddef.h>
@@ -5318,14 +5062,11 @@ wl_drm_destroy(struct wl_drm *wl_drm)
 }
 #endif
 
-#endif
 
 
 /* ===== header: amalgamate-build/protocol/linux-dmabuf-v1-client-protocol.h ===== */
 /* Generated by wayland-scanner 1.26.0 */
 
-#ifndef LINUX_DMABUF_V1_CLIENT_PROTOCOL_H
-#define LINUX_DMABUF_V1_CLIENT_PROTOCOL_H
 
 #include <stdint.h>
 #include <stddef.h>
@@ -6332,14 +6073,11 @@ zwp_linux_dmabuf_feedback_v1_destroy(struct zwp_linux_dmabuf_feedback_v1 *zwp_li
 }
 #endif
 
-#endif
 
 
 /* ===== header: amalgamate-build/protocol/linux-drm-syncobj-v1-client-protocol.h ===== */
 /* Generated by wayland-scanner 1.26.0 */
 
-#ifndef LINUX_DRM_SYNCOBJ_V1_CLIENT_PROTOCOL_H
-#define LINUX_DRM_SYNCOBJ_V1_CLIENT_PROTOCOL_H
 
 #include <stdint.h>
 #include <stddef.h>
@@ -6797,14 +6535,11 @@ wp_linux_drm_syncobj_surface_v1_set_release_point(struct wp_linux_drm_syncobj_su
 }
 #endif
 
-#endif
 
 
 /* ===== header: amalgamate-build/protocol/pointer-gestures-unstable-v1-client-protocol.h ===== */
 /* Generated by wayland-scanner 1.26.0 */
 
-#ifndef POINTER_GESTURES_UNSTABLE_V1_CLIENT_PROTOCOL_H
-#define POINTER_GESTURES_UNSTABLE_V1_CLIENT_PROTOCOL_H
 
 #include <stdint.h>
 #include <stddef.h>
@@ -7426,14 +7161,11 @@ zwp_pointer_gesture_hold_v1_destroy(struct zwp_pointer_gesture_hold_v1 *zwp_poin
 }
 #endif
 
-#endif
 
 
 /* ===== header: amalgamate-build/protocol/presentation-time-client-protocol.h ===== */
 /* Generated by wayland-scanner 1.26.0 */
 
-#ifndef PRESENTATION_TIME_CLIENT_PROTOCOL_H
-#define PRESENTATION_TIME_CLIENT_PROTOCOL_H
 
 #include <stdint.h>
 #include <stddef.h>
@@ -7888,14 +7620,11 @@ wp_presentation_feedback_destroy(struct wp_presentation_feedback *wp_presentatio
 }
 #endif
 
-#endif
 
 
 /* ===== header: amalgamate-build/protocol/xdg-activation-v1-client-protocol.h ===== */
 /* Generated by wayland-scanner 1.26.0 */
 
-#ifndef XDG_ACTIVATION_V1_CLIENT_PROTOCOL_H
-#define XDG_ACTIVATION_V1_CLIENT_PROTOCOL_H
 
 #include <stdint.h>
 #include <stddef.h>
@@ -8159,14 +7888,11 @@ struct xdg_activation_token_v1_listener {
 }
 #endif
 
-#endif
 
 
 /* ===== header: amalgamate-build/protocol/xdg-decoration-unstable-v1-client-protocol.h ===== */
 /* Generated by wayland-scanner 1.26.0 */
 
-#ifndef XDG_DECORATION_UNSTABLE_V1_CLIENT_PROTOCOL_H
-#define XDG_DECORATION_UNSTABLE_V1_CLIENT_PROTOCOL_H
 
 #include <stdint.h>
 #include <stddef.h>
@@ -8500,14 +8226,11 @@ zxdg_toplevel_decoration_v1_set_mode(struct zxdg_toplevel_decoration_v1 *zxdg_to
 }
 #endif
 
-#endif
 
 
 /* ===== header: amalgamate-build/protocol/xdg-shell-client-protocol.h ===== */
 /* Generated by wayland-scanner 1.26.0 */
 
-#ifndef XDG_SHELL_CLIENT_PROTOCOL_H
-#define XDG_SHELL_CLIENT_PROTOCOL_H
 
 #include <stdint.h>
 #include <stddef.h>
@@ -10100,14 +9823,11 @@ struct xdg_popup_listener {
 }
 #endif
 
-#endif
 
 
 /* ===== header: amalgamate-build/protocol/relative-pointer-unstable-v1-client-protocol.h ===== */
 /* Generated by wayland-scanner 1.26.0 */
 
-#ifndef RELATIVE_POINTER_UNSTABLE_V1_CLIENT_PROTOCOL_H
-#define RELATIVE_POINTER_UNSTABLE_V1_CLIENT_PROTOCOL_H
 
 #include <stdint.h>
 #include <stddef.h>
@@ -10362,14 +10082,11 @@ zwp_relative_pointer_v1_destroy(struct zwp_relative_pointer_v1 *zwp_relative_poi
 }
 #endif
 
-#endif
 
 
 /* ===== header: amalgamate-build/protocol/viewporter-client-protocol.h ===== */
 /* Generated by wayland-scanner 1.26.0 */
 
-#ifndef VIEWPORTER_CLIENT_PROTOCOL_H
-#define VIEWPORTER_CLIENT_PROTOCOL_H
 
 #include <stdint.h>
 #include <stddef.h>
@@ -10721,7 +10438,6 @@ wp_viewport_set_destination(struct wp_viewport *wp_viewport, int32_t width, int3
 }
 #endif
 
-#endif
 
 
 /* ===== header: include/wlr/interfaces/wlr_buffer.h ===== */
@@ -10729,12 +10445,7 @@ wp_viewport_set_destination(struct wp_viewport *wp_viewport, int32_t width, int3
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_INTERFACES_WLR_BUFFER_H
-#define WLR_INTERFACES_WLR_BUFFER_H
 
 
 struct wlr_buffer_impl {
@@ -10776,12 +10487,9 @@ void wlr_buffer_finish(struct wlr_buffer *buffer);
 void wlr_buffer_register_resource_interface(
 	const struct wlr_buffer_resource_interface *iface);
 
-#endif
 
 
 /* ===== header: include/render/allocator/drm_dumb.h ===== */
-#ifndef RENDER_ALLOCATOR_DRM_DUMB_H
-#define RENDER_ALLOCATOR_DRM_DUMB_H
 
 
 struct wlr_drm_dumb_buffer {
@@ -10813,12 +10521,9 @@ struct wlr_drm_dumb_allocator {
  */
 struct wlr_allocator *wlr_drm_dumb_allocator_create(int fd);
 
-#endif
 
 
 /* ===== header: include/render/allocator/shm.h ===== */
-#ifndef RENDER_ALLOCATOR_SHM_H
-#define RENDER_ALLOCATOR_SHM_H
 
 
 struct wlr_shm_buffer {
@@ -10837,12 +10542,9 @@ struct wlr_shm_allocator {
  */
 struct wlr_allocator *wlr_shm_allocator_create(void);
 
-#endif
 
 
 /* ===== header: include/render/allocator/gbm.h ===== */
-#ifndef RENDER_ALLOCATOR_GBM_H
-#define RENDER_ALLOCATOR_GBM_H
 
 #include <gbm.h>
 
@@ -10871,12 +10573,9 @@ struct wlr_gbm_allocator {
  */
 struct wlr_allocator *wlr_gbm_allocator_create(int drm_fd);
 
-#endif
 
 
 /* ===== header: include/render/allocator/udmabuf.h ===== */
-#ifndef RENDER_ALLOCATOR_UDMABUF_H
-#define RENDER_ALLOCATOR_UDMABUF_H
 
 
 struct wlr_udmabuf_buffer {
@@ -10895,12 +10594,9 @@ struct wlr_udmabuf_allocator {
 
 struct wlr_allocator *wlr_udmabuf_allocator_create(void);
 
-#endif
 
 
 /* ===== header: include/util/shm.h ===== */
-#ifndef UTIL_SHM_H
-#define UTIL_SHM_H
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -10909,12 +10605,9 @@ int create_shm_file(void);
 int allocate_shm_file(size_t size);
 bool allocate_shm_file_pair(size_t size, int *rw_fd, int *ro_fd);
 
-#endif
 
 
 /* ===== header: include/util/matrix.h ===== */
-#ifndef UTIL_MATRIX_H
-#define UTIL_MATRIX_H
 
 #include <wayland-server-protocol.h>
 
@@ -10961,12 +10654,9 @@ void matrix_projection(float mat[static 9], int width, int height,
  */
 void matrix_invert(float out[static 9], float m[static 9]);
 
-#endif
 
 
 /* ===== header: include/render/dmabuf.h ===== */
-#ifndef RENDER_DMABUF_H
-#define RENDER_DMABUF_H
 
 #include <stdbool.h>
 #include <stdint.h>
@@ -10999,12 +10689,9 @@ bool dmabuf_import_sync_file(int dmabuf_fd, uint32_t flags, int sync_file_fd);
  */
 int dmabuf_export_sync_file(int dmabuf_fd, uint32_t flags);
 
-#endif
 
 
 /* ===== header: include/render/drm_syncobj_merger.h ===== */
-#ifndef WLR_RENDER_DRM_SYNCOBJ_MERGER_H
-#define WLR_RENDER_DRM_SYNCOBJ_MERGER_H
 
 #include <wayland-server-core.h>
 
@@ -11058,7 +10745,6 @@ bool wlr_drm_syncobj_merger_add_sync_file(struct wlr_drm_syncobj_merger *merger,
 
 
 
-#endif
 
 
 /* ===== header: include/wlr/render/egl.h ===== */
@@ -11066,12 +10752,7 @@ bool wlr_drm_syncobj_merger_add_sync_file(struct wlr_drm_syncobj_merger *merger,
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_RENDER_EGL_H
-#define WLR_RENDER_EGL_H
 
 #ifndef EGL_NO_X11
 #define EGL_NO_X11
@@ -11095,7 +10776,6 @@ struct wlr_egl;
 
 
 
-#endif
 
 
 /* ===== header: include/wlr/util/region.h ===== */
@@ -11114,8 +10794,6 @@ struct wlr_egl;
  * deprecation schedule.
  */
 
-#ifndef WLR_UTIL_REGION_H
-#define WLR_UTIL_REGION_H
 
 #include <stdbool.h>
 #include <pixman.h>
@@ -11170,12 +10848,9 @@ void wlr_region_expand(pixman_region32_t *dst, const pixman_region32_t *src,
 bool wlr_region_confine(const pixman_region32_t *region, double x1, double y1, double x2,
 	double y2, double *x2_out, double *y2_out);
 
-#endif
 
 
 /* ===== header: include/render/egl.h ===== */
-#ifndef RENDER_EGL_H
-#define RENDER_EGL_H
 
 
 struct wlr_egl {
@@ -11294,7 +10969,6 @@ int wlr_egl_dup_fence_fd(struct wlr_egl *egl, EGLSyncKHR sync);
 
 bool wlr_egl_wait_sync(struct wlr_egl *egl, EGLSyncKHR sync);
 
-#endif
 
 
 /* ===== header: include/wlr/render/gles2.h ===== */
@@ -11302,12 +10976,7 @@ bool wlr_egl_wait_sync(struct wlr_egl *egl, EGLSyncKHR sync);
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_RENDER_GLES2_H
-#define WLR_RENDER_GLES2_H
 
 #include <GLES2/gl2.h>
 
@@ -11346,7 +11015,6 @@ bool wlr_render_timer_is_gles2(const struct wlr_render_timer *timer);
 bool wlr_texture_is_gles2(const struct wlr_texture *texture);
 
 
-#endif
 
 
 /* ===== header: include/wlr/render/interface.h ===== */
@@ -11354,12 +11022,7 @@ bool wlr_texture_is_gles2(const struct wlr_texture *texture);
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_RENDER_INTERFACE_H
-#define WLR_RENDER_INTERFACE_H
 
 #include <stdbool.h>
 #include <wayland-server-core.h>
@@ -11435,12 +11098,9 @@ void wlr_texture_read_pixels_options_get_src_box(
 void *wlr_texture_read_pixel_options_get_data(
 	const struct wlr_texture_read_pixels_options *options);
 
-#endif
 
 
 /* ===== header: include/render/gles2.h ===== */
-#ifndef RENDER_GLES2_H
-#define RENDER_GLES2_H
 
 #include <GLES2/gl2.h>
 #include <GLES2/gl2ext.h>
@@ -11605,7 +11265,6 @@ struct wlr_gles2_render_pass *begin_gles2_buffer_pass(struct wlr_gles2_buffer *b
 	struct wlr_egl_context *prev_ctx, struct wlr_gles2_render_timer *timer,
 	struct wlr_drm_syncobj_timeline *signal_timeline, uint64_t signal_point);
 
-#endif
 
 
 /* ===== header: amalgamate-build/render/gles2/shaders/common_vert_src.h ===== */
@@ -12816,12 +12475,7 @@ static const char tex_external_frag_src[] = {
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_RENDER_PIXMAN_H
-#define WLR_RENDER_PIXMAN_H
 
 #include <pixman.h>
 
@@ -12833,12 +12487,9 @@ bool wlr_texture_is_pixman(const struct wlr_texture *texture);
 
 
 
-#endif
 
 
 /* ===== header: include/render/pixman.h ===== */
-#ifndef RENDER_PIXMAN_H
-#define RENDER_PIXMAN_H
 
 
 struct wlr_pixman_pixel_format {
@@ -12895,7 +12546,6 @@ bool begin_pixman_data_ptr_access(struct wlr_buffer *buffer, pixman_image_t **im
 struct wlr_pixman_render_pass *begin_pixman_render_pass(
 	struct wlr_pixman_buffer *buffer);
 
-#endif
 
 
 /* ===== header: include/types/wlr_buffer.h ===== */
@@ -12974,12 +12624,7 @@ uint32_t buffer_get_drm_format(struct wlr_buffer *buffer);
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_TYPES_WLR_DRM_H
-#define WLR_TYPES_WLR_DRM_H
 
 #include <wayland-server-protocol.h>
 
@@ -13026,7 +12671,6 @@ struct wlr_drm_buffer *wlr_drm_buffer_try_from_resource(
 struct wlr_drm *wlr_drm_create(struct wl_display *display,
 	struct wlr_renderer *renderer);
 
-#endif
 
 
 /* ===== header: include/wlr/types/wlr_linux_dmabuf_v1.h ===== */
@@ -13034,12 +12678,7 @@ struct wlr_drm *wlr_drm_create(struct wl_display *display,
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_TYPES_WLR_LINUX_DMABUF_V1_H
-#define WLR_TYPES_WLR_LINUX_DMABUF_V1_H
 
 #include <stdint.h>
 #include <sys/stat.h>
@@ -13163,7 +12802,6 @@ struct wlr_linux_dmabuf_feedback_v1_init_options {
 bool wlr_linux_dmabuf_feedback_v1_init_with_options(struct wlr_linux_dmabuf_feedback_v1 *feedback,
 	const struct wlr_linux_dmabuf_feedback_v1_init_options *options);
 
-#endif
 
 
 /* ===== header: include/wlr/types/wlr_shm.h ===== */
@@ -13171,12 +12809,7 @@ bool wlr_linux_dmabuf_feedback_v1_init_with_options(struct wlr_linux_dmabuf_feed
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_TYPES_WLR_SHM_H
-#define WLR_TYPES_WLR_SHM_H
 
 #include <wayland-server-core.h>
 
@@ -13219,7 +12852,6 @@ struct wlr_shm *wlr_shm_create(struct wl_display *display, uint32_t version,
 struct wlr_shm *wlr_shm_create_with_renderer(struct wl_display *display,
 	uint32_t version, struct wlr_renderer *renderer);
 
-#endif
 
 
 #ifdef VULKAN
@@ -13228,12 +12860,7 @@ struct wlr_shm *wlr_shm_create_with_renderer(struct wl_display *display,
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_RENDER_VULKAN_H
-#define WLR_RENDER_VULKAN_H
 
 #include <vulkan/vulkan_core.h>
 
@@ -13256,7 +12883,6 @@ bool wlr_texture_is_vk(const struct wlr_texture *texture);
 
 
 
-#endif
 
 
 #endif /* VULKAN */
@@ -13266,12 +12892,7 @@ bool wlr_texture_is_vk(const struct wlr_texture *texture);
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_TYPES_WLR_COMPOSITOR_H
-#define WLR_TYPES_WLR_COMPOSITOR_H
 
 #include <pixman.h>
 #include <stdbool.h>
@@ -13829,7 +13450,6 @@ struct wlr_compositor *wlr_compositor_create(struct wl_display *display,
 void wlr_compositor_set_renderer(struct wlr_compositor *compositor,
 	struct wlr_renderer *renderer);
 
-#endif
 
 
 /* ===== header: include/wlr/types/wlr_seat.h ===== */
@@ -13837,12 +13457,7 @@ void wlr_compositor_set_renderer(struct wlr_compositor *compositor,
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_TYPES_WLR_SEAT_H
-#define WLR_TYPES_WLR_SEAT_H
 
 #include <time.h>
 #include <wayland-server-core.h>
@@ -14564,7 +14179,6 @@ struct wlr_seat_client *wlr_seat_client_from_pointer_resource(
 
 
 
-#endif
 
 
 /* ===== header: include/wlr/types/wlr_data_device.h ===== */
@@ -14572,12 +14186,7 @@ struct wlr_seat_client *wlr_seat_client_from_pointer_resource(
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_TYPES_WLR_DATA_DEVICE_H
-#define WLR_TYPES_WLR_DATA_DEVICE_H
 
 #include <wayland-server-core.h>
 
@@ -14825,12 +14434,9 @@ void wlr_data_source_dnd_finish(struct wlr_data_source *source);
 void wlr_data_source_dnd_action(struct wlr_data_source *source,
 	enum wl_data_device_manager_dnd_action action);
 
-#endif
 
 
 /* ===== header: include/types/wlr_data_device.h ===== */
-#ifndef TYPES_WLR_DATA_DEVICE_H
-#define TYPES_WLR_DATA_DEVICE_H
 
 #include <wayland-server-core.h>
 
@@ -14870,7 +14476,6 @@ struct wlr_seat_client *seat_client_from_data_device_resource(
  */
 void seat_client_send_selection(struct wlr_seat_client *seat_client);
 
-#endif
 
 
 /* ===== header: include/wlr/types/wlr_ext_image_capture_source_v1.h ===== */
@@ -14878,12 +14483,7 @@ void seat_client_send_selection(struct wlr_seat_client *seat_client);
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_TYPES_WLR_EXT_IMAGE_CAPTURE_SOURCE_V1_H
-#define WLR_TYPES_WLR_EXT_IMAGE_CAPTURE_SOURCE_V1_H
 
 #include <pixman.h>
 #include <wayland-server-core.h>
@@ -15010,7 +14610,6 @@ struct wlr_ext_image_capture_source_v1 *wlr_ext_image_capture_source_v1_create_w
 
 
 
-#endif
 
 
 /* ===== header: include/wlr/interfaces/wlr_ext_image_capture_source_v1.h ===== */
@@ -15018,12 +14617,7 @@ struct wlr_ext_image_capture_source_v1 *wlr_ext_image_capture_source_v1_create_w
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_INTERFACES_WLR_EXT_IMAGE_CAPTURE_SOURCE_V1_H
-#define WLR_INTERFACES_WLR_EXT_IMAGE_CAPTURE_SOURCE_V1_H
 
 #include <wayland-server-core.h>
 
@@ -15057,14 +14651,11 @@ void wlr_ext_image_capture_source_v1_cursor_init(struct wlr_ext_image_capture_so
 		const struct wlr_ext_image_capture_source_v1_interface *impl);
 void wlr_ext_image_capture_source_v1_cursor_finish(struct wlr_ext_image_capture_source_v1_cursor *source_cursor);
 
-#endif
 
 
 /* ===== header: amalgamate-build/protocol/ext-image-capture-source-v1-protocol.h ===== */
 /* Generated by wayland-scanner 1.26.0 */
 
-#ifndef EXT_IMAGE_CAPTURE_SOURCE_V1_SERVER_PROTOCOL_H
-#define EXT_IMAGE_CAPTURE_SOURCE_V1_SERVER_PROTOCOL_H
 
 #include <stdint.h>
 #include <stddef.h>
@@ -15298,7 +14889,6 @@ struct ext_foreign_toplevel_image_capture_source_manager_v1_interface {
 }
 #endif
 
-#endif
 
 
 /* ===== header: include/wlr/types/wlr_ext_foreign_toplevel_list_v1.h ===== */
@@ -15306,12 +14896,7 @@ struct ext_foreign_toplevel_image_capture_source_manager_v1_interface {
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_TYPES_WLR_FOREIGN_TOPLEVEL_LIST_V1_H
-#define WLR_TYPES_WLR_FOREIGN_TOPLEVEL_LIST_V1_H
 
 #include <wayland-server-core.h>
 
@@ -15377,7 +14962,6 @@ void wlr_ext_foreign_toplevel_handle_v1_update_state(
 struct wlr_ext_foreign_toplevel_handle_v1 *wlr_ext_foreign_toplevel_handle_v1_from_resource(
 	struct wl_resource *resource);
 
-#endif
 
 
 /* ===== header: include/wlr/types/wlr_ext_image_copy_capture_v1.h ===== */
@@ -15385,12 +14969,7 @@ struct wlr_ext_foreign_toplevel_handle_v1 *wlr_ext_foreign_toplevel_handle_v1_fr
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_TYPES_WLR_EXT_IMAGE_COPY_CAPTURE_V1_H
-#define WLR_TYPES_WLR_EXT_IMAGE_COPY_CAPTURE_V1_H
 
 #include <pixman.h>
 #include <wayland-server-protocol.h>
@@ -15467,7 +15046,6 @@ void wlr_ext_image_copy_capture_frame_v1_fail(struct wlr_ext_image_copy_capture_
 bool wlr_ext_image_copy_capture_frame_v1_copy_buffer(struct wlr_ext_image_copy_capture_frame_v1 *frame,
 	struct wlr_buffer *src, struct wlr_renderer *renderer);
 
-#endif
 
 
 /* ===== header: include/wlr/types/wlr_damage_ring.h ===== */
@@ -15475,12 +15053,7 @@ bool wlr_ext_image_copy_capture_frame_v1_copy_buffer(struct wlr_ext_image_copy_c
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_TYPES_WLR_DAMAGE_RING_H
-#define WLR_TYPES_WLR_DAMAGE_RING_H
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -15544,7 +15117,6 @@ void wlr_damage_ring_add_whole(struct wlr_damage_ring *ring);
 void wlr_damage_ring_rotate_buffer(struct wlr_damage_ring *ring,
 	struct wlr_buffer *buffer, pixman_region32_t *damage);
 
-#endif
 
 
 /* ===== header: include/wlr/types/wlr_scene.h ===== */
@@ -15552,12 +15124,7 @@ void wlr_damage_ring_rotate_buffer(struct wlr_damage_ring *ring,
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_TYPES_WLR_SCENE_H
-#define WLR_TYPES_WLR_SCENE_H
 
 /**
  * The scene-graph API provides a declarative way to display surfaces. The
@@ -16250,12 +15817,9 @@ void wlr_scene_layer_surface_v1_configure(
 struct wlr_scene_tree *wlr_scene_drag_icon_create(
 	struct wlr_scene_tree *parent, struct wlr_drag_icon *drag_icon);
 
-#endif
 
 
 /* ===== header: include/types/wlr_scene.h ===== */
-#ifndef TYPES_WLR_SCENE_H
-#define TYPES_WLR_SCENE_H
 
 
 struct wlr_scene *scene_node_get_root(struct wlr_scene_node *node);
@@ -16272,12 +15836,9 @@ bool scene_nodes_in_box(struct wlr_scene_node *node, struct wlr_box *box,
 
 void scene_surface_set_clip(struct wlr_scene_surface *surface, struct wlr_box *clip);
 
-#endif
 
 
 /* ===== header: include/util/global.h ===== */
-#ifndef UTIL_GLOBAL_H
-#define UTIL_GLOBAL_H
 
 #include <wayland-server-core.h>
 
@@ -16289,7 +15850,6 @@ void scene_surface_set_clip(struct wlr_scene_surface *surface, struct wlr_box *c
  */
 void wlr_global_destroy_safe(struct wl_global *global);
 
-#endif
 
 
 /* ===== header: include/wlr/util/edges.h ===== */
@@ -16308,8 +15868,6 @@ void wlr_global_destroy_safe(struct wl_global *global);
  * deprecation schedule.
  */
 
-#ifndef WLR_UTIL_EDGES_H
-#define WLR_UTIL_EDGES_H
 
 enum wlr_edges {
 	WLR_EDGE_NONE = 0,
@@ -16319,14 +15877,11 @@ enum wlr_edges {
 	WLR_EDGE_RIGHT = 1 << 3,
 };
 
-#endif
 
 
 /* ===== header: amalgamate-build/protocol/wlr-layer-shell-unstable-v1-protocol.h ===== */
 /* Generated by wayland-scanner 1.26.0 */
 
-#ifndef WLR_LAYER_SHELL_UNSTABLE_V1_SERVER_PROTOCOL_H
-#define WLR_LAYER_SHELL_UNSTABLE_V1_SERVER_PROTOCOL_H
 
 #include <stdint.h>
 #include <stddef.h>
@@ -17037,7 +16592,6 @@ zwlr_layer_surface_v1_send_closed(struct wl_resource *resource_)
 }
 #endif
 
-#endif
 
 
 /* ===== header: include/wlr/types/wlr_layer_shell_v1.h ===== */
@@ -17045,12 +16599,7 @@ zwlr_layer_surface_v1_send_closed(struct wl_resource *resource_)
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_TYPES_WLR_LAYER_SHELL_V1_H
-#define WLR_TYPES_WLR_LAYER_SHELL_V1_H
 
 #include <stdbool.h>
 #include <stdint.h>
@@ -17215,7 +16764,6 @@ struct wlr_layer_surface_v1 *wlr_layer_surface_v1_from_resource(
  */
 enum wlr_edges wlr_layer_surface_v1_get_exclusive_edge(struct wlr_layer_surface_v1 *surface);
 
-#endif
 
 
 /* ===== header: include/wlr/types/wlr_output_layout.h ===== */
@@ -17223,12 +16771,7 @@ enum wlr_edges wlr_layer_surface_v1_get_exclusive_edge(struct wlr_layer_surface_
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_TYPES_WLR_OUTPUT_LAYOUT_H
-#define WLR_TYPES_WLR_OUTPUT_LAYOUT_H
 
 #include <stdbool.h>
 #include <wayland-util.h>
@@ -17378,7 +16921,6 @@ struct wlr_output *wlr_output_layout_farthest_output(
 	struct wlr_output_layout *layout, enum wlr_direction direction,
 	struct wlr_output *reference, double ref_lx, double ref_ly);
 
-#endif
 
 
 /* ===== header: include/wlr/types/wlr_subcompositor.h ===== */
@@ -17386,12 +16928,7 @@ struct wlr_output *wlr_output_layout_farthest_output(
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_TYPES_WLR_SUBCOMPOSITOR_H
-#define WLR_TYPES_WLR_SUBCOMPOSITOR_H
 
 #include <stdbool.h>
 #include <stdint.h>
@@ -17461,7 +16998,6 @@ struct wlr_subsurface *wlr_subsurface_try_from_wlr_surface(
 
 struct wlr_subcompositor *wlr_subcompositor_create(struct wl_display *display);
 
-#endif
 
 
 /* ===== header: include/wlr/types/wlr_alpha_modifier_v1.h ===== */
@@ -17469,12 +17005,7 @@ struct wlr_subcompositor *wlr_subcompositor_create(struct wl_display *display);
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_TYPES_WLR_ALPHA_MODIFIER_V1_H
-#define WLR_TYPES_WLR_ALPHA_MODIFIER_V1_H
 
 #include <wayland-server-core.h>
 
@@ -17497,7 +17028,6 @@ struct wlr_alpha_modifier_v1 *wlr_alpha_modifier_v1_create(struct wl_display *di
 const struct wlr_alpha_modifier_surface_v1_state *wlr_alpha_modifier_v1_get_surface_state(
 	struct wlr_surface *surface);
 
-#endif
 
 
 /* ===== header: include/wlr/types/wlr_color_management_v1.h ===== */
@@ -17505,12 +17035,7 @@ const struct wlr_alpha_modifier_surface_v1_state *wlr_alpha_modifier_v1_get_surf
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_TYPES_WLR_COLOR_MANAGEMENT_V1_H
-#define WLR_TYPES_WLR_COLOR_MANAGEMENT_V1_H
 
 #include <wayland-server-core.h>
 #include <wayland-protocols/color-management-v1-enum.h>
@@ -17636,7 +17161,6 @@ wlr_color_manager_v1_transfer_function_list_from_renderer(struct wlr_renderer *r
 enum wp_color_manager_v1_primaries *
 wlr_color_manager_v1_primaries_list_from_renderer(struct wlr_renderer *renderer, size_t *len);
 
-#endif
 
 
 /* ===== header: include/wlr/types/wlr_color_representation_v1.h ===== */
@@ -17644,12 +17168,7 @@ wlr_color_manager_v1_primaries_list_from_renderer(struct wlr_renderer *renderer,
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_TYPES_WLR_COLOR_REPRESENTATION_V1_H
-#define WLR_TYPES_WLR_COLOR_REPRESENTATION_V1_H
 
 #include <wayland-server-core.h>
 #include <wayland-protocols/color-representation-v1-enum.h>
@@ -17731,7 +17250,6 @@ enum wlr_color_range wlr_color_representation_v1_color_range_to_wlr(
 	enum wp_color_representation_surface_v1_range wp_val);
 
 
-#endif // WLR_TYPES_WLR_COLOR_REPRESENTATION_V1_H
 
 
 /* ===== header: include/wlr/types/wlr_fractional_scale_v1.h ===== */
@@ -17739,12 +17257,7 @@ enum wlr_color_range wlr_color_representation_v1_color_range_to_wlr(
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_TYPES_WLR_FRACTIONAL_SCALE_V1_H
-#define WLR_TYPES_WLR_FRACTIONAL_SCALE_V1_H
 
 #include <wayland-server-core.h>
 
@@ -17768,7 +17281,6 @@ void wlr_fractional_scale_v1_notify_scale(
 struct wlr_fractional_scale_manager_v1 *wlr_fractional_scale_manager_v1_create(
 		struct wl_display *display, uint32_t version);
 
-#endif
 
 
 /* ===== header: include/wlr/types/wlr_linux_drm_syncobj_v1.h ===== */
@@ -17776,12 +17288,7 @@ struct wlr_fractional_scale_manager_v1 *wlr_fractional_scale_manager_v1_create(
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_TYPES_WLR_LINUX_DRM_SYNCOBJ_V1_H
-#define WLR_TYPES_WLR_LINUX_DRM_SYNCOBJ_V1_H
 
 #include <wayland-server-core.h>
 
@@ -17849,7 +17356,6 @@ bool wlr_linux_drm_syncobj_v1_state_add_release_point(
 
 
 
-#endif
 
 
 /* ===== header: include/wlr/types/wlr_presentation_time.h ===== */
@@ -17857,12 +17363,7 @@ bool wlr_linux_drm_syncobj_v1_state_add_release_point(
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_TYPES_WLR_PRESENTATION_TIME_H
-#define WLR_TYPES_WLR_PRESENTATION_TIME_H
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -17961,7 +17462,6 @@ void wlr_presentation_surface_textured_on_output(struct wlr_surface *surface,
 void wlr_presentation_surface_scanned_out_on_output(struct wlr_surface *surface,
 	struct wlr_output *output);
 
-#endif
 
 
 /* ===== header: include/wlr/types/wlr_single_pixel_buffer_v1.h ===== */
@@ -17969,12 +17469,7 @@ void wlr_presentation_surface_scanned_out_on_output(struct wlr_surface *surface,
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_TYPES_WLR_SINGLE_PIXEL_BUFFER_V1_H
-#define WLR_TYPES_WLR_SINGLE_PIXEL_BUFFER_V1_H
 
 #include <wayland-server-core.h>
 
@@ -17990,7 +17485,6 @@ struct wlr_single_pixel_buffer_manager_v1 {
 struct wlr_single_pixel_buffer_manager_v1 *wlr_single_pixel_buffer_manager_v1_create(
 	struct wl_display *display);
 
-#endif
 
 
 #ifdef XWAYLAND
@@ -17999,12 +17493,7 @@ struct wlr_single_pixel_buffer_manager_v1 *wlr_single_pixel_buffer_manager_v1_cr
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_XWAYLAND_XWAYLAND_H
-#define WLR_XWAYLAND_XWAYLAND_H
 
 #include <pixman.h>
 #include <stdbool.h>
@@ -18430,14 +17919,11 @@ bool wlr_xwayland_surface_fetch_icon(
 xcb_connection_t *wlr_xwayland_get_xwm_connection(
 	struct wlr_xwayland *wlr_xwayland);
 
-#endif
 
 
 #endif /* XWAYLAND */
 
 /* ===== header: include/wlr/types/wlr_gamma_control_v1.h ===== */
-#ifndef WLR_TYPES_WLR_GAMMA_CONTROL_V1_H
-#define WLR_TYPES_WLR_GAMMA_CONTROL_V1_H
 
 #include <wayland-server-core.h>
 
@@ -18495,12 +17981,9 @@ struct wlr_color_transform *wlr_gamma_control_v1_get_color_transform(
 	struct wlr_gamma_control_v1 *gamma_control);
 void wlr_gamma_control_v1_send_failed_and_destroy(struct wlr_gamma_control_v1 *gamma_control);
 
-#endif
 
 
 /* ===== header: include/util/array.h ===== */
-#ifndef UTIL_ARRAY_H
-#define UTIL_ARRAY_H
 
 #include <stdlib.h>
 #include <stdbool.h>
@@ -18516,7 +17999,6 @@ void array_remove_at(struct wl_array *arr, size_t offset, size_t size);
  */
 bool array_realloc(struct wl_array *arr, size_t size);
 
-#endif
 
 
 /* ===== header: include/wlr/types/wlr_xdg_shell.h ===== */
@@ -18524,12 +18006,7 @@ bool array_realloc(struct wl_array *arr, size_t size);
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_TYPES_WLR_XDG_SHELL_H
-#define WLR_TYPES_WLR_XDG_SHELL_H
 
 #include <wayland-server-core.h>
 #include <wayland-protocols/xdg-shell-enum.h>
@@ -19050,7 +18527,6 @@ struct wlr_xdg_toplevel *wlr_xdg_toplevel_try_from_wlr_surface(struct wlr_surfac
  */
 uint32_t wlr_xdg_surface_schedule_configure(struct wlr_xdg_surface *surface);
 
-#endif
 
 
 /* ===== header: include/wlr/types/wlr_primary_selection.h ===== */
@@ -19058,12 +18534,7 @@ uint32_t wlr_xdg_surface_schedule_configure(struct wlr_xdg_surface *surface);
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_TYPES_WLR_PRIMARY_SELECTION_H
-#define WLR_TYPES_WLR_PRIMARY_SELECTION_H
 
 #include <wayland-server-core.h>
 
@@ -19120,12 +18591,9 @@ void wlr_seat_request_set_primary_selection(struct wlr_seat *seat,
 void wlr_seat_set_primary_selection(struct wlr_seat *seat,
 	struct wlr_primary_selection_source *source, uint32_t serial);
 
-#endif
 
 
 /* ===== header: include/types/wlr_seat.h ===== */
-#ifndef TYPES_WLR_SEAT_H
-#define TYPES_WLR_SEAT_H
 
 #include <wayland-server-core.h>
 
@@ -19155,14 +18623,11 @@ void seat_client_create_inert_touch(struct wl_client *client,
 		uint32_t version, uint32_t id);
 void seat_client_destroy_touch(struct wl_resource *resource);
 
-#endif
 
 
 /* ===== header: amalgamate-build/protocol/alpha-modifier-v1-protocol.h ===== */
 /* Generated by wayland-scanner 1.26.0 */
 
-#ifndef ALPHA_MODIFIER_V1_SERVER_PROTOCOL_H
-#define ALPHA_MODIFIER_V1_SERVER_PROTOCOL_H
 
 #include <stdint.h>
 #include <stddef.h>
@@ -19390,14 +18855,11 @@ struct wp_alpha_modifier_surface_v1_interface {
 }
 #endif
 
-#endif
 
 
 /* ===== header: amalgamate-build/protocol/color-management-v1-protocol.h ===== */
 /* Generated by wayland-scanner 1.26.0 */
 
-#ifndef COLOR_MANAGEMENT_V1_SERVER_PROTOCOL_H
-#define COLOR_MANAGEMENT_V1_SERVER_PROTOCOL_H
 
 #include <stdint.h>
 #include <stddef.h>
@@ -21926,12 +21388,9 @@ struct wp_image_description_reference_v1_interface {
 }
 #endif
 
-#endif
 
 
 /* ===== header: include/util/mem.h ===== */
-#ifndef UTIL_MEM_H
-#define UTIL_MEM_H
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -21943,14 +21402,11 @@ struct wp_image_description_reference_v1_interface {
  */
 bool memdup(void *out, const void *src, size_t size);
 
-#endif // UTIL_MEM_H
 
 
 /* ===== header: amalgamate-build/protocol/color-representation-v1-protocol.h ===== */
 /* Generated by wayland-scanner 1.26.0 */
 
-#ifndef COLOR_REPRESENTATION_V1_SERVER_PROTOCOL_H
-#define COLOR_REPRESENTATION_V1_SERVER_PROTOCOL_H
 
 #include <stdint.h>
 #include <stddef.h>
@@ -22632,12 +22088,9 @@ struct wp_color_representation_surface_v1_interface {
 }
 #endif
 
-#endif
 
 
 /* ===== header: include/types/wlr_region.h ===== */
-#ifndef TYPES_WLR_REGION_H
-#define TYPES_WLR_REGION_H
 
 #include <stdint.h>
 
@@ -22649,18 +22102,14 @@ struct wl_client;
 struct wl_resource *region_create(struct wl_client *client,
 	uint32_t version, uint32_t id);
 
-#endif
 
 
 /* ===== header: include/types/wlr_subcompositor.h ===== */
-#ifndef TYPES_WLR_SUBCOMPOSITOR_H
-#define TYPES_WLR_SUBCOMPOSITOR_H
 
 
 void subsurface_consider_map(struct wlr_subsurface *subsurface);
 void subsurface_handle_parent_commit(struct wlr_subsurface *subsurface);
 
-#endif
 
 
 /* ===== header: include/wlr/types/wlr_cursor.h ===== */
@@ -22668,12 +22117,7 @@ void subsurface_handle_parent_commit(struct wlr_subsurface *subsurface);
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_TYPES_WLR_CURSOR_H
-#define WLR_TYPES_WLR_CURSOR_H
 
 #include <wayland-server-core.h>
 
@@ -22846,7 +22290,6 @@ void wlr_cursor_map_input_to_output(struct wlr_cursor *cur,
 void wlr_cursor_map_input_to_region(struct wlr_cursor *cur,
 	struct wlr_input_device *dev, const struct wlr_box *box);
 
-#endif
 
 
 /* ===== header: include/wlr/types/wlr_cursor_shape_v1.h ===== */
@@ -22854,12 +22297,7 @@ void wlr_cursor_map_input_to_region(struct wlr_cursor *cur,
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_TYPES_WLR_CURSOR_SHAPE_V1_H
-#define WLR_TYPES_WLR_CURSOR_SHAPE_V1_H
 
 #include <wayland-server-core.h>
 #include <wayland-protocols/cursor-shape-v1-enum.h>
@@ -22904,14 +22342,11 @@ struct wlr_cursor_shape_manager_v1 *wlr_cursor_shape_manager_v1_create(
 
 
 
-#endif
 
 
 /* ===== header: amalgamate-build/protocol/cursor-shape-v1-protocol.h ===== */
 /* Generated by wayland-scanner 1.26.0 */
 
-#ifndef CURSOR_SHAPE_V1_SERVER_PROTOCOL_H
-#define CURSOR_SHAPE_V1_SERVER_PROTOCOL_H
 
 #include <stdint.h>
 #include <stddef.h>
@@ -23399,7 +22834,6 @@ struct wp_cursor_shape_device_v1_interface {
 }
 #endif
 
-#endif
 
 
 /* ===== header: include/wlr/types/wlr_data_control_v1.h ===== */
@@ -23407,12 +22841,7 @@ struct wp_cursor_shape_device_v1_interface {
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_TYPES_WLR_DATA_CONTROL_V1_H
-#define WLR_TYPES_WLR_DATA_CONTROL_V1_H
 
 #include <wayland-server-core.h>
 
@@ -23458,14 +22887,11 @@ struct wlr_data_control_manager_v1 *wlr_data_control_manager_v1_create(
 void wlr_data_control_device_v1_destroy(
 	struct wlr_data_control_device_v1 *device);
 
-#endif
 
 
 /* ===== header: amalgamate-build/protocol/wlr-data-control-unstable-v1-protocol.h ===== */
 /* Generated by wayland-scanner 1.26.0 */
 
-#ifndef WLR_DATA_CONTROL_UNSTABLE_V1_SERVER_PROTOCOL_H
-#define WLR_DATA_CONTROL_UNSTABLE_V1_SERVER_PROTOCOL_H
 
 #include <stdint.h>
 #include <stddef.h>
@@ -23969,14 +23395,11 @@ zwlr_data_control_offer_v1_send_offer(struct wl_resource *resource_, const char 
 }
 #endif
 
-#endif
 
 
 /* ===== header: amalgamate-build/protocol/drm-protocol.h ===== */
 /* Generated by wayland-scanner 1.26.0 */
 
-#ifndef DRM_SERVER_PROTOCOL_H
-#define DRM_SERVER_PROTOCOL_H
 
 #include <stdint.h>
 #include <stddef.h>
@@ -24296,7 +23719,6 @@ wl_drm_send_capabilities(struct wl_resource *resource_, uint32_t value)
 }
 #endif
 
-#endif
 
 
 /* ===== header: include/wlr/types/wlr_drm_lease_v1.h ===== */
@@ -24304,12 +23726,7 @@ wl_drm_send_capabilities(struct wl_resource *resource_, uint32_t value)
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_TYPES_WLR_DRM_LEASE_V1_H
-#define WLR_TYPES_WLR_DRM_LEASE_V1_H
 
 #include <wayland-server-core.h>
 
@@ -24447,14 +23864,11 @@ void wlr_drm_lease_request_v1_reject(struct wlr_drm_lease_request_v1 *request);
 
 
 
-#endif
 
 
 /* ===== header: amalgamate-build/protocol/drm-lease-v1-protocol.h ===== */
 /* Generated by wayland-scanner 1.26.0 */
 
-#ifndef DRM_LEASE_V1_SERVER_PROTOCOL_H
-#define DRM_LEASE_V1_SERVER_PROTOCOL_H
 
 #include <stdint.h>
 #include <stddef.h>
@@ -25016,7 +24430,6 @@ wp_drm_lease_v1_send_finished(struct wl_resource *resource_)
 }
 #endif
 
-#endif
 
 
 /* ===== header: include/wlr/types/wlr_export_dmabuf_v1.h ===== */
@@ -25024,12 +24437,7 @@ wp_drm_lease_v1_send_finished(struct wl_resource *resource_)
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_TYPES_WLR_EXPORT_DMABUF_V1_H
-#define WLR_TYPES_WLR_EXPORT_DMABUF_V1_H
 
 #include <stdbool.h>
 #include <wayland-server-core.h>
@@ -25065,14 +24473,11 @@ struct wlr_export_dmabuf_frame_v1 {
 struct wlr_export_dmabuf_manager_v1 *wlr_export_dmabuf_manager_v1_create(
 	struct wl_display *display);
 
-#endif
 
 
 /* ===== header: amalgamate-build/protocol/wlr-export-dmabuf-unstable-v1-protocol.h ===== */
 /* Generated by wayland-scanner 1.26.0 */
 
-#ifndef WLR_EXPORT_DMABUF_UNSTABLE_V1_SERVER_PROTOCOL_H
-#define WLR_EXPORT_DMABUF_UNSTABLE_V1_SERVER_PROTOCOL_H
 
 #include <stdint.h>
 #include <stddef.h>
@@ -25394,7 +24799,6 @@ zwlr_export_dmabuf_frame_v1_send_cancel(struct wl_resource *resource_, uint32_t 
 }
 #endif
 
-#endif
 
 
 /* ===== header: include/wlr/types/wlr_ext_data_control_v1.h ===== */
@@ -25402,12 +24806,7 @@ zwlr_export_dmabuf_frame_v1_send_cancel(struct wl_resource *resource_, uint32_t 
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_TYPES_WLR_EXT_DATA_CONTROL_V1_H
-#define WLR_TYPES_WLR_EXT_DATA_CONTROL_V1_H
 
 #include <wayland-server-core.h>
 
@@ -25447,14 +24846,11 @@ struct wlr_ext_data_control_manager_v1 *wlr_ext_data_control_manager_v1_create(
 void wlr_ext_data_control_device_v1_destroy(
 	struct wlr_ext_data_control_device_v1 *device);
 
-#endif
 
 
 /* ===== header: amalgamate-build/protocol/ext-data-control-v1-protocol.h ===== */
 /* Generated by wayland-scanner 1.26.0 */
 
-#ifndef EXT_DATA_CONTROL_V1_SERVER_PROTOCOL_H
-#define EXT_DATA_CONTROL_V1_SERVER_PROTOCOL_H
 
 #include <stdint.h>
 #include <stddef.h>
@@ -25954,14 +25350,11 @@ ext_data_control_offer_v1_send_offer(struct wl_resource *resource_, const char *
 }
 #endif
 
-#endif
 
 
 /* ===== header: amalgamate-build/protocol/ext-foreign-toplevel-list-v1-protocol.h ===== */
 /* Generated by wayland-scanner 1.26.0 */
 
-#ifndef EXT_FOREIGN_TOPLEVEL_LIST_V1_SERVER_PROTOCOL_H
-#define EXT_FOREIGN_TOPLEVEL_LIST_V1_SERVER_PROTOCOL_H
 
 #include <stdint.h>
 #include <stddef.h>
@@ -26301,12 +25694,9 @@ ext_foreign_toplevel_handle_v1_send_identifier(struct wl_resource *resource_, co
 }
 #endif
 
-#endif
 
 
 /* ===== header: include/util/token.h ===== */
-#ifndef UTIL_TOKEN_H
-#define UTIL_TOKEN_H
 
 #include <stdbool.h>
 
@@ -26320,14 +25710,11 @@ ext_foreign_toplevel_handle_v1_send_identifier(struct wl_resource *resource_, co
  */
 bool generate_token(char out[static TOKEN_SIZE]);
 
-#endif
 
 
 /* ===== header: amalgamate-build/protocol/ext-image-copy-capture-v1-protocol.h ===== */
 /* Generated by wayland-scanner 1.26.0 */
 
-#ifndef EXT_IMAGE_COPY_CAPTURE_V1_SERVER_PROTOCOL_H
-#define EXT_IMAGE_COPY_CAPTURE_V1_SERVER_PROTOCOL_H
 
 #include <stdint.h>
 #include <stddef.h>
@@ -27139,7 +26526,6 @@ ext_image_copy_capture_cursor_session_v1_send_hotspot(struct wl_resource *resour
 }
 #endif
 
-#endif
 
 
 /* ===== header: include/wlr/types/wlr_ext_workspace_v1.h ===== */
@@ -27147,12 +26533,7 @@ ext_image_copy_capture_cursor_session_v1_send_hotspot(struct wl_resource *resour
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_TYPES_WLR_EXT_WORKSPACE_V1_H
-#define WLR_TYPES_WLR_EXT_WORKSPACE_V1_H
 
 #include <wayland-server-core.h>
 #include <wayland-protocols/ext-workspace-v1-enum.h>
@@ -27282,14 +26663,11 @@ void wlr_ext_workspace_handle_v1_set_active(
 
 
 
-#endif
 
 
 /* ===== header: amalgamate-build/protocol/ext-workspace-v1-protocol.h ===== */
 /* Generated by wayland-scanner 1.26.0 */
 
-#ifndef EXT_WORKSPACE_V1_SERVER_PROTOCOL_H
-#define EXT_WORKSPACE_V1_SERVER_PROTOCOL_H
 
 #include <stdint.h>
 #include <stddef.h>
@@ -27988,7 +27366,6 @@ ext_workspace_handle_v1_send_removed(struct wl_resource *resource_)
 }
 #endif
 
-#endif
 
 
 /* ===== header: include/wlr/types/wlr_fixes.h ===== */
@@ -27996,12 +27373,7 @@ ext_workspace_handle_v1_send_removed(struct wl_resource *resource_)
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_TYPES_WLR_FIXES_H
-#define WLR_TYPES_WLR_FIXES_H
 
 #include <wayland-server-core.h>
 
@@ -28019,7 +27391,6 @@ struct wlr_fixes {
 
 struct wlr_fixes *wlr_fixes_create(struct wl_display *display, uint32_t version);
 
-#endif
 
 
 /* ===== header: include/wlr/types/wlr_foreign_toplevel_management_v1.h ===== */
@@ -28027,12 +27398,7 @@ struct wlr_fixes *wlr_fixes_create(struct wl_display *display, uint32_t version)
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_TYPES_WLR_FOREIGN_TOPLEVEL_MANAGEMENT_V1_H
-#define WLR_TYPES_WLR_FOREIGN_TOPLEVEL_MANAGEMENT_V1_H
 
 #include <wayland-server-core.h>
 
@@ -28193,14 +27559,11 @@ void wlr_foreign_toplevel_handle_v1_set_parent(
 	struct wlr_foreign_toplevel_handle_v1 *parent);
 
 
-#endif
 
 
 /* ===== header: amalgamate-build/protocol/wlr-foreign-toplevel-management-unstable-v1-protocol.h ===== */
 /* Generated by wayland-scanner 1.26.0 */
 
-#ifndef WLR_FOREIGN_TOPLEVEL_MANAGEMENT_UNSTABLE_V1_SERVER_PROTOCOL_H
-#define WLR_FOREIGN_TOPLEVEL_MANAGEMENT_UNSTABLE_V1_SERVER_PROTOCOL_H
 
 #include <stdint.h>
 #include <stddef.h>
@@ -28748,14 +28111,11 @@ zwlr_foreign_toplevel_handle_v1_send_identifier(struct wl_resource *resource_, c
 }
 #endif
 
-#endif
 
 
 /* ===== header: amalgamate-build/protocol/fractional-scale-v1-protocol.h ===== */
 /* Generated by wayland-scanner 1.26.0 */
 
-#ifndef FRACTIONAL_SCALE_V1_SERVER_PROTOCOL_H
-#define FRACTIONAL_SCALE_V1_SERVER_PROTOCOL_H
 
 #include <stdint.h>
 #include <stddef.h>
@@ -28960,14 +28320,11 @@ wp_fractional_scale_v1_send_preferred_scale(struct wl_resource *resource_, uint3
 }
 #endif
 
-#endif
 
 
 /* ===== header: amalgamate-build/protocol/wlr-gamma-control-unstable-v1-protocol.h ===== */
 /* Generated by wayland-scanner 1.26.0 */
 
-#ifndef WLR_GAMMA_CONTROL_UNSTABLE_V1_SERVER_PROTOCOL_H
-#define WLR_GAMMA_CONTROL_UNSTABLE_V1_SERVER_PROTOCOL_H
 
 #include <stdint.h>
 #include <stddef.h>
@@ -29217,12 +28574,9 @@ zwlr_gamma_control_v1_send_failed(struct wl_resource *resource_)
 }
 #endif
 
-#endif
 
 
 /* ===== header: include/interfaces/wlr_input_device.h ===== */
-#ifndef INTERFACES_INPUT_DEVICE_H
-#define INTERFACES_INPUT_DEVICE_H
 
 
 /**
@@ -29239,7 +28593,6 @@ void wlr_input_device_init(struct wlr_input_device *wlr_device,
  */
 void wlr_input_device_finish(struct wlr_input_device *wlr_device);
 
-#endif
 
 
 /* ===== header: include/wlr/types/wlr_input_method_v2.h ===== */
@@ -29247,12 +28600,7 @@ void wlr_input_device_finish(struct wlr_input_device *wlr_device);
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_TYPES_WLR_INPUT_METHOD_V2_H
-#define WLR_TYPES_WLR_INPUT_METHOD_V2_H
 #include <stdint.h>
 #include <wayland-server-core.h>
 
@@ -29389,14 +28737,11 @@ void wlr_input_method_keyboard_grab_v2_set_keyboard(
 void wlr_input_method_keyboard_grab_v2_destroy(
 	struct wlr_input_method_keyboard_grab_v2 *keyboard_grab);
 
-#endif
 
 
 /* ===== header: amalgamate-build/protocol/input-method-unstable-v2-protocol.h ===== */
 /* Generated by wayland-scanner 1.26.0 */
 
-#ifndef INPUT_METHOD_UNSTABLE_V2_SERVER_PROTOCOL_H
-#define INPUT_METHOD_UNSTABLE_V2_SERVER_PROTOCOL_H
 
 #include <stdint.h>
 #include <stddef.h>
@@ -30089,7 +29434,6 @@ struct zwp_input_method_manager_v2_interface {
 }
 #endif
 
-#endif
 
 
 /* ===== header: include/types/wlr_keyboard.h ===== */
@@ -30103,8 +29447,6 @@ void keyboard_led_update(struct wlr_keyboard *keyboard);
 
 
 /* ===== header: include/util/set.h ===== */
-#ifndef UTIL_SET_H
-#define UTIL_SET_H
 
 #include <stdint.h>
 #include <stdbool.h>
@@ -30130,7 +29472,6 @@ ssize_t set_add(uint32_t values[], size_t *len, size_t cap, uint32_t target);
  */
 ssize_t set_remove(uint32_t values[], size_t *len, size_t cap, uint32_t target);
 
-#endif
 
 
 /* ===== header: include/wlr/types/wlr_keyboard_group.h ===== */
@@ -30138,12 +29479,7 @@ ssize_t set_remove(uint32_t values[], size_t *len, size_t cap, uint32_t target);
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_TYPES_WLR_KEYBOARD_GROUP_H
-#define WLR_TYPES_WLR_KEYBOARD_GROUP_H
 
 #include <wayland-server-core.h>
 
@@ -30190,14 +29526,11 @@ bool wlr_keyboard_group_add_keyboard(struct wlr_keyboard_group *group,
 
 void wlr_keyboard_group_destroy(struct wlr_keyboard_group *group);
 
-#endif
 
 
 /* ===== header: amalgamate-build/protocol/linux-dmabuf-v1-protocol.h ===== */
 /* Generated by wayland-scanner 1.26.0 */
 
-#ifndef LINUX_DMABUF_V1_SERVER_PROTOCOL_H
-#define LINUX_DMABUF_V1_SERVER_PROTOCOL_H
 
 #include <stdint.h>
 #include <stddef.h>
@@ -31162,14 +30495,11 @@ zwp_linux_dmabuf_feedback_v1_send_tranche_flags(struct wl_resource *resource_, u
 }
 #endif
 
-#endif
 
 
 /* ===== header: amalgamate-build/protocol/linux-drm-syncobj-v1-protocol.h ===== */
 /* Generated by wayland-scanner 1.26.0 */
 
-#ifndef LINUX_DRM_SYNCOBJ_V1_SERVER_PROTOCOL_H
-#define LINUX_DRM_SYNCOBJ_V1_SERVER_PROTOCOL_H
 
 #include <stdint.h>
 #include <stddef.h>
@@ -31637,7 +30967,6 @@ struct wp_linux_drm_syncobj_surface_v1_interface {
 }
 #endif
 
-#endif
 
 
 /* ===== header: include/wlr/types/wlr_output_management_v1.h ===== */
@@ -31645,12 +30974,7 @@ struct wp_linux_drm_syncobj_surface_v1_interface {
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_TYPES_WLR_OUTPUT_MANAGEMENT_V1_H
-#define WLR_TYPES_WLR_OUTPUT_MANAGEMENT_V1_H
 
 #include <stdbool.h>
 #include <wayland-server-core.h>
@@ -31804,14 +31128,11 @@ void wlr_output_head_v1_state_apply(
 
 
 
-#endif
 
 
 /* ===== header: amalgamate-build/protocol/wlr-output-management-unstable-v1-protocol.h ===== */
 /* Generated by wayland-scanner 1.26.0 */
 
-#ifndef WLR_OUTPUT_MANAGEMENT_UNSTABLE_V1_SERVER_PROTOCOL_H
-#define WLR_OUTPUT_MANAGEMENT_UNSTABLE_V1_SERVER_PROTOCOL_H
 
 #include <stdint.h>
 #include <stddef.h>
@@ -32833,14 +32154,11 @@ struct zwlr_output_configuration_head_v1_interface {
 }
 #endif
 
-#endif
 
 
 /* ===== header: amalgamate-build/protocol/wlr-output-power-management-unstable-v1-protocol.h ===== */
 /* Generated by wayland-scanner 1.26.0 */
 
-#ifndef WLR_OUTPUT_POWER_MANAGEMENT_UNSTABLE_V1_SERVER_PROTOCOL_H
-#define WLR_OUTPUT_POWER_MANAGEMENT_UNSTABLE_V1_SERVER_PROTOCOL_H
 
 #include <stdint.h>
 #include <stddef.h>
@@ -33106,12 +32424,9 @@ zwlr_output_power_v1_send_failed(struct wl_resource *resource_)
 }
 #endif
 
-#endif
 
 
 /* ===== header: include/wlr/types/wlr_output_power_management_v1.h ===== */
-#ifndef WLR_TYPES_WLR_OUTPUT_POWER_MANAGEMENT_V1_H
-#define WLR_TYPES_WLR_OUTPUT_POWER_MANAGEMENT_V1_H
 
 #include <wayland-server-core.h>
 
@@ -33153,7 +32468,6 @@ struct wlr_output_power_v1_set_mode_event {
 struct wlr_output_power_manager_v1 *wlr_output_power_manager_v1_create(
 	struct wl_display *display);
 
-#endif
 
 
 /* ===== header: include/wlr/types/wlr_pointer_constraints_v1.h ===== */
@@ -33161,12 +32475,7 @@ struct wlr_output_power_manager_v1 *wlr_output_power_manager_v1_create(
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_TYPES_WLR_POINTER_CONSTRAINTS_V1_H
-#define WLR_TYPES_WLR_POINTER_CONSTRAINTS_V1_H
 
 #include <stdint.h>
 #include <wayland-server-core.h>
@@ -33262,14 +32571,11 @@ void wlr_pointer_constraint_v1_send_activated(
 void wlr_pointer_constraint_v1_send_deactivated(
 	struct wlr_pointer_constraint_v1 *constraint);
 
-#endif
 
 
 /* ===== header: amalgamate-build/protocol/pointer-constraints-unstable-v1-protocol.h ===== */
 /* Generated by wayland-scanner 1.26.0 */
 
-#ifndef POINTER_CONSTRAINTS_UNSTABLE_V1_SERVER_PROTOCOL_H
-#define POINTER_CONSTRAINTS_UNSTABLE_V1_SERVER_PROTOCOL_H
 
 #include <stdint.h>
 #include <stddef.h>
@@ -33848,7 +33154,6 @@ zwp_confined_pointer_v1_send_unconfined(struct wl_resource *resource_)
 }
 #endif
 
-#endif
 
 
 /* ===== header: include/wlr/types/wlr_pointer_gestures_v1.h ===== */
@@ -33856,12 +33161,7 @@ zwp_confined_pointer_v1_send_unconfined(struct wl_resource *resource_)
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_TYPES_WLR_POINTER_GESTURES_V1_H
-#define WLR_TYPES_WLR_POINTER_GESTURES_V1_H
 
 #include <wayland-server-core.h>
 
@@ -33934,14 +33234,11 @@ void wlr_pointer_gestures_v1_send_hold_end(
 	uint32_t time_msec,
 	bool cancelled);
 
-#endif
 
 
 /* ===== header: amalgamate-build/protocol/pointer-gestures-unstable-v1-protocol.h ===== */
 /* Generated by wayland-scanner 1.26.0 */
 
-#ifndef POINTER_GESTURES_UNSTABLE_V1_SERVER_PROTOCOL_H
-#define POINTER_GESTURES_UNSTABLE_V1_SERVER_PROTOCOL_H
 
 #include <stdint.h>
 #include <stddef.h>
@@ -34482,14 +33779,11 @@ zwp_pointer_gesture_hold_v1_send_end(struct wl_resource *resource_, uint32_t ser
 }
 #endif
 
-#endif
 
 
 /* ===== header: amalgamate-build/protocol/presentation-time-protocol.h ===== */
 /* Generated by wayland-scanner 1.26.0 */
 
-#ifndef PRESENTATION_TIME_SERVER_PROTOCOL_H
-#define PRESENTATION_TIME_SERVER_PROTOCOL_H
 
 #include <stdint.h>
 #include <stddef.h>
@@ -34854,7 +34148,6 @@ wp_presentation_feedback_send_discarded(struct wl_resource *resource_)
 }
 #endif
 
-#endif
 
 
 /* ===== header: include/wlr/types/wlr_primary_selection_v1.h ===== */
@@ -34862,12 +34155,7 @@ wp_presentation_feedback_send_discarded(struct wl_resource *resource_)
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_TYPES_WLR_PRIMARY_SELECTION_V1_H
-#define WLR_TYPES_WLR_PRIMARY_SELECTION_V1_H
 
 #include <wayland-server-core.h>
 
@@ -34909,14 +34197,11 @@ struct wlr_primary_selection_v1_device {
 struct wlr_primary_selection_v1_device_manager *
 	wlr_primary_selection_v1_device_manager_create(struct wl_display *display);
 
-#endif
 
 
 /* ===== header: amalgamate-build/protocol/primary-selection-unstable-v1-protocol.h ===== */
 /* Generated by wayland-scanner 1.26.0 */
 
-#ifndef WP_PRIMARY_SELECTION_UNSTABLE_V1_SERVER_PROTOCOL_H
-#define WP_PRIMARY_SELECTION_UNSTABLE_V1_SERVER_PROTOCOL_H
 
 #include <stdint.h>
 #include <stddef.h>
@@ -35340,7 +34625,6 @@ zwp_primary_selection_source_v1_send_cancelled(struct wl_resource *resource_)
 }
 #endif
 
-#endif
 
 
 /* ===== header: include/wlr/types/wlr_relative_pointer_v1.h ===== */
@@ -35348,12 +34632,7 @@ zwp_primary_selection_source_v1_send_cancelled(struct wl_resource *resource_)
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_TYPES_WLR_RELATIVE_POINTER_V1_H
-#define WLR_TYPES_WLR_RELATIVE_POINTER_V1_H
 
 #include <wayland-server-core.h>
 
@@ -35425,14 +34704,11 @@ void wlr_relative_pointer_manager_v1_send_relative_motion(
 struct wlr_relative_pointer_v1 *wlr_relative_pointer_v1_from_resource(
 	struct wl_resource *resource);
 
-#endif
 
 
 /* ===== header: amalgamate-build/protocol/relative-pointer-unstable-v1-protocol.h ===== */
 /* Generated by wayland-scanner 1.26.0 */
 
-#ifndef RELATIVE_POINTER_UNSTABLE_V1_SERVER_PROTOCOL_H
-#define RELATIVE_POINTER_UNSTABLE_V1_SERVER_PROTOCOL_H
 
 #include <stdint.h>
 #include <stddef.h>
@@ -35638,7 +34914,6 @@ zwp_relative_pointer_v1_send_relative_motion(struct wl_resource *resource_, uint
 }
 #endif
 
-#endif
 
 
 /* ===== header: include/wlr/types/wlr_screencopy_v1.h ===== */
@@ -35646,12 +34921,7 @@ zwp_relative_pointer_v1_send_relative_motion(struct wl_resource *resource_, uint
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_TYPES_WLR_SCREENCOPY_V1_H
-#define WLR_TYPES_WLR_SCREENCOPY_V1_H
 
 #include <stdbool.h>
 #include <wayland-server-core.h>
@@ -35713,14 +34983,11 @@ struct wlr_screencopy_frame_v1 {
 struct wlr_screencopy_manager_v1 *wlr_screencopy_manager_v1_create(
 	struct wl_display *display);
 
-#endif
 
 
 /* ===== header: amalgamate-build/protocol/wlr-screencopy-unstable-v1-protocol.h ===== */
 /* Generated by wayland-scanner 1.26.0 */
 
-#ifndef WLR_SCREENCOPY_UNSTABLE_V1_SERVER_PROTOCOL_H
-#define WLR_SCREENCOPY_UNSTABLE_V1_SERVER_PROTOCOL_H
 
 #include <stdint.h>
 #include <stddef.h>
@@ -36129,7 +35396,6 @@ zwlr_screencopy_frame_v1_send_buffer_done(struct wl_resource *resource_)
 }
 #endif
 
-#endif
 
 
 /* ===== header: include/wlr/types/wlr_security_context_v1.h ===== */
@@ -36137,12 +35403,7 @@ zwlr_screencopy_frame_v1_send_buffer_done(struct wl_resource *resource_)
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_TYPES_WLR_SECURITY_CONTEXT_V1_H
-#define WLR_TYPES_WLR_SECURITY_CONTEXT_V1_H
 
 #include <wayland-server-core.h>
 
@@ -36187,14 +35448,11 @@ struct wlr_security_context_manager_v1 *wlr_security_context_manager_v1_create(
 const struct wlr_security_context_v1_state *wlr_security_context_manager_v1_lookup_client(
 	struct wlr_security_context_manager_v1 *manager, const struct wl_client *client);
 
-#endif
 
 
 /* ===== header: amalgamate-build/protocol/security-context-v1-protocol.h ===== */
 /* Generated by wayland-scanner 1.26.0 */
 
-#ifndef SECURITY_CONTEXT_V1_SERVER_PROTOCOL_H
-#define SECURITY_CONTEXT_V1_SERVER_PROTOCOL_H
 
 #include <stdint.h>
 #include <stddef.h>
@@ -36538,18 +35796,14 @@ struct wp_security_context_v1_interface {
 }
 #endif
 
-#endif
 
 
 /* ===== header: include/util/fd.h ===== */
-#ifndef UTIL_FD_H
-#define UTIL_FD_H
 
 #include <stdbool.h>
 
 bool set_cloexec(int fd, bool cloexec);
 
-#endif
 
 
 /* ===== header: include/wlr/types/wlr_server_decoration.h ===== */
@@ -36562,12 +35816,7 @@ bool set_cloexec(int fd, bool cloexec);
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_TYPES_WLR_SERVER_DECORATION_H
-#define WLR_TYPES_WLR_SERVER_DECORATION_H
 
 #include <wayland-server-core.h>
 
@@ -36640,14 +35889,11 @@ struct wlr_server_decoration_manager *wlr_server_decoration_manager_create(
 void wlr_server_decoration_manager_set_default_mode(
 	struct wlr_server_decoration_manager *manager, uint32_t default_mode);
 
-#endif
 
 
 /* ===== header: amalgamate-build/protocol/server-decoration-protocol.h ===== */
 /* Generated by wayland-scanner 1.26.0 */
 
-#ifndef SERVER_DECORATION_SERVER_PROTOCOL_H
-#define SERVER_DECORATION_SERVER_PROTOCOL_H
 
 #include <stdint.h>
 #include <stddef.h>
@@ -36885,7 +36131,6 @@ org_kde_kwin_server_decoration_send_mode(struct wl_resource *resource_, uint32_t
 }
 #endif
 
-#endif
 
 
 /* ===== header: include/wlr/types/wlr_session_lock_v1.h ===== */
@@ -36893,12 +36138,7 @@ org_kde_kwin_server_decoration_send_mode(struct wl_resource *resource_, uint32_t
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_TYPES_WLR_SESSION_LOCK_H
-#define WLR_TYPES_WLR_SESSION_LOCK_H
 
 #include <stdbool.h>
 #include <stdint.h>
@@ -36995,14 +36235,11 @@ uint32_t wlr_session_lock_surface_v1_configure(
 struct wlr_session_lock_surface_v1 *wlr_session_lock_surface_v1_try_from_wlr_surface(
 	struct wlr_surface *surface);
 
-#endif
 
 
 /* ===== header: amalgamate-build/protocol/ext-session-lock-v1-protocol.h ===== */
 /* Generated by wayland-scanner 1.26.0 */
 
-#ifndef EXT_SESSION_LOCK_V1_SERVER_PROTOCOL_H
-#define EXT_SESSION_LOCK_V1_SERVER_PROTOCOL_H
 
 #include <stdint.h>
 #include <stddef.h>
@@ -37553,14 +36790,11 @@ ext_session_lock_surface_v1_send_configure(struct wl_resource *resource_, uint32
 }
 #endif
 
-#endif
 
 
 /* ===== header: amalgamate-build/protocol/single-pixel-buffer-v1-protocol.h ===== */
 /* Generated by wayland-scanner 1.26.0 */
 
-#ifndef SINGLE_PIXEL_BUFFER_V1_SERVER_PROTOCOL_H
-#define SINGLE_PIXEL_BUFFER_V1_SERVER_PROTOCOL_H
 
 #include <stdint.h>
 #include <stddef.h>
@@ -37698,7 +36932,6 @@ struct wp_single_pixel_buffer_manager_v1_interface {
 }
 #endif
 
-#endif
 
 
 #ifdef FULLSCREEN_TEARING
@@ -37707,12 +36940,7 @@ struct wp_single_pixel_buffer_manager_v1_interface {
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_TYPES_WLR_TEARING_CONTROL_MANAGER_V1_H
-#define WLR_TYPES_WLR_TEARING_CONTROL_MANAGER_V1_H
 
 #include <stdint.h>
 #include <wayland-server-core.h>
@@ -37763,14 +36991,11 @@ struct wlr_tearing_control_manager_v1 *wlr_tearing_control_manager_v1_create(
 
 
 
-#endif
 
 
 /* ===== header: amalgamate-build/protocol/tearing-control-v1-protocol.h ===== */
 /* Generated by wayland-scanner 1.26.0 */
 
-#ifndef TEARING_CONTROL_V1_SERVER_PROTOCOL_H
-#define TEARING_CONTROL_V1_SERVER_PROTOCOL_H
 
 #include <stdint.h>
 #include <stddef.h>
@@ -38026,7 +37251,6 @@ struct wp_tearing_control_v1_interface {
 }
 #endif
 
-#endif
 
 
 #endif /* FULLSCREEN_TEARING */
@@ -38036,12 +37260,7 @@ struct wp_tearing_control_v1_interface {
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_TYPES_WLR_TEXT_INPUT_V3_H
-#define WLR_TYPES_WLR_TEXT_INPUT_V3_H
 
 #include <wayland-server-core.h>
 
@@ -38132,14 +37351,11 @@ void wlr_text_input_v3_send_delete_surrounding_text(
 	uint32_t after_length);
 void wlr_text_input_v3_send_done(struct wlr_text_input_v3 *text_input);
 
-#endif
 
 
 /* ===== header: amalgamate-build/protocol/text-input-unstable-v3-protocol.h ===== */
 /* Generated by wayland-scanner 1.26.0 */
 
-#ifndef TEXT_INPUT_UNSTABLE_V3_SERVER_PROTOCOL_H
-#define TEXT_INPUT_UNSTABLE_V3_SERVER_PROTOCOL_H
 
 #include <stdint.h>
 #include <stddef.h>
@@ -39039,7 +38255,6 @@ struct zwp_text_input_manager_v3_interface {
 }
 #endif
 
-#endif
 
 
 /* ===== header: include/wlr/types/wlr_viewporter.h ===== */
@@ -39047,12 +38262,7 @@ struct zwp_text_input_manager_v3_interface {
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_TYPES_WLR_VIEWPORTER_H
-#define WLR_TYPES_WLR_VIEWPORTER_H
 
 #include <wayland-server-core.h>
 
@@ -39081,14 +38291,11 @@ struct wlr_viewporter {
 
 struct wlr_viewporter *wlr_viewporter_create(struct wl_display *display);
 
-#endif
 
 
 /* ===== header: amalgamate-build/protocol/viewporter-protocol.h ===== */
 /* Generated by wayland-scanner 1.26.0 */
 
-#ifndef VIEWPORTER_SERVER_PROTOCOL_H
-#define VIEWPORTER_SERVER_PROTOCOL_H
 
 #include <stdint.h>
 #include <stddef.h>
@@ -39456,7 +38663,6 @@ struct wp_viewport_interface {
 }
 #endif
 
-#endif
 
 
 /* ===== header: include/wlr/types/wlr_virtual_keyboard_v1.h ===== */
@@ -39464,12 +38670,7 @@ struct wp_viewport_interface {
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_TYPES_WLR_VIRTUAL_KEYBOARD_V1_H
-#define WLR_TYPES_WLR_VIRTUAL_KEYBOARD_V1_H
 
 #include <wayland-server-core.h>
 
@@ -39517,14 +38718,11 @@ struct wlr_virtual_keyboard_v1 *wlr_input_device_get_virtual_keyboard(
 	struct wlr_input_device *wlr_dev);
 
 
-#endif
 
 
 /* ===== header: amalgamate-build/protocol/virtual-keyboard-unstable-v1-protocol.h ===== */
 /* Generated by wayland-scanner 1.26.0 */
 
-#ifndef VIRTUAL_KEYBOARD_UNSTABLE_V1_SERVER_PROTOCOL_H
-#define VIRTUAL_KEYBOARD_UNSTABLE_V1_SERVER_PROTOCOL_H
 
 #include <stdint.h>
 #include <stddef.h>
@@ -39770,7 +38968,6 @@ struct zwp_virtual_keyboard_manager_v1_interface {
 }
 #endif
 
-#endif
 
 
 /* ===== header: include/wlr/types/wlr_virtual_pointer_v1.h ===== */
@@ -39778,12 +38975,7 @@ struct zwp_virtual_keyboard_manager_v1_interface {
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_TYPES_WLR_VIRTUAL_POINTER_V1_H
-#define WLR_TYPES_WLR_VIRTUAL_POINTER_V1_H
 
 #include <wayland-server-core.h>
 #include <wayland-server-protocol.h>
@@ -39823,14 +39015,11 @@ struct wlr_virtual_pointer_v1_new_pointer_event {
 struct wlr_virtual_pointer_manager_v1* wlr_virtual_pointer_manager_v1_create(
 	struct wl_display *display);
 
-#endif
 
 
 /* ===== header: amalgamate-build/protocol/wlr-virtual-pointer-unstable-v1-protocol.h ===== */
 /* Generated by wayland-scanner 1.26.0 */
 
-#ifndef WLR_VIRTUAL_POINTER_UNSTABLE_V1_SERVER_PROTOCOL_H
-#define WLR_VIRTUAL_POINTER_UNSTABLE_V1_SERVER_PROTOCOL_H
 
 #include <stdint.h>
 #include <stddef.h>
@@ -40150,7 +39339,6 @@ struct zwlr_virtual_pointer_manager_v1_interface {
 }
 #endif
 
-#endif
 
 
 /* ===== header: include/wlr/types/wlr_xdg_activation_v1.h ===== */
@@ -40158,9 +39346,6 @@ struct zwlr_virtual_pointer_manager_v1_interface {
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
 #ifndef WLR_TYPES_WLR_XDG_ACTIVATION_V1
 #define WLR_TYPES_WLR_XDG_ACTIVATION_V1
@@ -40241,8 +39426,6 @@ void wlr_xdg_activation_token_v1_destroy(
 /* ===== header: amalgamate-build/protocol/xdg-activation-v1-protocol.h ===== */
 /* Generated by wayland-scanner 1.26.0 */
 
-#ifndef XDG_ACTIVATION_V1_SERVER_PROTOCOL_H
-#define XDG_ACTIVATION_V1_SERVER_PROTOCOL_H
 
 #include <stdint.h>
 #include <stddef.h>
@@ -40593,7 +39776,6 @@ xdg_activation_token_v1_send_done(struct wl_resource *resource_, const char *tok
 }
 #endif
 
-#endif
 
 
 /* ===== header: include/wlr/types/wlr_xdg_decoration_v1.h ===== */
@@ -40677,8 +39859,6 @@ uint32_t wlr_xdg_toplevel_decoration_v1_set_mode(
 /* ===== header: amalgamate-build/protocol/xdg-decoration-unstable-v1-protocol.h ===== */
 /* Generated by wayland-scanner 1.26.0 */
 
-#ifndef XDG_DECORATION_UNSTABLE_V1_SERVER_PROTOCOL_H
-#define XDG_DECORATION_UNSTABLE_V1_SERVER_PROTOCOL_H
 
 #include <stdint.h>
 #include <stddef.h>
@@ -41027,7 +40207,6 @@ zxdg_toplevel_decoration_v1_send_configure(struct wl_resource *resource_, uint32
 }
 #endif
 
-#endif
 
 
 /* ===== header: include/wlr/types/wlr_xdg_dialog_v1.h ===== */
@@ -41035,12 +40214,7 @@ zxdg_toplevel_decoration_v1_send_configure(struct wl_resource *resource_, uint32
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_TYPES_WLR_XDG_DIALOG_V1_H
-#define WLR_TYPES_WLR_XDG_DIALOG_V1_H
 
 #include <wayland-server-core.h>
 
@@ -41087,14 +40261,11 @@ struct wlr_xdg_wm_dialog_v1 *wlr_xdg_wm_dialog_v1_create(struct wl_display *disp
 struct wlr_xdg_dialog_v1 *wlr_xdg_dialog_v1_try_from_wlr_xdg_toplevel(
 		struct wlr_xdg_toplevel *xdg_toplevel);
 
-#endif
 
 
 /* ===== header: amalgamate-build/protocol/xdg-dialog-v1-protocol.h ===== */
 /* Generated by wayland-scanner 1.26.0 */
 
-#ifndef XDG_DIALOG_V1_SERVER_PROTOCOL_H
-#define XDG_DIALOG_V1_SERVER_PROTOCOL_H
 
 #include <stdint.h>
 #include <stddef.h>
@@ -41325,7 +40496,6 @@ struct xdg_dialog_v1_interface {
 }
 #endif
 
-#endif
 
 
 /* ===== header: include/wlr/types/wlr_xdg_foreign_registry.h ===== */
@@ -41333,12 +40503,7 @@ struct xdg_dialog_v1_interface {
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_TYPES_WLR_XDG_FOREIGN_REGISTRY_H
-#define WLR_TYPES_WLR_XDG_FOREIGN_REGISTRY_H
 
 #include <wayland-server-core.h>
 
@@ -41406,7 +40571,6 @@ struct wlr_xdg_foreign_exported *wlr_xdg_foreign_registry_find_by_handle(
  */
 void wlr_xdg_foreign_exported_finish(struct wlr_xdg_foreign_exported *surface);
 
-#endif
 
 
 /* ===== header: include/wlr/types/wlr_xdg_foreign_v1.h ===== */
@@ -41414,12 +40578,7 @@ void wlr_xdg_foreign_exported_finish(struct wlr_xdg_foreign_exported *surface);
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_TYPES_WLR_XDG_FOREIGN_V1_H
-#define WLR_TYPES_WLR_XDG_FOREIGN_V1_H
 
 #include <wayland-server-core.h>
 
@@ -41480,14 +40639,11 @@ struct wlr_xdg_imported_child_v1 {
 struct wlr_xdg_foreign_v1 *wlr_xdg_foreign_v1_create(
 		struct wl_display *display, struct wlr_xdg_foreign_registry *registry);
 
-#endif
 
 
 /* ===== header: amalgamate-build/protocol/xdg-foreign-unstable-v1-protocol.h ===== */
 /* Generated by wayland-scanner 1.26.0 */
 
-#ifndef XDG_FOREIGN_UNSTABLE_V1_SERVER_PROTOCOL_H
-#define XDG_FOREIGN_UNSTABLE_V1_SERVER_PROTOCOL_H
 
 #include <stdint.h>
 #include <stddef.h>
@@ -41842,7 +40998,6 @@ zxdg_imported_v1_send_destroyed(struct wl_resource *resource_)
 }
 #endif
 
-#endif
 
 
 /* ===== header: include/wlr/types/wlr_xdg_foreign_v2.h ===== */
@@ -41850,12 +41005,7 @@ zxdg_imported_v1_send_destroyed(struct wl_resource *resource_)
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_TYPES_WLR_XDG_FOREIGN_V2_H
-#define WLR_TYPES_WLR_XDG_FOREIGN_V2_H
 
 #include <wayland-server-core.h>
 
@@ -41916,14 +41066,11 @@ struct wlr_xdg_imported_child_v2 {
 struct wlr_xdg_foreign_v2 *wlr_xdg_foreign_v2_create(
 		struct wl_display *display, struct wlr_xdg_foreign_registry *registry);
 
-#endif
 
 
 /* ===== header: amalgamate-build/protocol/xdg-foreign-unstable-v2-protocol.h ===== */
 /* Generated by wayland-scanner 1.26.0 */
 
-#ifndef XDG_FOREIGN_UNSTABLE_V2_SERVER_PROTOCOL_H
-#define XDG_FOREIGN_UNSTABLE_V2_SERVER_PROTOCOL_H
 
 #include <stdint.h>
 #include <stddef.h>
@@ -42324,7 +41471,6 @@ zxdg_imported_v2_send_destroyed(struct wl_resource *resource_)
 }
 #endif
 
-#endif
 
 
 /* ===== header: include/wlr/types/wlr_xdg_output_v1.h ===== */
@@ -42332,12 +41478,7 @@ zxdg_imported_v2_send_destroyed(struct wl_resource *resource_)
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_TYPES_WLR_XDG_OUTPUT_V1_H
-#define WLR_TYPES_WLR_XDG_OUTPUT_V1_H
 #include <wayland-server-core.h>
 
 struct wlr_xdg_output_v1 {
@@ -42377,14 +41518,11 @@ struct wlr_xdg_output_manager_v1 {
 struct wlr_xdg_output_manager_v1 *wlr_xdg_output_manager_v1_create(
 	struct wl_display *display, struct wlr_output_layout *layout);
 
-#endif
 
 
 /* ===== header: amalgamate-build/protocol/xdg-output-unstable-v1-protocol.h ===== */
 /* Generated by wayland-scanner 1.26.0 */
 
-#ifndef XDG_OUTPUT_UNSTABLE_V1_SERVER_PROTOCOL_H
-#define XDG_OUTPUT_UNSTABLE_V1_SERVER_PROTOCOL_H
 
 #include <stdint.h>
 #include <stddef.h>
@@ -42663,14 +41801,11 @@ zxdg_output_v1_send_description(struct wl_resource *resource_, const char *descr
 }
 #endif
 
-#endif
 
 
 /* ===== header: amalgamate-build/protocol/xdg-shell-protocol.h ===== */
 /* Generated by wayland-scanner 1.26.0 */
 
-#ifndef XDG_SHELL_SERVER_PROTOCOL_H
-#define XDG_SHELL_SERVER_PROTOCOL_H
 
 #include <stdint.h>
 #include <stddef.h>
@@ -44956,12 +44091,9 @@ xdg_popup_send_repositioned(struct wl_resource *resource_, uint32_t token)
 }
 #endif
 
-#endif
 
 
 /* ===== header: include/types/wlr_xdg_shell.h ===== */
-#ifndef TYPES_WLR_XDG_SHELL_H
-#define TYPES_WLR_XDG_SHELL_H
 
 #include <wayland-server-core.h>
 
@@ -44996,12 +44128,9 @@ struct wlr_xdg_toplevel_configure *send_xdg_toplevel_configure(
 void handle_xdg_toplevel_ack_configure(struct wlr_xdg_toplevel *toplevel,
 	struct wlr_xdg_toplevel_configure *configure);
 
-#endif
 
 
 /* ===== header: include/util/utf8.h ===== */
-#ifndef UTIL_UTF8_H
-#define UTIL_UTF8_H
 
 #include <stdbool.h>
 
@@ -45010,12 +44139,9 @@ void handle_xdg_toplevel_ack_configure(struct wlr_xdg_toplevel *toplevel,
  */
 bool is_utf8(const char *string);
 
-#endif
 
 
 /* ===== header: include/util/rect_union.h ===== */
-#ifndef UTIL_RECT_UNION_H
-#define UTIL_RECT_UNION_H
 
 #include <stdlib.h>
 #include <stdbool.h>
@@ -45091,12 +44217,9 @@ void rect_union_add(struct rect_union *r, const pixman_box32_t *box);
  */
 const pixman_region32_t *rect_union_evaluate(struct rect_union *r);
 
-#endif
 
 
 /* ===== header: amalgamate-build/include/wlr/version.h ===== */
-#ifndef WLR_VERSION_H
-#define WLR_VERSION_H
 
 #define WLR_VERSION_STR "0.21.0-dev"
 
@@ -45111,7 +44234,6 @@ int wlr_version_get_major(void);
 int wlr_version_get_minor(void);
 int wlr_version_get_micro(void);
 
-#endif
 
 
 #ifdef XWAYLAND
@@ -45120,12 +44242,7 @@ int wlr_version_get_micro(void);
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_XWAYLAND_SERVER_H
-#define WLR_XWAYLAND_SERVER_H
 
 #include <stdbool.h>
 #include <sys/types.h>
@@ -45183,15 +44300,12 @@ struct wlr_xwayland_server *wlr_xwayland_server_create(
 	struct wl_display *display, struct wlr_xwayland_server_options *options);
 void wlr_xwayland_server_destroy(struct wlr_xwayland_server *server);
 
-#endif
 
 
 /* ===== header: include/wlr/xwayland.h ===== */
 
 
 /* ===== header: include/xwayland/selection.h ===== */
-#ifndef XWAYLAND_SELECTION_H
-#define XWAYLAND_SELECTION_H
 
 #include <stdbool.h>
 #include <xcb/xfixes.h>
@@ -45284,12 +44398,9 @@ void xwm_selection_init(struct wlr_xwm_selection *selection,
 	struct wlr_xwm *xwm, xcb_atom_t atom);
 void xwm_selection_finish(struct wlr_xwm_selection *selection);
 
-#endif
 
 
 /* ===== header: include/xwayland/xwm.h ===== */
-#ifndef XWAYLAND_XWM_H
-#define XWAYLAND_XWM_H
 
 #include <wayland-server-core.h>
 #include <xcb/render.h>
@@ -45477,19 +44588,15 @@ xcb_void_cookie_t xwm_send_event_with_size(xcb_connection_t *c,
 
 void xwm_schedule_flush(struct wlr_xwm *xwm);
 
-#endif
 
 
 /* ===== header: xwayland/sockets.h ===== */
-#ifndef XWAYLAND_SOCKETS_H
-#define XWAYLAND_SOCKETS_H
 
 #include <stdbool.h>
 
 void unlink_display_sockets(int display);
 int open_display_sockets(int socks[2]);
 
-#endif
 
 
 /* ===== header: include/wlr/xwayland/shell.h ===== */
@@ -45497,12 +44604,7 @@ int open_display_sockets(int socks[2]);
  * This an unstable interface of wlroots. No guarantees are made regarding the
  * future consistency of this API.
  */
-#ifndef WLR_USE_UNSTABLE
-#error "Add -DWLR_USE_UNSTABLE to enable unstable wlroots features"
-#endif
 
-#ifndef WLR_XWAYLAND_SHELL_H
-#define WLR_XWAYLAND_SHELL_H
 
 #include <stdbool.h>
 #include <wayland-server-core.h>
@@ -45572,14 +44674,11 @@ void wlr_xwayland_shell_v1_set_client(struct wlr_xwayland_shell_v1 *shell,
 struct wlr_surface *wlr_xwayland_shell_v1_surface_from_serial(
 	struct wlr_xwayland_shell_v1 *shell, uint64_t serial);
 
-#endif
 
 
 /* ===== header: amalgamate-build/protocol/xwayland-shell-v1-protocol.h ===== */
 /* Generated by wayland-scanner 1.26.0 */
 
-#ifndef XWAYLAND_SHELL_V1_SERVER_PROTOCOL_H
-#define XWAYLAND_SHELL_V1_SERVER_PROTOCOL_H
 
 #include <stdint.h>
 #include <stddef.h>
@@ -45876,15 +44975,12 @@ struct xwayland_surface_v1_interface {
 }
 #endif
 
-#endif
 
 
 #endif /* XWAYLAND */
 
 #ifdef X11_BACKEND
 /* ===== header: include/backend/x11.h ===== */
-#ifndef BACKEND_X11_H
-#define BACKEND_X11_H
 
 
 #include <stdbool.h>
@@ -46022,15 +45118,12 @@ void handle_x11_configure_notify(struct wlr_x11_output *output,
 void handle_x11_present_event(struct wlr_x11_backend *x11,
 	xcb_ge_generic_event_t *event);
 
-#endif
 
 
 #endif /* X11_BACKEND */
 
 #ifdef VULKAN
 /* ===== header: include/render/vulkan.h ===== */
-#ifndef RENDER_VULKAN_H
-#define RENDER_VULKAN_H
 
 #include <stdint.h>
 #include <string.h>
@@ -46651,7 +45744,6 @@ void vulkan_change_layout(VkCommandBuffer cb, VkImage img,
 
 #endif
 
-#endif // RENDER_VULKAN_H
 
 
 /* ===== header: amalgamate-build/render/vulkan/shaders/common.vert.h ===== */
@@ -110136,7 +109228,6 @@ void wlr_fbox_transform(struct wlr_fbox *dest, const struct wlr_fbox *box,
 	}
 }
 
-#ifdef WLR_USE_UNSTABLE
 
 bool wlr_box_equal(const struct wlr_box *a, const struct wlr_box *b) {
 	if (wlr_box_empty(a)) {
@@ -110170,7 +109261,6 @@ bool wlr_fbox_equal(const struct wlr_fbox *a, const struct wlr_fbox *b) {
 		a->width == b->width && a->height == b->height;
 }
 
-#endif
 
 
 /* ===== source: util/env.c ===== */

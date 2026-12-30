@@ -51,17 +51,12 @@ static inline void libinput_lua_plugin_new_from_path(void *li, const char *path)
 #include <sys/types.h>
 
 /* generated libinput-version.h */
-#ifndef LIBINPUT_VERSION_H
-#define LIBINPUT_VERSION_H
 #define LIBINPUT_VERSION_MAJOR 1
 #define LIBINPUT_VERSION_MINOR 33
 #define LIBINPUT_VERSION_MICRO 1
 #define LIBINPUT_VERSION "1.33.1"
-#endif
 
 /* minimal libinput-config.h stub */
-#ifndef LIBINPUT_CONFIG_H
-#define LIBINPUT_CONFIG_H
 #define HAVE_LIBWACOM 0
 #define HAVE_VERSIONSORT 1
 #define HAVE_LIBINPUT_PLUGIN_API 0
@@ -89,7 +84,6 @@ enum libinput_config_send_events_mode;
 enum libinput_config_status;
 #ifndef HTTP_DOC_LINK
 #define HTTP_DOC_LINK "https://wayland.freedesktop.org/libinput/doc/latest/"
-#endif
 #endif
 
 #if !HAVE_LIBWACOM
@@ -2720,8 +2714,6 @@ ratelimit_test(struct ratelimit *r);
  * DEALINGS IN THE SOFTWARE.
  */
 
-#ifndef UTIL_RANGE_H
-#define UTIL_RANGE_H
 
 #include <stdbool.h>
 
@@ -2757,7 +2749,6 @@ range_is_valid(const struct range *r)
 #define range_for_each(range_, r_) \
 	for (r_ = (range_)->lower; r < (range_)->upper; r++)
 
-#endif
 
 /* ===== inlined header: util-matrix.h ===== */
 /*
@@ -3299,8 +3290,6 @@ struct libinput_print_options {
  * DEALINGS IN THE SOFTWARE.
  */
 
-#ifndef UTIL_UDEV_H
-#define UTIL_UDEV_H
 
 /* amalgam: inlined config.h */
 
@@ -3317,7 +3306,6 @@ udev_device_is_virtual(struct udev_device *udev_device)
 	return strstartswith(path, "/sys/devices/virtual/input/");
 }
 
-#endif /* UTIL_UDEV_H */
 
 /* ===== inlined header: util-backtrace.h ===== */
 /*
@@ -3598,8 +3586,6 @@ enum libinput_feature {
  * DEALINGS IN THE SOFTWARE.
  */
 
-#ifndef LIBINPUT_H
-#define LIBINPUT_H
 
 #ifdef __cplusplus
 extern "C" {
@@ -11557,7 +11543,6 @@ libinput_tablet_tool_config_eraser_button_get_default_button(
 #ifdef __cplusplus
 }
 #endif
-#endif /* LIBINPUT_H */
 
 /* ===== inlined header: libinput-log.h ===== */
 /*
@@ -11655,8 +11640,6 @@ log_msg_va(struct libinput *libinput,
  * DEALINGS IN THE SOFTWARE.
  */
 
-#ifndef LIBINPUT_UTIL_H
-#define LIBINPUT_UTIL_H
 
 /* amalgam: inlined config.h */
 
@@ -11723,7 +11706,6 @@ DEFINE_UNREF_CLEANUP_FUNC(libinput_seat);
 DEFINE_DESTROY_CLEANUP_FUNC(libinput_event);
 DEFINE_DESTROY_CLEANUP_FUNC(libinput_config_accel);
 
-#endif /* LIBINPUT_UTIL_H */
 
 /* ===== inlined header: libinput-plugin.h ===== */
 /*
@@ -12471,8 +12453,6 @@ quirks_get_uint32_array(struct quirks *q,
  * DEALINGS IN THE SOFTWARE.
  */
 
-#ifndef TIMER_H
-#define TIMER_H
 
 /* amalgam: inlined config.h */
 
@@ -12528,7 +12508,6 @@ libinput_timer_flush(struct libinput *libinput, usec_t now);
 usec_t
 libinput_now(struct libinput *libinput);
 
-#endif
 
 /* ===== inlined header: libinput-plugin-private.h ===== */
 /*
@@ -12720,8 +12699,6 @@ libinput_plugin_system_notify_device_feature_disabled(
  * DEALINGS IN THE SOFTWARE.
  */
 
-#ifndef LIBINPUT_PRIVATE_H
-#define LIBINPUT_PRIVATE_H
 
 /* amalgam: inlined config.h */
 
@@ -13896,7 +13873,6 @@ libinput_libwacom_unref(struct libinput *li)
 }
 #endif
 
-#endif /* LIBINPUT_PRIVATE_H */
 
 /* ===== inlined header: libinput-private-config.h ===== */
 /*
@@ -13923,8 +13899,6 @@ libinput_libwacom_unref(struct libinput *li)
  * DEALINGS IN THE SOFTWARE.
  */
 
-#ifndef LIBINPUT_PRIVATE_CONFIG_H
-#define LIBINPUT_PRIVATE_CONFIG_H
 
 /* amalgam: inlined config.h */
 
@@ -14009,7 +13983,6 @@ libinput_device_config_gesture_get_hold_enabled(struct libinput_device *device);
 enum libinput_config_hold_state
 libinput_device_config_gesture_get_hold_default_enabled(struct libinput_device *device);
 
-#endif /* LIBINPUT_PRIVATE_CONFIG_H */
 
 /* ===== inlined header: filter.h ===== */
 /*
@@ -14036,8 +14009,6 @@ libinput_device_config_gesture_get_hold_default_enabled(struct libinput_device *
  * DEALINGS IN THE SOFTWARE.
  */
 
-#ifndef FILTER_H
-#define FILTER_H
 
 /* amalgam: inlined config.h */
 
@@ -14231,7 +14202,6 @@ custom_accel_profile_scroll(struct motion_filter *filter,
 			    void *data,
 			    double speed_in,
 			    usec_t time);
-#endif /* FILTER_H */
 
 /* ===== inlined header: filter-private.h ===== */
 /*
@@ -14257,8 +14227,6 @@ custom_accel_profile_scroll(struct motion_filter *filter,
  * DEALINGS IN THE SOFTWARE.
  */
 
-#ifndef FILTER_PRIVATE_H
-#define FILTER_PRIVATE_H
 
 /* amalgam: inlined config.h */
 
@@ -14387,7 +14355,6 @@ normalize_for_dpi(const struct device_float_coords *coords, int dpi)
 	return norm;
 }
 
-#endif
 
 /* ===== inlined header: evdev-frame.h ===== */
 
@@ -15225,8 +15192,6 @@ libinput_evdev_dispatch_plugin(struct libinput *libinput);
  * DEALINGS IN THE SOFTWARE.
  */
 
-#ifndef EVDEV_H
-#define EVDEV_H
 
 /* amalgam: inlined config.h */
 
@@ -16352,7 +16317,6 @@ button_code_from_usage(evdev_usage_t usage)
 	return button_code_from_uint32_t(code);
 }
 
-#endif /* EVDEV_H */
 
 /* ===== inlined header: evdev-fallback.h ===== */
 /*
@@ -16383,8 +16347,6 @@ button_code_from_usage(evdev_usage_t usage)
 
 /* amalgam: inlined config.h */
 
-#ifndef EVDEV_FALLBACK_H
-#define EVDEV_FALLBACK_H
 
 /* amalgam: inlined util-input-event.h */
 
@@ -16592,7 +16554,6 @@ fallback_notify_physical_button(struct fallback_dispatch *dispatch,
 				evdev_usage_t button,
 				enum libinput_button_state state);
 
-#endif
 
 /* ===== inlined header: evdev-mt-touchpad.h ===== */
 /*
@@ -16618,8 +16579,6 @@ fallback_notify_physical_button(struct fallback_dispatch *dispatch,
  * DEALINGS IN THE SOFTWARE.
  */
 
-#ifndef EVDEV_MT_TOUCHPAD_H
-#define EVDEV_MT_TOUCHPAD_H
 
 #include <stdbool.h>
 
@@ -17449,7 +17408,6 @@ tp_thumb_get_touch(struct tp_dispatch *tp);
 void
 tp_3fg_drag_apply_config(struct evdev_device *device);
 
-#endif
 
 /* ===== inlined header: evdev-tablet.h ===== */
 /*
@@ -17476,8 +17434,6 @@ tp_3fg_drag_apply_config(struct evdev_device *device);
  * DEALINGS IN THE SOFTWARE.
  */
 
-#ifndef EVDEV_TABLET_H
-#define EVDEV_TABLET_H
 
 /* amalgam: inlined evdev.h */
 
@@ -17738,7 +17694,6 @@ tablet_libinput_context(const struct tablet_dispatch *tablet)
 	return evdev_libinput_context(tablet->device);
 }
 
-#endif
 
 /* ===== inlined header: evdev-tablet-pad.h ===== */
 /*
@@ -17764,8 +17719,6 @@ tablet_libinput_context(const struct tablet_dispatch *tablet)
  * DEALINGS IN THE SOFTWARE.
  */
 
-#ifndef EVDEV_TABLET_PAD_H
-#define EVDEV_TABLET_PAD_H
 
 /* amalgam: inlined evdev.h */
 
@@ -17862,7 +17815,6 @@ void
 pad_button_update_mode(struct libinput_tablet_pad_mode_group *g,
 		       unsigned int button_index,
 		       enum libinput_button_state state);
-#endif
 
 /* ===== inlined header: udev-seat.h ===== */
 /*
