@@ -39,7 +39,9 @@ CC = cc
 STRICT ?= -Werror -Wshadow -Wconversion
 STRIP ?= strip
 PKG_CONFIG ?= pkg-config
-PKG_CONFIG_PATH := /home/lynch/Downloads:/usr/local/lib64/pkgconfig$(if $(PKG_CONFIG_PATH),:$(PKG_CONFIG_PATH))
+# Allow callers/environment to supply pkg-config paths; add the common local
+# prefix as a fallback without embedding machine-specific directories.
+PKG_CONFIG_PATH := /usr/local/lib64/pkgconfig$(if $(PKG_CONFIG_PATH),:$(PKG_CONFIG_PATH))
 export PKG_CONFIG_PATH
 PREFIX ?= /usr/local
 MANDIR ?= $(PREFIX)/share/man
