@@ -125,23 +125,21 @@ main(int argc, char *argv[])
 			return 1;
 		}
 		size_t used = 0;
-		for (int i = 2; i < argc && used < sizeof(msg) - 2; i++) {
+		for (int i = 2; i < argc; i++) {
 			int n = snprintf(msg + used, sizeof(msg) - used, "%s%s",
 				i > 2 ? " " : "", argv[i]);
 			if (n < 0) {
-				break;
+				fprintf(stderr, "%s: failed to compose command\n",
+					argv[0]);
+				return 1;
 			}
 			if ((size_t)n >= sizeof(msg) - used) {
-				/* Truncated: snprintf returns the length it
-				 * would have written, so never advance past
-				 * the buffer. */
-				used = sizeof(msg) - 2;
-				break;
+				fprintf(stderr,
+					"%s: raw command is too long (max %zu bytes)\n",
+					argv[0], sizeof(msg) - 2);
+				return 1;
 			}
 			used += (size_t)n;
-		}
-		if (used > sizeof(msg) - 2) {
-			used = sizeof(msg) - 2;
 		}
 		msg[used] = '\n';
 		msg[used + 1] = '\0';
