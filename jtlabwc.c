@@ -177,14 +177,14 @@ enum lab_tristate {
 	LAB_STATE_DISABLED
 };
 enum lab_view_criteria {
-	LAB_VIEW_CRITERIA_NONE = 0U,
-	LAB_VIEW_CRITERIA_CURRENT_WORKSPACE       = 1U << 0U,
-	LAB_VIEW_CRITERIA_FULLSCREEN              = 1U << 1U,
-	LAB_VIEW_CRITERIA_ALWAYS_ON_TOP           = 1U << 2U,
-	LAB_VIEW_CRITERIA_NO_DIALOG               = 1U << 5U,
-	LAB_VIEW_CRITERIA_NO_ALWAYS_ON_TOP        = 1U << 6U,
-	LAB_VIEW_CRITERIA_NO_SKIP_WINDOW_SWITCHER = 1U << 7U,
-	LAB_VIEW_CRITERIA_NO_OMNIPRESENT          = 1U << 8U,
+	LAB_VIEW_CRITERIA_NONE = 0,
+	LAB_VIEW_CRITERIA_CURRENT_WORKSPACE       = 1 << 0,
+	LAB_VIEW_CRITERIA_FULLSCREEN              = 1 << 1,
+	LAB_VIEW_CRITERIA_ALWAYS_ON_TOP           = 1 << 2,
+	LAB_VIEW_CRITERIA_NO_DIALOG               = 1 << 5,
+	LAB_VIEW_CRITERIA_NO_ALWAYS_ON_TOP        = 1 << 6,
+	LAB_VIEW_CRITERIA_NO_SKIP_WINDOW_SWITCHER = 1 << 7,
+	LAB_VIEW_CRITERIA_NO_OMNIPRESENT          = 1 << 8,
 };
 
 enum lab_tristate parse_tristate(const char *str);
@@ -223,29 +223,29 @@ int font_width(struct font *font, const char *string);
 
 
 enum lab_edge {
-	LAB_EDGE_NONE = 0U,
-	LAB_EDGE_TOP = (1U << 0U),
-	LAB_EDGE_BOTTOM = (1U << 1U),
-	LAB_EDGE_LEFT = (1U << 2U),
-	LAB_EDGE_RIGHT = (1U << 3U),
-	LAB_EDGE_CENTER = (1U << 4U),
-	LAB_EDGE_ANY = (1U << 5U),
-	LAB_EDGES_TOP_LEFT = ((unsigned)LAB_EDGE_TOP | (unsigned)LAB_EDGE_LEFT),
-	LAB_EDGES_TOP_RIGHT = ((unsigned)LAB_EDGE_TOP | (unsigned)LAB_EDGE_RIGHT),
-	LAB_EDGES_BOTTOM_LEFT = ((unsigned)LAB_EDGE_BOTTOM | (unsigned)LAB_EDGE_LEFT),
-	LAB_EDGES_BOTTOM_RIGHT = ((unsigned)LAB_EDGE_BOTTOM | (unsigned)LAB_EDGE_RIGHT),
-	LAB_EDGES_TOP_BOTTOM = ((unsigned)LAB_EDGE_TOP | (unsigned)LAB_EDGE_BOTTOM),
-	LAB_EDGES_LEFT_RIGHT = ((unsigned)LAB_EDGE_LEFT | (unsigned)LAB_EDGE_RIGHT),
-	LAB_EDGES_ALL = ((unsigned)LAB_EDGE_TOP | (unsigned)LAB_EDGE_BOTTOM |
-			(unsigned)LAB_EDGE_LEFT | (unsigned)LAB_EDGE_RIGHT),
-	LAB_EDGES_EXCEPT_TOP = ((unsigned)LAB_EDGES_ALL ^ (unsigned)LAB_EDGE_TOP),
-	LAB_EDGES_EXCEPT_BOTTOM = ((unsigned)LAB_EDGES_ALL ^ (unsigned)LAB_EDGE_BOTTOM),
-	LAB_EDGES_EXCEPT_LEFT = ((unsigned)LAB_EDGES_ALL ^ (unsigned)LAB_EDGE_LEFT),
-	LAB_EDGES_EXCEPT_RIGHT = ((unsigned)LAB_EDGES_ALL ^ (unsigned)LAB_EDGE_RIGHT),
+	LAB_EDGE_NONE = 0,
+	LAB_EDGE_TOP = (1 << 0),
+	LAB_EDGE_BOTTOM = (1 << 1),
+	LAB_EDGE_LEFT = (1 << 2),
+	LAB_EDGE_RIGHT = (1 << 3),
+	LAB_EDGE_CENTER = (1 << 4),
+	LAB_EDGE_ANY = (1 << 5),
+	LAB_EDGES_TOP_LEFT = (LAB_EDGE_TOP | LAB_EDGE_LEFT),
+	LAB_EDGES_TOP_RIGHT = (LAB_EDGE_TOP | LAB_EDGE_RIGHT),
+	LAB_EDGES_BOTTOM_LEFT = (LAB_EDGE_BOTTOM | LAB_EDGE_LEFT),
+	LAB_EDGES_BOTTOM_RIGHT = (LAB_EDGE_BOTTOM | LAB_EDGE_RIGHT),
+	LAB_EDGES_TOP_BOTTOM = (LAB_EDGE_TOP | LAB_EDGE_BOTTOM),
+	LAB_EDGES_LEFT_RIGHT = (LAB_EDGE_LEFT | LAB_EDGE_RIGHT),
+	LAB_EDGES_ALL = (LAB_EDGE_TOP | LAB_EDGE_BOTTOM |
+			LAB_EDGE_LEFT | LAB_EDGE_RIGHT),
+	LAB_EDGES_EXCEPT_TOP = (LAB_EDGES_ALL ^ LAB_EDGE_TOP),
+	LAB_EDGES_EXCEPT_BOTTOM = (LAB_EDGES_ALL ^ LAB_EDGE_BOTTOM),
+	LAB_EDGES_EXCEPT_LEFT = (LAB_EDGES_ALL ^ LAB_EDGE_LEFT),
+	LAB_EDGES_EXCEPT_RIGHT = (LAB_EDGES_ALL ^ LAB_EDGE_RIGHT),
 };
-unsigned int lab_edge_parse(const char *direction, bool tiled, bool any);
-bool lab_edge_is_cardinal(unsigned int edge);
-unsigned int lab_edge_invert(unsigned int edge);
+enum lab_edge lab_edge_parse(const char *direction, bool tiled, bool any);
+bool lab_edge_is_cardinal(enum lab_edge edge);
+enum lab_edge lab_edge_invert(enum lab_edge edge);
 enum lab_node_type {
 	LAB_NODE_NONE = 0,
 	LAB_NODE_BUTTON_CLOSE = 1,
@@ -280,7 +280,7 @@ enum lab_node_type {
 };
 enum lab_node_type node_type_parse(const char *context);
 bool node_type_contains(enum lab_node_type whole, enum lab_node_type part);
-unsigned int node_type_to_edges(enum lab_node_type type);
+enum lab_edge node_type_to_edges(enum lab_node_type type);
 
 #define TITLE_BUTTONS_MAX ((LAB_NODE_BUTTON_LAST + 1) - LAB_NODE_BUTTON_FIRST)
 enum tearing_mode {
@@ -462,9 +462,9 @@ void cursor_set(struct seat *seat, enum lab_cursors cursor);
 void cursor_set_visible(struct seat *seat, bool visible);
 void cursor_context_save(struct cursor_context_saved *saved_ctx,
 	const struct cursor_context *ctx);
-unsigned int cursor_get_resize_edges(struct wlr_cursor *cursor,
+enum lab_edge cursor_get_resize_edges(struct wlr_cursor *cursor,
 	const struct cursor_context *ctx);
-enum lab_cursors cursor_get_from_edge(unsigned int resize_edges);
+enum lab_cursors cursor_get_from_edge(enum lab_edge resize_edges);
 void cursor_update_focus(void);
 void cursor_update_image(struct seat *seat);
 bool cursor_process_motion(uint32_t time, double *sx, double *sy);
@@ -477,7 +477,7 @@ struct seat;
 struct overlay {
 	struct lab_scene_rect *rect;
 	struct {
-		unsigned int edge;
+		enum lab_edge edge;
 		struct output *output;
 	} active;
 	struct wl_event_source *timer;
@@ -596,7 +596,7 @@ struct server {
 	struct view *grabbed_view;
 	double grab_x, grab_y;
 	struct wlr_box grab_box;
-	unsigned int resize_edges;
+	enum lab_edge resize_edges;
 	struct view *active_view;
 	struct ssd_button *hovered_button;
 	struct wlr_scene_tree *workspace_tree;
@@ -671,11 +671,11 @@ void seat_focus_override_end(struct seat *seat, bool restore_focus);
 void interactive_anchor_to_cursor(struct wlr_box *geo);
 void interactive_set_grab_context(const struct cursor_context *ctx);
 void interactive_begin(struct view *view, enum input_mode mode,
-	unsigned int edges);
+	enum lab_edge edges);
 void interactive_finish(struct view *view);
 void interactive_cancel(struct view *view);
 bool edge_from_cursor(struct seat *seat, struct output **dest_output,
-	unsigned int *edge1, unsigned int *edge2);
+	enum lab_edge *edge1, enum lab_edge *edge2);
 #ifdef FULLSCREEN_TEARING
 void handle_tearing_new_object(struct wl_listener *listener, void *data);
 #endif
@@ -767,7 +767,7 @@ struct output *output_from_name(const char *name);
 struct output *output_nearest_to(int lx, int ly);
 struct output *output_nearest_to_cursor(void);
 struct output *output_get_adjacent(struct output *output,
-	unsigned int edge, bool wrap);
+	enum lab_edge edge, bool wrap);
 bool output_is_usable(struct output *output);
 void output_update_usable_area(struct output *output);
 void output_update_all_usable_areas(bool layout_changed);
@@ -829,10 +829,10 @@ struct theme_snapping_overlay {
 	float border_color[3][4];
 };
 enum lab_button_state {
-	LAB_BS_DEFAULT = 0U,
-	LAB_BS_HOVERED = 1U << 0U,
-	LAB_BS_TOGGLED = 1U << 1U,
-	LAB_BS_ALL = ((unsigned)LAB_BS_HOVERED | (unsigned)LAB_BS_TOGGLED),
+	LAB_BS_DEFAULT = 0,
+	LAB_BS_HOVERED = 1 << 0,
+	LAB_BS_TOGGLED = 1 << 1,
+	LAB_BS_ALL = LAB_BS_HOVERED | LAB_BS_TOGGLED,
 };
 struct theme_background {
 	enum lab_gradient gradient;
@@ -982,7 +982,7 @@ struct view {
 	enum lab_tristate force_tearing;
 	enum view_layer layer;
 	bool visible_on_all_workspaces;
-	unsigned int tiled;
+	enum lab_edge tiled;
 	struct wlr_box current;
 	struct wlr_box pending;
 	struct wlr_box natural_geometry;
@@ -1037,15 +1037,15 @@ struct view *view_from_wlr_surface(struct wlr_surface *surface);
 	     view;                                    \
 	     view = view_next(head, view, criteria))
 struct view *view_next(struct wl_list *head, struct view *view,
-	unsigned int criteria);
+	enum lab_view_criteria criteria);
 
 enum view_wants_focus view_wants_focus(struct view *view);
 struct wlr_box view_get_edge_snap_box(struct view *view, struct output *output,
-	unsigned int edge);
+	enum lab_edge edge);
 bool view_is_focusable(struct view *view);
 void view_offer_focus(struct view *view);
 struct wlr_box view_get_edge_snap_box(struct view *view, struct output *output,
-	unsigned int edge);
+	enum lab_edge edge);
 void mappable_connect(struct mappable *mappable, struct wlr_surface *surface,
 	wl_notify_func_t notify_map, wl_notify_func_t notify_unmap);
 void mappable_disconnect(struct mappable *mappable);
@@ -1084,7 +1084,7 @@ void view_set_ssd_mode(struct view *view, enum lab_ssd_mode mode);
 void view_toggle_fullscreen(struct view *view);
 void view_save_last_placement(struct view *view);
 void view_adjust_for_layout_change(struct view *view);
-void view_snap_to_edge(struct view *view, unsigned int direction,
+void view_snap_to_edge(struct view *view, enum lab_edge direction,
 	bool across_outputs, bool combine);
 void view_move_to_front(struct view *view);
 
@@ -1102,7 +1102,7 @@ void view_update_visibility(struct view *view);
 void view_init(struct view *view);
 void view_destroy(struct view *view);
 struct wlr_xdg_surface *xdg_surface_from_view(struct view *view);
-bool view_matches_criteria(struct view *view, unsigned int criteria);
+bool view_matches_criteria(struct view *view, enum lab_view_criteria criteria);
 struct seat;
 struct server;
 struct workspace {
@@ -1527,12 +1527,12 @@ void kde_server_decoration_set_view(struct view *view, struct wlr_surface *surfa
 void kde_server_decoration_finish(void);
 void xdg_server_decoration_finish(void);
 #define wl_array_for_each_reverse(pos, array)                                          \
-	for (pos = (__typeof__(pos))(!(array)->data ? NULL                             \
-		: (void *)((const char *)(array)->data + (array)->size - sizeof(pos))); \
-		(pos) && (const char *)(pos) >= (const char *)(array)->data;           \
+	for (pos = !(array)->data ? NULL                                               \
+		: (void *)((const char *)(array)->data + (array)->size - sizeof(pos)); \
+		pos && (const char *)pos >= (const char *)(array)->data;               \
 		(pos)--)
 #define array_add(_arr, _val) do {                           \
-		__typeof__(_val) *_entry = (__typeof__(_val) *)wl_array_add(     \
+		__typeof__(_val) *_entry = wl_array_add(     \
 			(_arr), sizeof(__typeof__(_val)));   \
 		die_if_null(_entry);                         \
 		*_entry = (_val);                            \
@@ -2252,10 +2252,10 @@ action_arg_from_xml_node(struct action *action, const char *nodename, const char
 		break;
 	case ACTION_TYPE_SNAP_TO_EDGE:
 		if (!strcmp(argument, "direction")) {
-			unsigned int edge = lab_edge_parse(content, true, false);
+			enum lab_edge edge = lab_edge_parse(content, true, false);
 			if (edge == LAB_EDGE_NONE) {
 			} else {
-				LABWC_src_action_c_action_arg_add_int(action, argument, (int)edge);
+				LABWC_src_action_c_action_arg_add_int(action, argument, edge);
 			}
 			goto cleanup;
 		}
@@ -2284,11 +2284,11 @@ action_arg_from_xml_node(struct action *action, const char *nodename, const char
 		break;
 	case ACTION_TYPE_RESIZE:
 		if (!strcmp(argument, "direction")) {
-			unsigned int edge = lab_edge_parse(content,
+			enum lab_edge edge = lab_edge_parse(content,
 				  true,   false);
 			if (edge == LAB_EDGE_NONE || edge == LAB_EDGE_CENTER) {
 			} else {
-				LABWC_src_action_c_action_arg_add_int(action, argument, (int)edge);
+				LABWC_src_action_c_action_arg_add_int(action, argument, edge);
 			}
 			goto cleanup;
 		}
@@ -2313,8 +2313,6 @@ action_arg_from_xml_node(struct action *action, const char *nodename, const char
 				action, argument, parse_bool(content, false));
 			goto cleanup;
 		}
-		break;
-	default:
 		break;
 	}
 cleanup:
@@ -2507,8 +2505,9 @@ action_run_execute(struct action *action)
 		jtlab_preview_cycling = false;
 		jtlab_ctl_send("focus");
 	} else {
-		if (cmd.data && (strstr(cmd.data, "jtlabctl next")
-				|| strstr(cmd.data, "jtlabctl previous"))) {
+		if (cmd.data && strstr(cmd.data, "jtlabctl next")) {
+			jtlab_preview_cycling = true;
+		} else if (cmd.data && strstr(cmd.data, "jtlabctl previous")) {
 			jtlab_preview_cycling = true;
 		} else if (cmd.data && strstr(cmd.data, "jtlabctl focus")) {
 			jtlab_preview_cycling = false;
@@ -2564,7 +2563,7 @@ LABWC_src_action_c_run_action(struct view *view, struct action *action,
 		break;
 	case ACTION_TYPE_SNAP_TO_EDGE:
 		if (view) {
-			unsigned int edge = (unsigned int)LABWC_src_action_c_action_get_int(action, "direction", 0);
+			enum lab_edge edge = LABWC_src_action_c_action_get_int(action, "direction", 0);
 			bool combine = LABWC_src_action_c_action_get_bool(action, "combine", false);
 			view_snap_to_edge(view, edge,   true,
 				combine);
@@ -2631,8 +2630,8 @@ LABWC_src_action_c_run_action(struct view *view, struct action *action,
 		break;
 	case ACTION_TYPE_RESIZE:
 		if (view) {
-			unsigned int resize_edges =
-				(unsigned int)LABWC_src_action_c_action_get_int(action, "direction", (int)LAB_EDGE_NONE);
+			enum lab_edge resize_edges =
+				LABWC_src_action_c_action_get_int(action, "direction", LAB_EDGE_NONE);
 			if (view != server.seat.pressed.ctx.view) {
 				interactive_set_grab_context(ctx);
 			}
@@ -2659,8 +2658,8 @@ LABWC_src_action_c_run_action(struct view *view, struct action *action,
 		show_desktop_toggle();
 		break;
 	case ACTION_TYPE_INVALID:
-	default:
 		break;
+	default:
 	}
 }
 void
@@ -3198,11 +3197,21 @@ parse_tristate(const char *str)
 {
 	if (!str) {
 		goto error_not_a_boolean;
-	} else if (!strcasecmp(str, "yes") || !strcasecmp(str, "true")
-			|| !strcasecmp(str, "on") || !strcmp(str, "1")) {
+	} else if (!strcasecmp(str, "yes")) {
 		return LAB_STATE_ENABLED;
-	} else if (!strcasecmp(str, "no") || !strcasecmp(str, "false")
-			|| !strcasecmp(str, "off") || !strcmp(str, "0")) {
+	} else if (!strcasecmp(str, "true")) {
+		return LAB_STATE_ENABLED;
+	} else if (!strcasecmp(str, "on")) {
+		return LAB_STATE_ENABLED;
+	} else if (!strcmp(str, "1")) {
+		return LAB_STATE_ENABLED;
+	} else if (!strcasecmp(str, "no")) {
+		return LAB_STATE_DISABLED;
+	} else if (!strcasecmp(str, "false")) {
+		return LAB_STATE_DISABLED;
+	} else if (!strcasecmp(str, "off")) {
+		return LAB_STATE_DISABLED;
+	} else if (!strcmp(str, "0")) {
 		return LAB_STATE_DISABLED;
 	}
 error_not_a_boolean:
@@ -3457,8 +3466,8 @@ LABWC_src_img_img_xbm_c_argb32(float *rgba)
 	for (int i = 0; i < 4; i++) {
 		r[i] = (uint32_t)(rgba[i] * 255);
 	}
-	return ((r[3] & 0xffU) << 24U) | ((r[0] & 0xffU) << 16U) |
-		((r[1] & 0xffU) << 8U) | (r[2] & 0xffU);
+	return ((r[3] & 0xff) << 24) | ((r[0] & 0xff) << 16) |
+		((r[1] & 0xff) << 8) | (r[2] & 0xff);
 }
 struct lab_data_buffer *
 img_xbm_load_from_bitmap(const char *bitmap, float *rgba)
@@ -3470,7 +3479,7 @@ img_xbm_load_from_bitmap(const char *bitmap, float *rgba)
 	for (int row = 0; row < size; row++) {
 		uint8_t bits = (uint8_t)bitmap[row];
 		for (int col = 0; col < size; col++) {
-			if (bits & (1U << (unsigned)col)) {
+			if (bits & (1u << col)) {
 				data[row * size + col] = color;
 			}
 		}
@@ -3516,7 +3525,7 @@ lab_img_copy(struct lab_img *img)
 void
 lab_img_add_modifier(struct lab_img *img, lab_img_modifier_func_t modifier)
 {
-	lab_img_modifier_func_t *mod = (lab_img_modifier_func_t *)wl_array_add(&img->modifiers, sizeof(*mod));
+	lab_img_modifier_func_t *mod = wl_array_add(&img->modifiers, sizeof(*mod));
 	*mod = modifier;
 }
 struct lab_data_buffer *
@@ -3690,7 +3699,7 @@ node_type_contains(enum lab_node_type whole, enum lab_node_type part)
 	}
 	return false;
 }
-unsigned int
+enum lab_edge
 node_type_to_edges(enum lab_node_type type)
 {
 	switch (type) {
@@ -3718,13 +3727,13 @@ static_assert((int)LAB_EDGE_TOP == (int)WLR_EDGE_TOP
 		&& (int)LAB_EDGE_BOTTOM == (int)WLR_EDGE_BOTTOM
 		&& (int)LAB_EDGE_LEFT == (int)WLR_EDGE_LEFT
 		&& (int)LAB_EDGE_RIGHT == (int)WLR_EDGE_RIGHT,
-	"unsigned int does not match enum wlr_edges");
+	"enum lab_edge does not match enum wlr_edges");
 static_assert((int)LAB_EDGE_TOP == (int)WLR_DIRECTION_UP
 		&& (int)LAB_EDGE_BOTTOM == (int)WLR_DIRECTION_DOWN
 		&& (int)LAB_EDGE_LEFT == (int)WLR_DIRECTION_LEFT
 		&& (int)LAB_EDGE_RIGHT == (int)WLR_DIRECTION_RIGHT,
-	"unsigned int does not match enum wlr_direction");
-unsigned int
+	"enum lab_edge does not match enum wlr_direction");
+enum lab_edge
 lab_edge_parse(const char *direction, bool tiled, bool any)
 {
 	if (!direction) {
@@ -3760,7 +3769,7 @@ lab_edge_parse(const char *direction, bool tiled, bool any)
 	return LAB_EDGE_NONE;
 }
 bool
-lab_edge_is_cardinal(unsigned int edge)
+lab_edge_is_cardinal(enum lab_edge edge)
 {
 	switch (edge) {
 	case LAB_EDGE_TOP:
@@ -3772,8 +3781,8 @@ lab_edge_is_cardinal(unsigned int edge)
 		return false;
 	}
 }
-unsigned int
-lab_edge_invert(unsigned int edge)
+enum lab_edge
+lab_edge_invert(enum lab_edge edge)
 {
 	switch (edge) {
 	case LAB_EDGE_LEFT:
@@ -5202,7 +5211,7 @@ jt_cursor_from_wp_shape(enum wp_cursor_shape_device_v1_shape shape)
 	return shapes[shape];
 }
 enum lab_cursors
-cursor_get_from_edge(unsigned int resize_edges)
+cursor_get_from_edge(enum lab_edge resize_edges)
 {
 	switch (resize_edges) {
 	case LAB_EDGES_TOP_LEFT:
@@ -5228,7 +5237,7 @@ cursor_get_from_edge(unsigned int resize_edges)
 static enum lab_cursors
 LABWC_src_input_cursor_c_cursor_get_from_ssd(enum lab_node_type view_area)
 {
-	unsigned int resize_edges = node_type_to_edges(view_area);
+	enum lab_edge resize_edges = node_type_to_edges(view_area);
 	return cursor_get_from_edge(resize_edges);
 }
 static struct wlr_surface *
@@ -5363,24 +5372,24 @@ LABWC_src_input_cursor_c_process_cursor_resize(uint32_t time)
 	double dy = server.seat.cursor->y - server.grab_y;
 	struct view *view = server.grabbed_view;
 	struct wlr_box new_view_geo = server.grab_box;
-	if (server.resize_edges & (unsigned)LAB_EDGE_TOP) {
+	if (server.resize_edges & LAB_EDGE_TOP) {
 		new_view_geo.y = (int)(server.grab_box.y + dy);
 		new_view_geo.height = (int)(server.grab_box.height - dy);
-	} else if (server.resize_edges & (unsigned)LAB_EDGE_BOTTOM) {
+	} else if (server.resize_edges & LAB_EDGE_BOTTOM) {
 		new_view_geo.height = (int)(server.grab_box.height + dy);
 	}
-	if (server.resize_edges & (unsigned)LAB_EDGE_LEFT) {
+	if (server.resize_edges & LAB_EDGE_LEFT) {
 		new_view_geo.x = (int)(server.grab_box.x + dx);
 		new_view_geo.width = (int)(server.grab_box.width - dx);
-	} else if (server.resize_edges & (unsigned)LAB_EDGE_RIGHT) {
+	} else if (server.resize_edges & LAB_EDGE_RIGHT) {
 		new_view_geo.width = (int)(server.grab_box.width + dx);
 	}
 	view_adjust_size(view, &new_view_geo.width, &new_view_geo.height);
-	if (server.resize_edges & (unsigned)LAB_EDGE_TOP) {
+	if (server.resize_edges & LAB_EDGE_TOP) {
 		new_view_geo.y = server.grab_box.y +
 			server.grab_box.height - new_view_geo.height;
 	}
-	if (server.resize_edges & (unsigned)LAB_EDGE_LEFT) {
+	if (server.resize_edges & LAB_EDGE_LEFT) {
 		new_view_geo.x = server.grab_box.x +
 			server.grab_box.width - new_view_geo.width;
 	}
@@ -5558,10 +5567,10 @@ LABWC_src_input_cursor_c_cursor_update_common(const struct cursor_context *ctx,
 		}
 	}
 }
-unsigned int
+enum lab_edge
 cursor_get_resize_edges(struct wlr_cursor *cursor, const struct cursor_context *ctx)
 {
-	unsigned int resize_edges = node_type_to_edges(ctx->type);
+	enum lab_edge resize_edges = node_type_to_edges(ctx->type);
 	if (ctx->view && !resize_edges) {
 		struct wlr_box box = ctx->view->current;
 		resize_edges |=
@@ -7207,9 +7216,9 @@ keyboard_set_numlock(struct wlr_keyboard *keyboard)
 	}
 	xkb_mod_mask_t locked = keyboard->modifiers.locked;
 	if (rc.kb_numlock_enable == LAB_STATE_ENABLED) {
-		locked |= (xkb_mod_mask_t)1U << num_idx;
+		locked |= (xkb_mod_mask_t)1 << num_idx;
 	} else if (rc.kb_numlock_enable == LAB_STATE_DISABLED) {
-		locked &= ~((xkb_mod_mask_t)1U << num_idx);
+		locked &= ~((xkb_mod_mask_t)1 << num_idx);
 	}
 	wlr_keyboard_notify_modifiers(keyboard, keyboard->modifiers.depressed,
 		keyboard->modifiers.latched, locked, keyboard->modifiers.group);
@@ -8172,9 +8181,9 @@ LABWC_src_output_c_get_unused_output_id_bit(void)
 	uint64_t id_bit = server.next_output_id_bit;
 	assert(__builtin_popcountll(id_bit) == 1);
 	while ((id_bit & used_id_bits) != 0) {
-		id_bit = (id_bit << 1U) | (id_bit >> 63);
+		id_bit = (id_bit << 1) | (id_bit >> 63);
 	}
-	server.next_output_id_bit = (id_bit << 1U) | (id_bit >> 63);
+	server.next_output_id_bit = (id_bit << 1) | (id_bit >> 63);
 	return id_bit;
 }
 static void
@@ -8263,7 +8272,7 @@ output_init(void)
 	wlr_xdg_output_manager_v1_create(server.wl_display,
 		server.output_layout);
 	wl_list_init(&server.outputs);
-	server.next_output_id_bit = (1U << 0U);
+	server.next_output_id_bit = (1 << 0);
 	LABWC_src_output_c_output_manager_init();
 }
 static void LABWC_src_output_c_output_manager_finish(void);
@@ -8557,7 +8566,7 @@ output_nearest_to_cursor(void)
 		(int)server.seat.cursor->y);
 }
 struct output *
-output_get_adjacent(struct output *output, unsigned int edge, bool wrap)
+output_get_adjacent(struct output *output, enum lab_edge edge, bool wrap)
 {
 	if (!output_is_usable(output)) {
 		return NULL;
@@ -8574,7 +8583,7 @@ output_get_adjacent(struct output *output, unsigned int edge, bool wrap)
 	new_output = wlr_output_layout_adjacent_output(layout,
 		(enum wlr_direction)edge, current_output, lx, ly);
 	if (wrap && !new_output) {
-		unsigned int opposite = lab_edge_invert(edge);
+		enum lab_edge opposite = lab_edge_invert(edge);
 		new_output = wlr_output_layout_farthest_output(layout,
 			(enum wlr_direction)opposite, current_output, lx, ly);
 	}
@@ -8703,7 +8712,7 @@ LABWC_src_overlay_c_show_overlay(struct seat *seat, struct theme_snapping_overla
 	wlr_scene_node_set_position(node, box->x, box->y);
 }
 static struct wlr_box
-LABWC_src_overlay_c_get_edge_snap_box(unsigned int edge, struct output *output)
+LABWC_src_overlay_c_get_edge_snap_box(enum lab_edge edge, struct output *output)
 {
 	if (edge == LAB_EDGE_TOP && rc.snap_top_maximize) {
 		return output_usable_area_in_layout_coords(output);
@@ -8723,7 +8732,7 @@ LABWC_src_overlay_c_handle_edge_overlay_timeout(void *data)
 }
 static bool
 LABWC_src_overlay_c_edge_has_adjacent_output_from_cursor(struct seat *seat, struct output *output,
-		unsigned int edge)
+		enum lab_edge edge)
 {
 	if (!lab_edge_is_cardinal(edge)) {
 		return false;
@@ -8733,13 +8742,13 @@ LABWC_src_overlay_c_edge_has_adjacent_output_from_cursor(struct seat *seat, stru
 		output->wlr_output, seat->cursor->x, seat->cursor->y);
 }
 static void
-LABWC_src_overlay_c_show_edge_overlay(struct seat *seat, unsigned int edge1, unsigned int edge2,
+LABWC_src_overlay_c_show_edge_overlay(struct seat *seat, enum lab_edge edge1, enum lab_edge edge2,
 		struct output *output)
 {
 	if (!rc.snap_overlay_enabled) {
 		return;
 	}
-	unsigned int edge = edge1 | edge2;
+	enum lab_edge edge = edge1 | edge2;
 	if (seat->overlay.active.edge == edge
 			&& seat->overlay.active.output == output) {
 		return;
@@ -8768,7 +8777,7 @@ void
 overlay_update(struct seat *seat)
 {
 	struct output *output;
-	unsigned int edge1, edge2;
+	enum lab_edge edge1, edge2;
 	if (edge_from_cursor(seat, &output, &edge1, &edge2)) {
 		LABWC_src_overlay_c_show_edge_overlay(seat, edge1, edge2, output);
 		return;
@@ -9015,10 +9024,11 @@ LABWC_src_seat_c_configure_libinput(struct wlr_input_device *wlr_input_device)
 	}
 	libinput_device_config_scroll_set_method(libinput_dev,
 		libinput_device_config_scroll_get_default_method(libinput_dev));
-	if (dc->scroll_method >= 0
-			&& (dc->scroll_method == LIBINPUT_CONFIG_SCROLL_NO_SCROLL
-				|| (libinput_device_config_scroll_get_methods(libinput_dev)
-					& (uint32_t)dc->scroll_method) != 0)) {
+	if (dc->scroll_method < 0) {
+	} else if (dc->scroll_method != LIBINPUT_CONFIG_SCROLL_NO_SCROLL
+			&& (libinput_device_config_scroll_get_methods(libinput_dev)
+				& (uint32_t)dc->scroll_method) == 0) {
+	} else {
 		libinput_device_config_scroll_set_method(libinput_dev, dc->scroll_method);
 	}
 	libinput_device_config_scroll_set_button(libinput_dev,
@@ -9530,7 +9540,7 @@ static void
 LABWC_src_server_c_get_headless_backend(struct wlr_backend *backend, void *data)
 {
 	if (wlr_backend_is_headless(backend)) {
-		struct wlr_backend **headless = (struct wlr_backend **)data;
+		struct wlr_backend **headless = data;
 		*headless = backend;
 	}
 }
@@ -9603,7 +9613,7 @@ server_init(void)
 	if (!server.wl_display) {
 		exit(EXIT_FAILURE);
 	}
-	wl_display_set_default_max_buffer_size(server.wl_display, (size_t)1024 * 1024);
+	wl_display_set_default_max_buffer_size(server.wl_display, 1024 * 1024);
 	wl_display_set_global_filter(server.wl_display, LABWC_src_server_c_server_global_filter, NULL);
 	server.wl_event_loop = wl_display_get_event_loop(server.wl_display);
 	wlr_fixes_create(server.wl_display, 1);
@@ -9621,7 +9631,7 @@ server_init(void)
 		exit(EXIT_FAILURE);
 	}
 	wlr_multi_for_each_backend(server.backend,
-		LABWC_src_server_c_get_headless_backend, (void *)&server.headless.backend);
+		LABWC_src_server_c_get_headless_backend, &server.headless.backend);
 	if (!server.headless.backend) {
 		server.headless.backend = wlr_headless_backend_create(
 			server.wl_event_loop);
@@ -9824,7 +9834,9 @@ server_start(void)
 	if (!wlr_backend_start(server.backend)) {
 		exit(EXIT_FAILURE);
 	}
-	(void)setenv("WAYLAND_DISPLAY", socket, true);
+	if (setenv("WAYLAND_DISPLAY", socket, true) < 0) {
+	} else {
+	}
 }
 void
 server_finish(void)
@@ -10342,7 +10354,7 @@ attach_ssd_button(struct wl_list *button_parts, enum lab_node_type type,
 	float invisible[4] = { 0, 0, 0, 0 };
 	lab_wlr_scene_rect_create(root, rc.theme->window_button_width,
 		rc.theme->window_button_height, invisible);
-	for (int state_set = (int)LAB_BS_DEFAULT;
+	for (uint8_t state_set = LAB_BS_DEFAULT;
 			state_set <= LAB_BS_ALL; state_set++) {
 		if (!imgs[state_set]) {
 			continue;
@@ -10551,7 +10563,7 @@ ssd_titlebar_create(struct ssd *ssd)
 	}
 }
 static void
-LABWC_src_ssd_ssd_titlebar_c_update_button_state(struct ssd_button *button, unsigned int state,
+LABWC_src_ssd_ssd_titlebar_c_update_button_state(struct ssd_button *button, enum lab_button_state state,
 		bool enable)
 {
 	if (enable) {
@@ -10559,7 +10571,7 @@ LABWC_src_ssd_ssd_titlebar_c_update_button_state(struct ssd_button *button, unsi
 	} else {
 		button->state_set &= (uint8_t)~state;
 	}
-	for (int state_set = (int)LAB_BS_DEFAULT;
+	for (uint8_t state_set = LAB_BS_DEFAULT;
 			state_set <= LAB_BS_ALL; state_set++) {
 		struct scaled_img_buffer *buffer = button->img_buffers[state_set];
 		if (!buffer) {
@@ -11024,9 +11036,9 @@ LABWC_src_theme_c_parse_hexstr(const char *hex, float *rgba)
 	} else {
 		return;
 	}
-	rgba[3] = 1.0f;
+	rgba[3] = 1.0;
 	if (len >= 9 && hex[7] == ' ') {
-		rgba[3] = (float)((double)strtol(hex + 8, NULL, 10) / 100.0);
+		rgba[3] = (float)(atoi(hex + 8) / 100.0);
 	} else if (len == 9) {
 		rgba[3] = (float)((LABWC_src_theme_c_hex_to_dec(hex[7]) * 16
 			+ LABWC_src_theme_c_hex_to_dec(hex[8])) / 255.0);
@@ -11129,8 +11141,8 @@ LABWC_src_theme_c_create_titlebar_pattern(const struct theme_background *bg, int
 	case LAB_GRADIENT_SPLITVERTICAL:
 		pattern = cairo_pattern_create_linear(0, 0, 0, height);
 		LABWC_src_theme_c_add_color_stop_rgba_premult(pattern, 0, bg->color_split_to);
-		LABWC_src_theme_c_add_color_stop_rgba_premult(pattern, 0.5f, bg->color);
-		LABWC_src_theme_c_add_color_stop_rgba_premult(pattern, 0.5f, bg->color_to);
+		LABWC_src_theme_c_add_color_stop_rgba_premult(pattern, 0.5, bg->color);
+		LABWC_src_theme_c_add_color_stop_rgba_premult(pattern, 0.5, bg->color_to);
 		LABWC_src_theme_c_add_color_stop_rgba_premult(pattern, 1, bg->color_to_split_to);
 		break;
 	case LAB_GRADIENT_NONE:
@@ -11268,7 +11280,7 @@ theme_finish(struct theme *theme)
 {
 	for (enum lab_node_type type = LAB_NODE_BUTTON_FIRST;
 			type <= LAB_NODE_BUTTON_LAST; type++) {
-		for (int state_set = (int)LAB_BS_DEFAULT;
+		for (uint8_t state_set = LAB_BS_DEFAULT;
 				state_set <= LAB_BS_ALL; state_set++) {
 			LABWC_src_theme_c_destroy_img(&theme->window
 				.button_imgs[type][state_set]);
@@ -11330,7 +11342,7 @@ jtlabwc_control_parse_color(const char *text, struct jtlabwc_control_color *colo
 		if (!isxdigit((unsigned char)text[i])) {
 			return false;
 		}
-		value = (value << 4U)
+		value = (value << 4)
 			| (unsigned)LABWC_src_theme_c_hex_to_dec(text[i]);
 	}
 	color->set = true;
@@ -12092,11 +12104,8 @@ static void
 jtlabwc_scaled_img_buffer_set(struct scaled_img_buffer *buffer,
 	struct lab_img *img)
 {
-	if (!buffer || !img) {
-		return;
-	}
-	struct lab_img *copy = lab_img_copy(img);
-	if (!copy) {
+	struct lab_img *copy;
+	if (!buffer || !img || !(copy = lab_img_copy(img))) {
 		return;
 	}
 	lab_img_destroy(buffer->img);
@@ -12129,7 +12138,7 @@ jtlabwc_control_refresh_close_images(void)
 	for (size_t i = 0; i < ARRAY_SIZE(close_buttons); i++) {
 		LABWC_src_theme_c_load_button(&close_theme, &close_buttons[i]);
 	}
-	for (int state = (int)LAB_BS_DEFAULT; state <= LAB_BS_ALL; state++) {
+	for (uint8_t state = LAB_BS_DEFAULT; state <= LAB_BS_ALL; state++) {
 		struct lab_img *img = close_theme.window
 			.button_imgs[LAB_NODE_BUTTON_CLOSE][state];
 		if (!img) {
@@ -12150,7 +12159,7 @@ jtlabwc_control_refresh_close_images(void)
 			if (button->type != LAB_NODE_BUTTON_CLOSE) {
 				continue;
 			}
-			for (int state = (int)LAB_BS_DEFAULT;
+			for (uint8_t state = LAB_BS_DEFAULT;
 					state <= LAB_BS_ALL; state++) {
 				jtlabwc_scaled_img_buffer_set(button->img_buffers[state],
 					rc.theme->window
@@ -12158,7 +12167,7 @@ jtlabwc_control_refresh_close_images(void)
 			}
 		}
 	}
-	for (int state = (int)LAB_BS_DEFAULT; state <= LAB_BS_ALL; state++) {
+	for (uint8_t state = LAB_BS_DEFAULT; state <= LAB_BS_ALL; state++) {
 		lab_img_destroy(close_theme.window
 			.button_imgs[LAB_NODE_BUTTON_CLOSE][state]);
 	}
@@ -12467,7 +12476,7 @@ jtlabwc_keybinds_config_apply(void)
 			struct action_arg *arg;
 			wl_list_for_each(arg, &action->args, link) {
 				if (arg->type != LAB_ACTION_ARG_STR ||
-						strcasecmp(arg->key, "command") != 0) {
+						strcasecmp(arg->key, "command")) {
 					continue;
 				}
 				struct LABWC_src_action_c_action_arg_str *str =
@@ -12882,12 +12891,10 @@ jtlabwc_resolution_config_load(void)
 		int width = 0, height = 0;
 		if (output_form) {
 			const char *value;
-			value = jtlabwc_kv(rest, "width");
-			if (value != NULL) {
+			if ((value = jtlabwc_kv(rest, "width")) != NULL) {
 				jtlabwc_parse_int(value, &width);
 			}
-			value = jtlabwc_kv(rest, "height");
-			if (value != NULL) {
+			if ((value = jtlabwc_kv(rest, "height")) != NULL) {
 				jtlabwc_parse_int(value, &height);
 			}
 			if (width <= 0 || height <= 0) {
@@ -12994,12 +13001,10 @@ jtlabwc_orientation_config_load(void)
 		int transform = -1;
 		if (output_form) {
 			const char *value;
-			value = jtlabwc_kv(rest, "orientation");
-			if (value != NULL) {
+			if ((value = jtlabwc_kv(rest, "orientation")) != NULL) {
 				transform = jtlabwc_orientation_value(value);
 			}
-			value = jtlabwc_kv(rest, "transform");
-			if (value != NULL) {
+			if ((value = jtlabwc_kv(rest, "transform")) != NULL) {
 				int parsed = 0;
 				if (jtlabwc_parse_int(value, &parsed)
 						&& parsed >= 0 && parsed <= 7) {
@@ -13049,12 +13054,10 @@ jtlabwc_position_config_parse(const char *filename)
 		bool have_x = false, have_y = false;
 		if (output_form) {
 			const char *value;
-			value = jtlabwc_kv(rest, "x");
-			if (value != NULL) {
+			if ((value = jtlabwc_kv(rest, "x")) != NULL) {
 				have_x = jtlabwc_parse_int(value, &x);
 			}
-			value = jtlabwc_kv(rest, "y");
-			if (value != NULL) {
+			if ((value = jtlabwc_kv(rest, "y")) != NULL) {
 				have_y = jtlabwc_parse_int(value, &y);
 			}
 		} else {
@@ -13401,10 +13404,10 @@ jtlabwc_tearing_config_load(void)
 		if (!jtlabwc_config_next(line, &key, &value)) {
 			continue;
 		}
-		if (*key && strcasecmp(key, "fullscreen_tearing") != 0
-				&& strcasecmp(key, "fstearing") != 0
-				&& strcasecmp(key, "tearing") != 0
-				&& strcasecmp(key, "allow_tearing") != 0) {
+		if (*key && strcasecmp(key, "fullscreen_tearing")
+				&& strcasecmp(key, "fstearing")
+				&& strcasecmp(key, "tearing")
+				&& strcasecmp(key, "allow_tearing")) {
 			continue;
 		}
 		int on = parse_bool(value, -1);
@@ -13573,14 +13576,14 @@ jtlabwc_control_keysym_collect(struct xkb_keymap *keymap, xkb_keycode_t key,
 			for (int i = 0; i < nr; i++) {
 				/* First match wins, like the linear scan. */
 				if (g_hash_table_contains(map,
-						(gpointer)(uintptr_t)syms[i])) {
+						GUINT_TO_POINTER(syms[i]))) {
 					continue;
 				}
 				/* Keycodes stay below 2^24 and levels below
 				 * 256 on every real keymap. */
 				g_hash_table_insert(map,
-					(gpointer)(uintptr_t)syms[i],
-					(gpointer)(uintptr_t)((uint32_t)key << 8 | (uint32_t)level));
+					GUINT_TO_POINTER(syms[i]),
+					GUINT_TO_POINTER((key << 8) | level));
 			}
 		}
 	}
@@ -13610,11 +13613,11 @@ jtlabwc_control_keysym_find(xkb_keysym_t keysym)
 			jtlabwc_control_keysym_cache.map);
 	}
 	gpointer packed = g_hash_table_lookup(
-		jtlabwc_control_keysym_cache.map, (gpointer)(uintptr_t)keysym);
+		jtlabwc_control_keysym_cache.map, GUINT_TO_POINTER(keysym));
 	if (packed) {
-		uint32_t value = (uint32_t)(uintptr_t)packed;
+		uint32_t value = GPOINTER_TO_UINT(packed);
 		lookup.keycode = (xkb_keycode_t)(value >> 8);
-		lookup.level = (xkb_level_index_t)(value & 0xffU);
+		lookup.level = (xkb_level_index_t)(value & 0xff);
 	}
 	return lookup;
 }
@@ -14460,7 +14463,7 @@ view_impl_unmap(struct view *view)
 	}
 }
 static bool
-LABWC_src_view_impl_common_c_resizing_edge(struct view *view, unsigned int edge)
+LABWC_src_view_impl_common_c_resizing_edge(struct view *view, enum lab_edge edge)
 {
 	return server.input_mode == LAB_INPUT_STATE_RESIZE
 		&& server.grabbed_view == view
@@ -14520,7 +14523,7 @@ LABWC_src_view_c_view_get_root(struct view *view)
 	return view;
 }
 bool
-view_matches_criteria(struct view *view, unsigned int criteria)
+view_matches_criteria(struct view *view, enum lab_view_criteria criteria)
 {
 	if (!view_is_focusable(view)) {
 		return false;
@@ -14558,7 +14561,7 @@ view_matches_criteria(struct view *view, unsigned int criteria)
 	return true;
 }
 struct view *
-view_next(struct wl_list *head, struct view *view, unsigned int criteria)
+view_next(struct wl_list *head, struct view *view, enum lab_view_criteria criteria)
 {
 	assert(head);
 	struct wl_list *elm = view ? &view->link : head;
@@ -14605,7 +14608,7 @@ view_offer_focus(struct view *view)
 }
 struct wlr_box
 view_get_edge_snap_box(struct view *view, struct output *output,
-		unsigned int edge)
+		enum lab_edge edge)
 {
 	struct wlr_box usable = output_usable_area_in_layout_coords(output);
 	int x1 = 0;
@@ -15495,7 +15498,7 @@ view_on_output_destroy(struct view *view)
 }
 
 void
-view_snap_to_edge(struct view *view, unsigned int edge,
+view_snap_to_edge(struct view *view, enum lab_edge edge,
 		bool across_outputs, bool combine)
 {
 	assert(view);
@@ -15509,10 +15512,10 @@ view_snap_to_edge(struct view *view, unsigned int edge,
 	bool store_natural_geometry = !LABWC_src_view_c_in_interactive_move(view);
 	if (lab_edge_is_cardinal(edge) && !view->maximized
 			&& view->tiled != LAB_EDGE_CENTER) {
-		unsigned int invert_edge = lab_edge_invert(edge);
-		unsigned int parallel_mask = edge | invert_edge;
-		unsigned int parallel_tiled = view->tiled & parallel_mask;
-		unsigned int orthogonal_tiled = view->tiled & ~parallel_mask;
+		enum lab_edge invert_edge = lab_edge_invert(edge);
+		enum lab_edge parallel_mask = edge | invert_edge;
+		enum lab_edge parallel_tiled = view->tiled & parallel_mask;
+		enum lab_edge orthogonal_tiled = view->tiled & ~parallel_mask;
 		if (across_outputs && view->tiled == edge) {
 			output = output_get_adjacent(view->output, edge,
 				  false);
@@ -16710,7 +16713,7 @@ LABWC_src_xwayland_c_xwayland_view_append_children(struct view *self, struct wl_
 		if (LABWC_src_xwayland_c_top_parent_of(view) != surface) {
 			continue;
 		}
-		struct view **child = (struct view **)wl_array_add(children, sizeof(*child));
+		struct view **child = wl_array_add(children, sizeof(*child));
 		*child = view;
 	}
 }
@@ -17582,7 +17585,7 @@ LABWC_src_xdg_c_xdg_toplevel_view_append_children(struct view *self, struct wl_a
 		if (LABWC_src_xdg_c_top_parent_of(view) != toplevel) {
 			continue;
 		}
-		struct view **child = (struct view **)wl_array_add(children, sizeof(*child));
+		struct view **child = wl_array_add(children, sizeof(*child));
 		*child = view;
 	}
 }
@@ -17630,7 +17633,7 @@ LABWC_src_xdg_c_xdg_toplevel_view_notify_tiled(struct view *view)
 	if (!LABWC_src_xdg_c_xdg_toplevel_from_view(view)->base->initialized) {
 		return;
 	}
-	unsigned int edge = LAB_EDGE_NONE;
+	enum lab_edge edge = LAB_EDGE_NONE;
 	switch (view->tiled) {
 	case LAB_EDGE_LEFT:
 		edge = LAB_EDGES_EXCEPT_RIGHT;
@@ -19156,7 +19159,7 @@ interactive_set_grab_context(const struct cursor_context *ctx)
 		cursor_get_resize_edges(server.seat.cursor, ctx);
 }
 void
-interactive_begin(struct view *view, enum input_mode mode, unsigned int edges)
+interactive_begin(struct view *view, enum input_mode mode, enum lab_edge edges)
 {
 	assert(view);
 	struct seat *seat = &server.seat;
@@ -19203,7 +19206,7 @@ interactive_begin(struct view *view, enum input_mode mode, unsigned int edges)
 }
 bool
 edge_from_cursor(struct seat *seat, struct output **dest_output,
-		unsigned int *edge1, unsigned int *edge2)
+		enum lab_edge *edge1, enum lab_edge *edge2)
 {
 	*dest_output = NULL;
 	*edge1 = LAB_EDGE_NONE;
@@ -19278,11 +19281,11 @@ static bool
 LABWC_src_interactive_c_snap_to_edge(struct view *view)
 {
 	struct output *output;
-	unsigned int edge1, edge2;
+	enum lab_edge edge1, edge2;
 	if (!edge_from_cursor(&server.seat, &output, &edge1, &edge2)) {
 		return false;
 	}
-	unsigned int edge = edge1 | edge2;
+	enum lab_edge edge = edge1 | edge2;
 	view_set_output(view, output);
 	if (edge == LAB_EDGE_TOP && rc.snap_top_maximize) {
 		view_maximize(view, true);
@@ -19710,9 +19713,9 @@ LABWC_src_config_rcxml_c_load_default_mouse_bindings(void)
 	for (int i = 0; mouse_combos[i].context; i++) {
 		struct mouse_combos *current = &mouse_combos[i];
 		if (i == 0
-				|| strcmp(current->context, mouse_combos[i - 1].context) != 0
-				|| strcmp(current->button, mouse_combos[i - 1].button) != 0
-				|| strcmp(current->event, mouse_combos[i - 1].event) != 0) {
+				|| strcmp(current->context, mouse_combos[i - 1].context)
+				|| strcmp(current->button, mouse_combos[i - 1].button)
+				|| strcmp(current->event, mouse_combos[i - 1].event)) {
 			m = mousebind_create(current->context);
 			m->mouse_event = mousebind_event_from_str(current->event);
 			if (m->mouse_event == MOUSE_ACTION_SCROLL) {
@@ -19911,7 +19914,6 @@ LABWC_src_decorations_kde_deco_c_handle_mode(struct wl_listener *listener, void 
 		kde_deco->view->ssd_preference = LAB_SSD_PREF_CLIENT;
 		break;
 	default:
-		break;
 	}
 	if (kde_deco->view->ssd_preference == LAB_SSD_PREF_SERVER) {
 		view_set_ssd_mode(kde_deco->view, LAB_SSD_MODE_FULL);
@@ -20031,7 +20033,6 @@ LABWC_src_decorations_xdg_deco_c_xdg_deco_request_mode(struct wl_listener *liste
 			: WLR_XDG_TOPLEVEL_DECORATION_V1_MODE_CLIENT_SIDE;
 		break;
 	default:
-		break;
 	}
 	xdg_deco->client_mode = client_mode;
 	if (xdg_deco->wlr_xdg_decoration->toplevel->base->initialized) {
@@ -20144,8 +20145,12 @@ main(int argc, char *argv[])
 	jtlabwc_position_config_load();
 	char pid[32];
 	snprintf(pid, sizeof(pid), "%d", getpid());
-	(void)setenv("LABWC_PID", pid, true);
-	(void)setenv("LABWC_VER", LABWC_VERSION, true);
+	if (setenv("LABWC_PID", pid, true) < 0) {
+	} else {
+	}
+	if (setenv("LABWC_VER", LABWC_VERSION, true) < 0) {
+	} else {
+	}
 	if (!getenv("XDG_RUNTIME_DIR")) {
 		exit(EXIT_FAILURE);
 	}
