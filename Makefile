@@ -3,7 +3,6 @@
 
 all: jtlabwc jtlabwcctl
 
-
 include config.mk
 
 PKGS = wayland-server wayland-client xkbcommon pixman-1 libdrm egl gbm glesv2 \
@@ -33,7 +32,7 @@ build/jtlabwc.o: jtlabwc.c wlroots.c config.mk
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) -Wall -Wextra -Wno-unused-parameter $(STRICT) -c -o $@ $<
 
-jtlabwc: wlroots.c jtlabwc.c $(LABWC_OBJS)
+jtlabwc: $(LABWC_OBJS)
 	$(CC) $(CFLAGS) -Wall -Wextra -Wno-unused-parameter -flto -o $@ $(LABWC_OBJS) $(LDFLAGS)
 	$(STRIP) $@
 
@@ -43,9 +42,7 @@ jtlabwcctl: jtlabwcctl.c
 clean:
 	rm -rf build jtlabwc jtlabwcctl
 
-.PHONY: clean
-
-all: jtlabwc jtlabwcctl
+.PHONY: all clean
 
 install: jtlabwc jtlabwcctl
 	mkdir -p $(DESTDIR)$(PREFIX)/bin
