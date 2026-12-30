@@ -50,6 +50,68 @@
 #endif
 
 #include <stdio.h>
+#include <wayland-server-core.h>
+#include <stdbool.h>
+#include <stdint.h>
+#include <sys/types.h>
+#include <wayland-server-protocol.h>
+#include <pixman.h>
+#include <time.h>
+#include <wayland-util.h>
+#include <wayland-client-protocol.h>
+#include <stdarg.h>
+#include <string.h>
+#include <errno.h>
+#include <stddef.h>
+#include <unistd.h>
+#include <xf86drm.h>
+#include <xf86drmMode.h>
+#include <xkbcommon/xkbcommon.h>
+#include "wayland-client.h"
+#include <gbm.h>
+#include <EGL/egl.h>
+#include <EGL/eglext.h>
+#include <GLES2/gl2.h>
+#include <GLES2/gl2ext.h>
+#include <sys/stat.h>
+#include "wayland-server.h"
+#include <wayland-protocols/ext-image-copy-capture-v1-enum.h>
+#include <wayland-protocols/color-management-v1-enum.h>
+#include <wayland-protocols/color-representation-v1-enum.h>
+#include <stdlib.h>
+#include <wayland-protocols/xdg-shell-enum.h>
+#include <wayland-protocols/cursor-shape-v1-enum.h>
+#include <wayland-protocols/ext-workspace-v1-enum.h>
+#include <wayland-protocols/pointer-constraints-unstable-v1-enum.h>
+#include "wayland-util.h"
+#include <assert.h>
+#include <drm_fourcc.h>
+#include <drm_mode.h>
+#include <fcntl.h>
+#include <inttypes.h>
+#include <strings.h>
+#include <libliftoff.h>
+#include <drm.h>
+#include <libdisplay-info/cvt.h>
+#include <libdisplay-info/edid.h>
+#include <libdisplay-info/info.h>
+#include <libudev.h>
+#include <libseat.h>
+#include <limits.h>
+#include <sys/mman.h>
+#include <linux/udmabuf.h>
+#include <sys/ioctl.h>
+#include <linux/dma-buf.h>
+#include <linux/version.h>
+#include <sys/utsname.h>
+#include <math.h>
+#include <linux/input-event-codes.h>
+#include <float.h>
+#include <sys/socket.h>
+#include <signal.h>
+#include <stdatomic.h>
+
+
 
 /* ===== header: include/wlr/util/addon.h ===== */
 /*
@@ -58,7 +120,6 @@
  */
 
 
-#include <wayland-server-core.h>
 
 struct wlr_addon_set {
 	struct {
@@ -102,9 +163,6 @@ struct wlr_addon *wlr_addon_find(struct wlr_addon_set *set, const void *owner,
  */
 
 
-#include <stdbool.h>
-#include <stdint.h>
-#include <sys/types.h>
 
 /**
  * Well-known color primaries.
@@ -374,8 +432,6 @@ void wlr_color_primaries_transform_absolute_colorimetric(
  * deprecation schedule.
  */
 
-#include <stdbool.h>
-#include <wayland-server-protocol.h>
 
 /**
  * A box representing a rectangle region in a 2D space.
@@ -501,9 +557,6 @@ bool wlr_fbox_equal(const struct wlr_fbox *a, const struct wlr_fbox *b);
  */
 
 
-#include <pixman.h>
-#include <stdint.h>
-#include <wayland-server-core.h>
 
 struct wlr_renderer;
 struct wlr_buffer;
@@ -656,8 +709,6 @@ void wlr_render_pass_add_rect(struct wlr_render_pass *render_pass,
  */
 
 
-#include <stdbool.h>
-#include <stdint.h>
 
 #define WLR_DMABUF_MAX_PLANES 4
 
@@ -708,9 +759,6 @@ bool wlr_dmabuf_attributes_copy(struct wlr_dmabuf_attributes *dst,
  */
 
 
-#include <pixman.h>
-#include <stdint.h>
-#include <wayland-server-core.h>
 
 struct wlr_buffer;
 struct wlr_renderer;
@@ -780,8 +828,6 @@ struct wlr_texture *wlr_texture_from_buffer(struct wlr_renderer *renderer,
  */
 
 
-#include <stdint.h>
-#include <wayland-server-core.h>
 
 struct wlr_backend;
 struct wlr_renderer_impl;
@@ -894,8 +940,6 @@ void wlr_render_timer_destroy(struct wlr_render_timer *timer);
  */
 
 
-#include <pixman.h>
-#include <wayland-server-core.h>
 
 struct wlr_buffer;
 struct wlr_renderer;
@@ -1098,11 +1142,6 @@ struct wlr_single_pixel_buffer_v1 *wlr_single_pixel_buffer_v1_try_from_buffer(
  */
 
 
-#include <pixman.h>
-#include <stdbool.h>
-#include <time.h>
-#include <wayland-server-protocol.h>
-#include <wayland-util.h>
 
 enum wlr_output_mode_aspect_ratio {
 	WLR_OUTPUT_MODE_ASPECT_RATIO_NONE,
@@ -1752,7 +1791,6 @@ struct wlr_render_pass *wlr_output_begin_render_pass(struct wlr_output *output,
  */
 
 
-#include <wayland-server-core.h>
 
 struct wlr_session;
 struct wlr_backend_impl;
@@ -1877,7 +1915,6 @@ bool wlr_output_is_headless(const struct wlr_output *output);
  */
 
 
-#include <stdbool.h>
 
 struct wlr_output_state;
 
@@ -1936,9 +1973,6 @@ void wlr_multi_for_each_backend(struct wlr_backend *backend,
 
 /* ===== header: include/wlr/backend/wayland.h ===== */
 
-#include <stdbool.h>
-#include <wayland-client-protocol.h>
-#include <wayland-server-core.h>
 
 struct wlr_input_device;
 
@@ -2100,10 +2134,6 @@ void wlr_wl_output_set_app_id(struct wlr_output *output, const char *app_id);
  */
 
 
-#include <stdbool.h>
-#include <stdarg.h>
-#include <string.h>
-#include <errno.h>
 
 enum wlr_log_importance {
 	WLR_SILENT = 0,
@@ -2178,9 +2208,6 @@ void _wlr_vlog(enum wlr_log_importance verbosity, const char *format, va_list ar
  */
 
 
-#include <stdbool.h>
-#include <stddef.h>
-#include <stdint.h>
 
 /** A single DRM format, with a set of modifiers attached. */
 struct wlr_drm_format {
@@ -2307,8 +2334,6 @@ void output_state_get_buffer_dst_box(const struct wlr_output_state *state,
 
 /* ===== header: include/util/env.h ===== */
 
-#include <stdbool.h>
-#include <unistd.h>
 
 /**
  * Parse a bool from an environment variable.
@@ -2330,8 +2355,6 @@ size_t env_parse_switch(const char *option, const char **switches);
 
 /* ===== header: include/util/time.h ===== */
 
-#include <stdint.h>
-#include <time.h>
 
 static const long NSEC_PER_SEC = 1000000000;
 
@@ -2365,9 +2388,6 @@ void timespec_sub(struct timespec *r, const struct timespec *a,
 
 /* ===== header: include/wlr/backend/session.h ===== */
 
-#include <stdbool.h>
-#include <sys/types.h>
-#include <wayland-server-core.h>
 
 struct libseat;
 
@@ -2516,7 +2536,6 @@ ssize_t wlr_session_find_gpus(struct wlr_session *session,
  */
 
 
-#include <wayland-server-core.h>
 
 struct wlr_drm_backend;
 typedef struct _drmModeModeInfo drmModeModeInfo;
@@ -2619,7 +2638,6 @@ struct wlr_drm_backend_monitor *drm_backend_monitor_create(
 
 
 /* #include <libinput.h> removed: using inlined libinput.c */
-#include <wayland-server-core.h>
 
 struct wlr_input_device;
 struct wlr_tablet_tool;
@@ -2693,9 +2711,6 @@ void wlr_x11_output_set_title(struct wlr_output *output, const char *title);
 
 /* ===== header: include/wlr/render/drm_syncobj.h ===== */
 
-#include <stdbool.h>
-#include <stdint.h>
-#include <wayland-server-core.h>
 
 /**
  * A synchronization timeline.
@@ -2920,11 +2935,6 @@ void wlr_output_layer_destroy(struct wlr_output_layer *layer);
 
 /* ===== header: include/backend/drm/iface.h ===== */
 
-#include <stdbool.h>
-#include <stdint.h>
-#include <pixman.h>
-#include <xf86drm.h>
-#include <xf86drmMode.h>
 
 struct wlr_drm_backend;
 struct wlr_drm_connector;
@@ -2967,9 +2977,6 @@ bool drm_atomic_crtc_set_props(drmModeAtomicReq *req,
 
 /* ===== header: include/backend/drm/properties.h ===== */
 
-#include <stdbool.h>
-#include <stddef.h>
-#include <stdint.h>
 
 /*
  * These types contain the property ids for several DRM objects.
@@ -3065,8 +3072,6 @@ bool introspect_drm_prop_range(int fd, uint32_t prop_id,
 
 /* ===== header: include/backend/drm/renderer.h ===== */
 
-#include <stdbool.h>
-#include <stdint.h>
 
 struct wlr_drm_backend;
 struct wlr_drm_format;
@@ -3106,12 +3111,6 @@ bool drm_plane_pick_render_format(struct wlr_drm_plane *plane,
 
 /* ===== header: include/backend/drm/drm.h ===== */
 
-#include <stdbool.h>
-#include <stddef.h>
-#include <stdint.h>
-#include <wayland-server-core.h>
-#include <wayland-util.h>
-#include <xf86drmMode.h>
 
 struct wlr_drm_viewport {
 	struct wlr_fbox src_box;
@@ -3377,8 +3376,6 @@ struct wlr_drm_layer *get_drm_layer(struct wlr_drm_backend *drm,
 
 /* ===== header: include/backend/drm/fb.h ===== */
 
-#include <stdbool.h>
-#include <stdint.h>
 
 struct wlr_drm_format_set;
 
@@ -3404,9 +3401,6 @@ struct wlr_drm_fb *drm_fb_lock(struct wlr_drm_fb *fb);
 
 /* ===== header: include/backend/drm/util.h ===== */
 
-#include <stdint.h>
-#include <xf86drm.h>
-#include <xf86drmMode.h>
 
 struct wlr_drm_connector;
 
@@ -3479,7 +3473,6 @@ void wlr_color_transfer_function_get_default_luminance(enum wlr_color_transfer_f
  */
 
 
-#include <stdbool.h>
 
 /**
  * Output state fields that don't require backend support. Backends can ignore
@@ -3635,7 +3628,6 @@ bool wlr_drm_format_set_copy(struct wlr_drm_format_set *dst, const struct wlr_dr
  */
 
 
-#include <wayland-server-protocol.h>
 
 /**
  * Returns the transform that, when composed with `tr`, gives
@@ -3696,7 +3688,6 @@ void wlr_output_transform_coords(enum wl_output_transform tr, int *x, int *y);
 
 /* ===== header: include/render/pixel_format.h ===== */
 
-#include <wayland-server-protocol.h>
 
 /**
  * Information about a pixel format.
@@ -3773,7 +3764,6 @@ uint32_t pixel_format_get_opaque_substitute(uint32_t fmt);
 
 /* ===== header: include/backend/multi.h ===== */
 
-#include <wayland-util.h>
 
 struct wlr_multi_backend {
 	struct wlr_backend backend;
@@ -3792,7 +3782,6 @@ struct wlr_multi_backend {
 
 /* ===== header: include/backend/session/session.h ===== */
 
-#include <stdbool.h>
 
 struct wl_display;
 struct wlr_session;
@@ -3817,7 +3806,6 @@ struct wlr_device *session_open_if_kms(struct wlr_session *session,
  */
 
 
-#include <wayland-server-core.h>
 
 struct wlr_allocator;
 struct wlr_backend;
@@ -3889,8 +3877,6 @@ struct wlr_buffer *wlr_allocator_create_buffer(struct wlr_allocator *alloc,
 
 /* ===== header: include/wlr/render/swapchain.h ===== */
 
-#include <stdbool.h>
-#include <wayland-server-core.h>
 
 #define WLR_SWAPCHAIN_CAP 4
 
@@ -3982,7 +3968,6 @@ struct wlr_headless_backend *headless_backend_from_backend(
  */
 
 
-#include <wayland-server-core.h>
 
 enum wlr_button_state {
 	WLR_BUTTON_RELEASED,
@@ -4030,11 +4015,6 @@ struct wlr_input_device {
  */
 
 
-#include <stdbool.h>
-#include <stdint.h>
-#include <wayland-server-core.h>
-#include <wayland-server-protocol.h>
-#include <xkbcommon/xkbcommon.h>
 
 #define WLR_LED_COUNT 5
 
@@ -4174,9 +4154,6 @@ uint32_t wlr_keyboard_get_modifiers(struct wlr_keyboard *keyboard);
  */
 
 
-#include <stdint.h>
-#include <wayland-server-core.h>
-#include <wayland-server-protocol.h>
 
 #define WLR_POINTER_BUTTONS_CAP 16
 
@@ -4322,8 +4299,6 @@ struct wlr_pointer *wlr_pointer_from_input_device(
  */
 
 
-#include <stdint.h>
-#include <wayland-server-core.h>
 
 struct wlr_switch_impl;
 
@@ -4379,8 +4354,6 @@ struct wlr_switch *wlr_switch_from_input_device(
  */
 
 
-#include <stdint.h>
-#include <wayland-server-core.h>
 
 struct wlr_touch_impl;
 
@@ -4444,7 +4417,6 @@ struct wlr_touch *wlr_touch_from_input_device(
 /* ===== header: include/backend/libinput.h ===== */
 
 /* #include <libinput.h> removed: using inlined libinput.c */
-#include <wayland-server-core.h>
 
 struct wlr_libinput_backend {
 	struct wlr_backend backend;
@@ -4547,7 +4519,6 @@ void handle_touch_frame(struct libinput_event *event,
  */
 
 
-#include <stdint.h>
 
 struct wlr_keyboard_impl {
 	const char *name;
@@ -4629,10 +4600,7 @@ void wlr_switch_finish(struct wlr_switch *switch_device);
 
 /* ===== header: include/backend/wayland.h ===== */
 
-#include <stdbool.h>
 
-#include <wayland-client-protocol.h>
-#include <wayland-server-core.h>
 
 
 struct wlr_wl_backend {
@@ -4825,9 +4793,6 @@ extern const struct wlr_pointer_impl wl_pointer_impl;
 /* Generated by wayland-scanner 1.26.0 */
 
 
-#include <stdint.h>
-#include <stddef.h>
-#include "wayland-client.h"
 
 #ifdef  __cplusplus
 extern "C" {
@@ -5068,9 +5033,6 @@ wl_drm_destroy(struct wl_drm *wl_drm)
 /* Generated by wayland-scanner 1.26.0 */
 
 
-#include <stdint.h>
-#include <stddef.h>
-#include "wayland-client.h"
 
 #ifdef  __cplusplus
 extern "C" {
@@ -6079,9 +6041,6 @@ zwp_linux_dmabuf_feedback_v1_destroy(struct zwp_linux_dmabuf_feedback_v1 *zwp_li
 /* Generated by wayland-scanner 1.26.0 */
 
 
-#include <stdint.h>
-#include <stddef.h>
-#include "wayland-client.h"
 
 #ifdef  __cplusplus
 extern "C" {
@@ -6541,9 +6500,6 @@ wp_linux_drm_syncobj_surface_v1_set_release_point(struct wp_linux_drm_syncobj_su
 /* Generated by wayland-scanner 1.26.0 */
 
 
-#include <stdint.h>
-#include <stddef.h>
-#include "wayland-client.h"
 
 #ifdef  __cplusplus
 extern "C" {
@@ -7167,9 +7123,6 @@ zwp_pointer_gesture_hold_v1_destroy(struct zwp_pointer_gesture_hold_v1 *zwp_poin
 /* Generated by wayland-scanner 1.26.0 */
 
 
-#include <stdint.h>
-#include <stddef.h>
-#include "wayland-client.h"
 
 #ifdef  __cplusplus
 extern "C" {
@@ -7626,9 +7579,6 @@ wp_presentation_feedback_destroy(struct wp_presentation_feedback *wp_presentatio
 /* Generated by wayland-scanner 1.26.0 */
 
 
-#include <stdint.h>
-#include <stddef.h>
-#include "wayland-client.h"
 
 #ifdef  __cplusplus
 extern "C" {
@@ -7894,9 +7844,6 @@ struct xdg_activation_token_v1_listener {
 /* Generated by wayland-scanner 1.26.0 */
 
 
-#include <stdint.h>
-#include <stddef.h>
-#include "wayland-client.h"
 
 #ifdef  __cplusplus
 extern "C" {
@@ -8232,9 +8179,6 @@ zxdg_toplevel_decoration_v1_set_mode(struct zxdg_toplevel_decoration_v1 *zxdg_to
 /* Generated by wayland-scanner 1.26.0 */
 
 
-#include <stdint.h>
-#include <stddef.h>
-#include "wayland-client.h"
 
 #ifdef  __cplusplus
 extern "C" {
@@ -9829,9 +9773,6 @@ struct xdg_popup_listener {
 /* Generated by wayland-scanner 1.26.0 */
 
 
-#include <stdint.h>
-#include <stddef.h>
-#include "wayland-client.h"
 
 #ifdef  __cplusplus
 extern "C" {
@@ -10088,9 +10029,6 @@ zwp_relative_pointer_v1_destroy(struct zwp_relative_pointer_v1 *zwp_relative_poi
 /* Generated by wayland-scanner 1.26.0 */
 
 
-#include <stdint.h>
-#include <stddef.h>
-#include "wayland-client.h"
 
 #ifdef  __cplusplus
 extern "C" {
@@ -10546,7 +10484,6 @@ struct wlr_allocator *wlr_shm_allocator_create(void);
 
 /* ===== header: include/render/allocator/gbm.h ===== */
 
-#include <gbm.h>
 
 struct wlr_gbm_buffer {
 	struct wlr_buffer base;
@@ -10598,8 +10535,6 @@ struct wlr_allocator *wlr_udmabuf_allocator_create(void);
 
 /* ===== header: include/util/shm.h ===== */
 
-#include <stdbool.h>
-#include <stddef.h>
 
 int create_shm_file(void);
 int allocate_shm_file(size_t size);
@@ -10609,7 +10544,6 @@ bool allocate_shm_file_pair(size_t size, int *rw_fd, int *ro_fd);
 
 /* ===== header: include/util/matrix.h ===== */
 
-#include <wayland-server-protocol.h>
 
 struct wlr_box;
 
@@ -10658,8 +10592,6 @@ void matrix_invert(float out[static 9], float m[static 9]);
 
 /* ===== header: include/render/dmabuf.h ===== */
 
-#include <stdbool.h>
-#include <stdint.h>
 
 // Copied from <linux/dma-buf.h> to avoid #ifdef soup
 #define DMA_BUF_SYNC_READ      (1 << 0)
@@ -10693,7 +10625,6 @@ int dmabuf_export_sync_file(int dmabuf_fd, uint32_t flags);
 
 /* ===== header: include/render/drm_syncobj_merger.h ===== */
 
-#include <wayland-server-core.h>
 
 struct wlr_buffer;
 
@@ -10762,11 +10693,6 @@ bool wlr_drm_syncobj_merger_add_sync_file(struct wlr_drm_syncobj_merger *merger,
 #endif
 
 
-#include <EGL/egl.h>
-#include <EGL/eglext.h>
-#include <pixman.h>
-#include <stdbool.h>
-#include <wayland-server-core.h>
 
 struct wlr_egl;
 
@@ -10795,9 +10721,6 @@ struct wlr_egl;
  */
 
 
-#include <stdbool.h>
-#include <pixman.h>
-#include <wayland-server-protocol.h>
 
 /**
  * Scale a region by the specified factor.
@@ -10978,7 +10901,6 @@ bool wlr_egl_wait_sync(struct wlr_egl *egl, EGLSyncKHR sync);
  */
 
 
-#include <GLES2/gl2.h>
 
 
 struct wlr_egl;
@@ -11024,8 +10946,6 @@ bool wlr_texture_is_gles2(const struct wlr_texture *texture);
  */
 
 
-#include <stdbool.h>
-#include <wayland-server-core.h>
 
 struct wlr_box;
 struct wlr_fbox;
@@ -11102,11 +11022,6 @@ void *wlr_texture_read_pixel_options_get_data(
 
 /* ===== header: include/render/gles2.h ===== */
 
-#include <GLES2/gl2.h>
-#include <GLES2/gl2ext.h>
-#include <stdbool.h>
-#include <stdint.h>
-#include <time.h>
 
 
 // mesa ships old GL headers that don't include this type, so for distros that use headers from
@@ -12477,7 +12392,6 @@ static const char tex_external_frag_src[] = {
  */
 
 
-#include <pixman.h>
 
 struct wlr_renderer *wlr_pixman_renderer_create(void);
 
@@ -12626,7 +12540,6 @@ uint32_t buffer_get_drm_format(struct wlr_buffer *buffer);
  */
 
 
-#include <wayland-server-protocol.h>
 
 struct wlr_renderer;
 
@@ -12680,9 +12593,6 @@ struct wlr_drm *wlr_drm_create(struct wl_display *display,
  */
 
 
-#include <stdint.h>
-#include <sys/stat.h>
-#include <wayland-server-core.h>
 
 struct wlr_surface;
 
@@ -12811,7 +12721,6 @@ bool wlr_linux_dmabuf_feedback_v1_init_with_options(struct wlr_linux_dmabuf_feed
  */
 
 
-#include <wayland-server-core.h>
 
 struct wlr_renderer;
 
@@ -12894,11 +12803,6 @@ bool wlr_texture_is_vk(const struct wlr_texture *texture);
  */
 
 
-#include <pixman.h>
-#include <stdbool.h>
-#include <stdint.h>
-#include <time.h>
-#include <wayland-server-core.h>
 
 struct wlr_surface;
 
@@ -13459,8 +13363,6 @@ void wlr_compositor_set_renderer(struct wlr_compositor *compositor,
  */
 
 
-#include <time.h>
-#include <wayland-server-core.h>
 
 struct wlr_surface;
 
@@ -14188,7 +14090,6 @@ struct wlr_seat_client *wlr_seat_client_from_pointer_resource(
  */
 
 
-#include <wayland-server-core.h>
 
 struct wlr_data_device_manager {
 	struct wl_global *global;
@@ -14438,7 +14339,6 @@ void wlr_data_source_dnd_action(struct wlr_data_source *source,
 
 /* ===== header: include/types/wlr_data_device.h ===== */
 
-#include <wayland-server-core.h>
 
 #define DATA_DEVICE_ALL_ACTIONS (WL_DATA_DEVICE_MANAGER_DND_ACTION_COPY | \
 	WL_DATA_DEVICE_MANAGER_DND_ACTION_MOVE | \
@@ -14485,8 +14385,6 @@ void seat_client_send_selection(struct wlr_seat_client *seat_client);
  */
 
 
-#include <pixman.h>
-#include <wayland-server-core.h>
 
 struct wlr_scene_node;
 struct wlr_allocator;
@@ -14619,7 +14517,6 @@ struct wlr_ext_image_capture_source_v1 *wlr_ext_image_capture_source_v1_create_w
  */
 
 
-#include <wayland-server-core.h>
 
 struct wlr_ext_image_copy_capture_frame_v1;
 struct wlr_swapchain;
@@ -14657,9 +14554,6 @@ void wlr_ext_image_capture_source_v1_cursor_finish(struct wlr_ext_image_capture_
 /* Generated by wayland-scanner 1.26.0 */
 
 
-#include <stdint.h>
-#include <stddef.h>
-#include "wayland-server.h"
 
 #ifdef  __cplusplus
 extern "C" {
@@ -14898,7 +14792,6 @@ struct ext_foreign_toplevel_image_capture_source_manager_v1_interface {
  */
 
 
-#include <wayland-server-core.h>
 
 struct wlr_ext_foreign_toplevel_list_v1 {
 	struct wl_global *global;
@@ -14971,10 +14864,6 @@ struct wlr_ext_foreign_toplevel_handle_v1 *wlr_ext_foreign_toplevel_handle_v1_fr
  */
 
 
-#include <pixman.h>
-#include <wayland-server-protocol.h>
-#include <wayland-protocols/ext-image-copy-capture-v1-enum.h>
-#include <time.h>
 
 struct wlr_renderer;
 
@@ -15055,11 +14944,6 @@ bool wlr_ext_image_copy_capture_frame_v1_copy_buffer(struct wlr_ext_image_copy_c
  */
 
 
-#include <stdbool.h>
-#include <stddef.h>
-#include <stdint.h>
-#include <pixman.h>
-#include <wayland-server-core.h>
 
 struct wlr_box;
 
@@ -15136,9 +15020,6 @@ void wlr_damage_ring_rotate_buffer(struct wlr_damage_ring *ring,
  * compositors need to implement custom rendering logic.
  */
 
-#include <pixman.h>
-#include <time.h>
-#include <wayland-server-core.h>
 
 struct wlr_output;
 struct wlr_output_layout;
@@ -15840,7 +15721,6 @@ void scene_surface_set_clip(struct wlr_scene_surface *surface, struct wlr_box *c
 
 /* ===== header: include/util/global.h ===== */
 
-#include <wayland-server-core.h>
 
 /**
  * Destroy a transient global.
@@ -15883,9 +15763,6 @@ enum wlr_edges {
 /* Generated by wayland-scanner 1.26.0 */
 
 
-#include <stdint.h>
-#include <stddef.h>
-#include "wayland-server.h"
 
 #ifdef  __cplusplus
 extern "C" {
@@ -16601,9 +16478,6 @@ zwlr_layer_surface_v1_send_closed(struct wl_resource *resource_)
  */
 
 
-#include <stdbool.h>
-#include <stdint.h>
-#include <wayland-server-core.h>
 
 /**
  * wlr_layer_shell_v1 allows clients to arrange themselves in "layers" on the
@@ -16773,8 +16647,6 @@ enum wlr_edges wlr_layer_surface_v1_get_exclusive_edge(struct wlr_layer_surface_
  */
 
 
-#include <stdbool.h>
-#include <wayland-util.h>
 
 struct wlr_box;
 
@@ -16930,9 +16802,6 @@ struct wlr_output *wlr_output_layout_farthest_output(
  */
 
 
-#include <stdbool.h>
-#include <stdint.h>
-#include <wayland-server-core.h>
 
 /**
  * The sub-surface state describing the sub-surface's relationship with its
@@ -17007,7 +16876,6 @@ struct wlr_subcompositor *wlr_subcompositor_create(struct wl_display *display);
  */
 
 
-#include <wayland-server-core.h>
 
 struct wlr_surface;
 
@@ -17037,8 +16905,6 @@ const struct wlr_alpha_modifier_surface_v1_state *wlr_alpha_modifier_v1_get_surf
  */
 
 
-#include <wayland-server-core.h>
-#include <wayland-protocols/color-management-v1-enum.h>
 
 
 struct wlr_renderer;
@@ -17170,8 +17036,6 @@ wlr_color_manager_v1_primaries_list_from_renderer(struct wlr_renderer *renderer,
  */
 
 
-#include <wayland-server-core.h>
-#include <wayland-protocols/color-representation-v1-enum.h>
 
 struct wlr_surface;
 struct wlr_renderer;
@@ -17259,7 +17123,6 @@ enum wlr_color_range wlr_color_representation_v1_color_range_to_wlr(
  */
 
 
-#include <wayland-server-core.h>
 
 struct wlr_surface;
 
@@ -17290,7 +17153,6 @@ struct wlr_fractional_scale_manager_v1 *wlr_fractional_scale_manager_v1_create(
  */
 
 
-#include <wayland-server-core.h>
 
 struct wlr_buffer;
 struct wlr_surface;
@@ -17365,9 +17227,6 @@ bool wlr_linux_drm_syncobj_v1_state_add_release_point(
  */
 
 
-#include <stdbool.h>
-#include <stddef.h>
-#include <wayland-server-core.h>
 
 struct wlr_surface;
 
@@ -17471,7 +17330,6 @@ void wlr_presentation_surface_scanned_out_on_output(struct wlr_surface *surface,
  */
 
 
-#include <wayland-server-core.h>
 
 struct wlr_single_pixel_buffer_manager_v1 {
 	struct wl_global *global;
@@ -17925,7 +17783,6 @@ xcb_connection_t *wlr_xwayland_get_xwm_connection(
 
 /* ===== header: include/wlr/types/wlr_gamma_control_v1.h ===== */
 
-#include <wayland-server-core.h>
 
 struct wlr_output;
 struct wlr_output_state;
@@ -17985,9 +17842,6 @@ void wlr_gamma_control_v1_send_failed_and_destroy(struct wlr_gamma_control_v1 *g
 
 /* ===== header: include/util/array.h ===== */
 
-#include <stdlib.h>
-#include <stdbool.h>
-#include <wayland-util.h>
 
 /**
  * Remove a chunk of memory of the specified size at the specified offset.
@@ -18008,8 +17862,6 @@ bool array_realloc(struct wl_array *arr, size_t size);
  */
 
 
-#include <wayland-server-core.h>
-#include <wayland-protocols/xdg-shell-enum.h>
 
 struct wlr_xdg_shell {
 	struct wl_global *global;
@@ -18536,7 +18388,6 @@ uint32_t wlr_xdg_surface_schedule_configure(struct wlr_xdg_surface *surface);
  */
 
 
-#include <wayland-server-core.h>
 
 struct wlr_primary_selection_source;
 
@@ -18595,7 +18446,6 @@ void wlr_seat_set_primary_selection(struct wlr_seat *seat,
 
 /* ===== header: include/types/wlr_seat.h ===== */
 
-#include <wayland-server-core.h>
 
 extern const struct wlr_pointer_grab_interface default_pointer_grab_impl;
 extern const struct wlr_keyboard_grab_interface default_keyboard_grab_impl;
@@ -18629,9 +18479,6 @@ void seat_client_destroy_touch(struct wl_resource *resource);
 /* Generated by wayland-scanner 1.26.0 */
 
 
-#include <stdint.h>
-#include <stddef.h>
-#include "wayland-server.h"
 
 #ifdef  __cplusplus
 extern "C" {
@@ -18861,9 +18708,6 @@ struct wp_alpha_modifier_surface_v1_interface {
 /* Generated by wayland-scanner 1.26.0 */
 
 
-#include <stdint.h>
-#include <stddef.h>
-#include "wayland-server.h"
 
 #ifdef  __cplusplus
 extern "C" {
@@ -21392,8 +21236,6 @@ struct wp_image_description_reference_v1_interface {
 
 /* ===== header: include/util/mem.h ===== */
 
-#include <stdbool.h>
-#include <stddef.h>
 
 /**
  * Allocate a new block of memory and copy *src to it, then store the address
@@ -21408,9 +21250,6 @@ bool memdup(void *out, const void *src, size_t size);
 /* Generated by wayland-scanner 1.26.0 */
 
 
-#include <stdint.h>
-#include <stddef.h>
-#include "wayland-server.h"
 
 #ifdef  __cplusplus
 extern "C" {
@@ -22092,7 +21931,6 @@ struct wp_color_representation_surface_v1_interface {
 
 /* ===== header: include/types/wlr_region.h ===== */
 
-#include <stdint.h>
 
 struct wl_client;
 
@@ -22119,7 +21957,6 @@ void subsurface_handle_parent_commit(struct wlr_subsurface *subsurface);
  */
 
 
-#include <wayland-server-core.h>
 
 struct wlr_input_device;
 struct wlr_surface;
@@ -22299,8 +22136,6 @@ void wlr_cursor_map_input_to_region(struct wlr_cursor *cur,
  */
 
 
-#include <wayland-server-core.h>
-#include <wayland-protocols/cursor-shape-v1-enum.h>
 
 /**
  * Manager for the cursor-shape-v1 protocol.
@@ -22348,9 +22183,6 @@ struct wlr_cursor_shape_manager_v1 *wlr_cursor_shape_manager_v1_create(
 /* Generated by wayland-scanner 1.26.0 */
 
 
-#include <stdint.h>
-#include <stddef.h>
-#include "wayland-server.h"
 
 #ifdef  __cplusplus
 extern "C" {
@@ -22843,7 +22675,6 @@ struct wp_cursor_shape_device_v1_interface {
  */
 
 
-#include <wayland-server-core.h>
 
 /**
  * Deprecated: this protocol is legacy and superseded by ext-data-control-v1.
@@ -22893,9 +22724,6 @@ void wlr_data_control_device_v1_destroy(
 /* Generated by wayland-scanner 1.26.0 */
 
 
-#include <stdint.h>
-#include <stddef.h>
-#include "wayland-server.h"
 
 #ifdef  __cplusplus
 extern "C" {
@@ -23401,9 +23229,6 @@ zwlr_data_control_offer_v1_send_offer(struct wl_resource *resource_, const char 
 /* Generated by wayland-scanner 1.26.0 */
 
 
-#include <stdint.h>
-#include <stddef.h>
-#include "wayland-server.h"
 
 #ifdef  __cplusplus
 extern "C" {
@@ -23728,7 +23553,6 @@ wl_drm_send_capabilities(struct wl_resource *resource_, uint32_t value)
  */
 
 
-#include <wayland-server-core.h>
 
 struct wlr_backend;
 struct wlr_output;
@@ -23870,9 +23694,6 @@ void wlr_drm_lease_request_v1_reject(struct wlr_drm_lease_request_v1 *request);
 /* Generated by wayland-scanner 1.26.0 */
 
 
-#include <stdint.h>
-#include <stddef.h>
-#include "wayland-server.h"
 
 #ifdef  __cplusplus
 extern "C" {
@@ -24439,8 +24260,6 @@ wp_drm_lease_v1_send_finished(struct wl_resource *resource_)
  */
 
 
-#include <stdbool.h>
-#include <wayland-server-core.h>
 
 struct wlr_export_dmabuf_manager_v1 {
 	struct wl_global *global;
@@ -24479,9 +24298,6 @@ struct wlr_export_dmabuf_manager_v1 *wlr_export_dmabuf_manager_v1_create(
 /* Generated by wayland-scanner 1.26.0 */
 
 
-#include <stdint.h>
-#include <stddef.h>
-#include "wayland-server.h"
 
 #ifdef  __cplusplus
 extern "C" {
@@ -24808,7 +24624,6 @@ zwlr_export_dmabuf_frame_v1_send_cancel(struct wl_resource *resource_, uint32_t 
  */
 
 
-#include <wayland-server-core.h>
 
 struct wlr_ext_data_control_manager_v1 {
 	struct wl_global *global;
@@ -24852,9 +24667,6 @@ void wlr_ext_data_control_device_v1_destroy(
 /* Generated by wayland-scanner 1.26.0 */
 
 
-#include <stdint.h>
-#include <stddef.h>
-#include "wayland-server.h"
 
 #ifdef  __cplusplus
 extern "C" {
@@ -25356,9 +25168,6 @@ ext_data_control_offer_v1_send_offer(struct wl_resource *resource_, const char *
 /* Generated by wayland-scanner 1.26.0 */
 
 
-#include <stdint.h>
-#include <stddef.h>
-#include "wayland-server.h"
 
 #ifdef  __cplusplus
 extern "C" {
@@ -25698,7 +25507,6 @@ ext_foreign_toplevel_handle_v1_send_identifier(struct wl_resource *resource_, co
 
 /* ===== header: include/util/token.h ===== */
 
-#include <stdbool.h>
 
 /**
  * Number of bytes used by a token, including the terminating zero byte.
@@ -25716,9 +25524,6 @@ bool generate_token(char out[static TOKEN_SIZE]);
 /* Generated by wayland-scanner 1.26.0 */
 
 
-#include <stdint.h>
-#include <stddef.h>
-#include "wayland-server.h"
 
 #ifdef  __cplusplus
 extern "C" {
@@ -26535,8 +26340,6 @@ ext_image_copy_capture_cursor_session_v1_send_hotspot(struct wl_resource *resour
  */
 
 
-#include <wayland-server-core.h>
-#include <wayland-protocols/ext-workspace-v1-enum.h>
 
 struct wlr_output;
 
@@ -26669,9 +26472,6 @@ void wlr_ext_workspace_handle_v1_set_active(
 /* Generated by wayland-scanner 1.26.0 */
 
 
-#include <stdint.h>
-#include <stddef.h>
-#include "wayland-server.h"
 
 #ifdef  __cplusplus
 extern "C" {
@@ -27375,7 +27175,6 @@ ext_workspace_handle_v1_send_removed(struct wl_resource *resource_)
  */
 
 
-#include <wayland-server-core.h>
 
 struct wlr_fixes {
 	struct wl_global *global;
@@ -27400,7 +27199,6 @@ struct wlr_fixes *wlr_fixes_create(struct wl_display *display, uint32_t version)
  */
 
 
-#include <wayland-server-core.h>
 
 struct wlr_foreign_toplevel_manager_v1 {
 	struct wl_event_loop *event_loop;
@@ -27565,9 +27363,6 @@ void wlr_foreign_toplevel_handle_v1_set_parent(
 /* Generated by wayland-scanner 1.26.0 */
 
 
-#include <stdint.h>
-#include <stddef.h>
-#include "wayland-server.h"
 
 #ifdef  __cplusplus
 extern "C" {
@@ -28117,9 +27912,6 @@ zwlr_foreign_toplevel_handle_v1_send_identifier(struct wl_resource *resource_, c
 /* Generated by wayland-scanner 1.26.0 */
 
 
-#include <stdint.h>
-#include <stddef.h>
-#include "wayland-server.h"
 
 #ifdef  __cplusplus
 extern "C" {
@@ -28326,9 +28118,6 @@ wp_fractional_scale_v1_send_preferred_scale(struct wl_resource *resource_, uint3
 /* Generated by wayland-scanner 1.26.0 */
 
 
-#include <stdint.h>
-#include <stddef.h>
-#include "wayland-server.h"
 
 #ifdef  __cplusplus
 extern "C" {
@@ -28601,8 +28390,6 @@ void wlr_input_device_finish(struct wlr_input_device *wlr_device);
  * future consistency of this API.
  */
 
-#include <stdint.h>
-#include <wayland-server-core.h>
 
 struct wlr_input_method_v2_preedit_string {
 	char *text;
@@ -28743,9 +28530,6 @@ void wlr_input_method_keyboard_grab_v2_destroy(
 /* Generated by wayland-scanner 1.26.0 */
 
 
-#include <stdint.h>
-#include <stddef.h>
-#include "wayland-server.h"
 
 #ifdef  __cplusplus
 extern "C" {
@@ -29448,9 +29232,6 @@ void keyboard_led_update(struct wlr_keyboard *keyboard);
 
 /* ===== header: include/util/set.h ===== */
 
-#include <stdint.h>
-#include <stdbool.h>
-#include <sys/types.h>
 
 /**
  * Add target to values.
@@ -29481,7 +29262,6 @@ ssize_t set_remove(uint32_t values[], size_t *len, size_t cap, uint32_t target);
  */
 
 
-#include <wayland-server-core.h>
 
 struct wlr_keyboard_group {
 	struct wlr_keyboard keyboard;
@@ -29532,9 +29312,6 @@ void wlr_keyboard_group_destroy(struct wlr_keyboard_group *group);
 /* Generated by wayland-scanner 1.26.0 */
 
 
-#include <stdint.h>
-#include <stddef.h>
-#include "wayland-server.h"
 
 #ifdef  __cplusplus
 extern "C" {
@@ -30501,9 +30278,6 @@ zwp_linux_dmabuf_feedback_v1_send_tranche_flags(struct wl_resource *resource_, u
 /* Generated by wayland-scanner 1.26.0 */
 
 
-#include <stdint.h>
-#include <stddef.h>
-#include "wayland-server.h"
 
 #ifdef  __cplusplus
 extern "C" {
@@ -30976,8 +30750,6 @@ struct wp_linux_drm_syncobj_surface_v1_interface {
  */
 
 
-#include <stdbool.h>
-#include <wayland-server-core.h>
 
 struct wlr_output_manager_v1 {
 	struct wl_display *display;
@@ -31134,9 +30906,6 @@ void wlr_output_head_v1_state_apply(
 /* Generated by wayland-scanner 1.26.0 */
 
 
-#include <stdint.h>
-#include <stddef.h>
-#include "wayland-server.h"
 
 #ifdef  __cplusplus
 extern "C" {
@@ -32160,9 +31929,6 @@ struct zwlr_output_configuration_head_v1_interface {
 /* Generated by wayland-scanner 1.26.0 */
 
 
-#include <stdint.h>
-#include <stddef.h>
-#include "wayland-server.h"
 
 #ifdef  __cplusplus
 extern "C" {
@@ -32428,7 +32194,6 @@ zwlr_output_power_v1_send_failed(struct wl_resource *resource_)
 
 /* ===== header: include/wlr/types/wlr_output_power_management_v1.h ===== */
 
-#include <wayland-server-core.h>
 
 struct wlr_output_power_manager_v1 {
 	struct wl_global *global;
@@ -32477,10 +32242,6 @@ struct wlr_output_power_manager_v1 *wlr_output_power_manager_v1_create(
  */
 
 
-#include <stdint.h>
-#include <wayland-server-core.h>
-#include <wayland-protocols/pointer-constraints-unstable-v1-enum.h>
-#include <pixman.h>
 
 struct wlr_seat;
 
@@ -32577,9 +32338,6 @@ void wlr_pointer_constraint_v1_send_deactivated(
 /* Generated by wayland-scanner 1.26.0 */
 
 
-#include <stdint.h>
-#include <stddef.h>
-#include "wayland-server.h"
 
 #ifdef  __cplusplus
 extern "C" {
@@ -33163,7 +32921,6 @@ zwp_confined_pointer_v1_send_unconfined(struct wl_resource *resource_)
  */
 
 
-#include <wayland-server-core.h>
 
 struct wlr_surface;
 
@@ -33240,9 +32997,6 @@ void wlr_pointer_gestures_v1_send_hold_end(
 /* Generated by wayland-scanner 1.26.0 */
 
 
-#include <stdint.h>
-#include <stddef.h>
-#include "wayland-server.h"
 
 #ifdef  __cplusplus
 extern "C" {
@@ -33785,9 +33539,6 @@ zwp_pointer_gesture_hold_v1_send_end(struct wl_resource *resource_, uint32_t ser
 /* Generated by wayland-scanner 1.26.0 */
 
 
-#include <stdint.h>
-#include <stddef.h>
-#include "wayland-server.h"
 
 #ifdef  __cplusplus
 extern "C" {
@@ -34157,7 +33908,6 @@ wp_presentation_feedback_send_discarded(struct wl_resource *resource_)
  */
 
 
-#include <wayland-server-core.h>
 
 struct wlr_primary_selection_v1_device_manager {
 	struct wl_global *global;
@@ -34203,9 +33953,6 @@ struct wlr_primary_selection_v1_device_manager *
 /* Generated by wayland-scanner 1.26.0 */
 
 
-#include <stdint.h>
-#include <stddef.h>
-#include "wayland-server.h"
 
 #ifdef  __cplusplus
 extern "C" {
@@ -34634,7 +34381,6 @@ zwp_primary_selection_source_v1_send_cancelled(struct wl_resource *resource_)
  */
 
 
-#include <wayland-server-core.h>
 
 /**
  * This protocol specifies a set of interfaces used for making clients able to
@@ -34710,9 +34456,6 @@ struct wlr_relative_pointer_v1 *wlr_relative_pointer_v1_from_resource(
 /* Generated by wayland-scanner 1.26.0 */
 
 
-#include <stdint.h>
-#include <stddef.h>
-#include "wayland-server.h"
 
 #ifdef  __cplusplus
 extern "C" {
@@ -34923,8 +34666,6 @@ zwp_relative_pointer_v1_send_relative_motion(struct wl_resource *resource_, uint
  */
 
 
-#include <stdbool.h>
-#include <wayland-server-core.h>
 
 /**
  * Deprecated: this protocol is deprecated and superseded by ext-image-copy-capture-v1.
@@ -34989,9 +34730,6 @@ struct wlr_screencopy_manager_v1 *wlr_screencopy_manager_v1_create(
 /* Generated by wayland-scanner 1.26.0 */
 
 
-#include <stdint.h>
-#include <stddef.h>
-#include "wayland-server.h"
 
 #ifdef  __cplusplus
 extern "C" {
@@ -35405,7 +35143,6 @@ zwlr_screencopy_frame_v1_send_buffer_done(struct wl_resource *resource_)
  */
 
 
-#include <wayland-server-core.h>
 
 /**
  * An implementation of the security context protocol.
@@ -35454,9 +35191,6 @@ const struct wlr_security_context_v1_state *wlr_security_context_manager_v1_look
 /* Generated by wayland-scanner 1.26.0 */
 
 
-#include <stdint.h>
-#include <stddef.h>
-#include "wayland-server.h"
 
 #ifdef  __cplusplus
 extern "C" {
@@ -35800,7 +35534,6 @@ struct wp_security_context_v1_interface {
 
 /* ===== header: include/util/fd.h ===== */
 
-#include <stdbool.h>
 
 bool set_cloexec(int fd, bool cloexec);
 
@@ -35818,7 +35551,6 @@ bool set_cloexec(int fd, bool cloexec);
  */
 
 
-#include <wayland-server-core.h>
 
 /**
  * Possible values to use in request_mode and the event mode. Same as
@@ -35895,9 +35627,6 @@ void wlr_server_decoration_manager_set_default_mode(
 /* Generated by wayland-scanner 1.26.0 */
 
 
-#include <stdint.h>
-#include <stddef.h>
-#include "wayland-server.h"
 
 #ifdef  __cplusplus
 extern "C" {
@@ -36140,9 +35869,6 @@ org_kde_kwin_server_decoration_send_mode(struct wl_resource *resource_, uint32_t
  */
 
 
-#include <stdbool.h>
-#include <stdint.h>
-#include <wayland-server-core.h>
 
 struct wlr_session_lock_manager_v1 {
 	struct wl_global *global;
@@ -36241,9 +35967,6 @@ struct wlr_session_lock_surface_v1 *wlr_session_lock_surface_v1_try_from_wlr_sur
 /* Generated by wayland-scanner 1.26.0 */
 
 
-#include <stdint.h>
-#include <stddef.h>
-#include "wayland-server.h"
 
 #ifdef  __cplusplus
 extern "C" {
@@ -36796,9 +36519,6 @@ ext_session_lock_surface_v1_send_configure(struct wl_resource *resource_, uint32
 /* Generated by wayland-scanner 1.26.0 */
 
 
-#include <stdint.h>
-#include <stddef.h>
-#include "wayland-server.h"
 
 #ifdef  __cplusplus
 extern "C" {
@@ -37262,7 +36982,6 @@ struct wp_tearing_control_v1_interface {
  */
 
 
-#include <wayland-server-core.h>
 
 struct wlr_surface;
 
@@ -37357,9 +37076,6 @@ void wlr_text_input_v3_send_done(struct wlr_text_input_v3 *text_input);
 /* Generated by wayland-scanner 1.26.0 */
 
 
-#include <stdint.h>
-#include <stddef.h>
-#include "wayland-server.h"
 
 #ifdef  __cplusplus
 extern "C" {
@@ -38264,7 +37980,6 @@ struct zwp_text_input_manager_v3_interface {
  */
 
 
-#include <wayland-server-core.h>
 
 /**
  * Implementation for the viewporter protocol.
@@ -38297,9 +38012,6 @@ struct wlr_viewporter *wlr_viewporter_create(struct wl_display *display);
 /* Generated by wayland-scanner 1.26.0 */
 
 
-#include <stdint.h>
-#include <stddef.h>
-#include "wayland-server.h"
 
 #ifdef  __cplusplus
 extern "C" {
@@ -38672,7 +38384,6 @@ struct wp_viewport_interface {
  */
 
 
-#include <wayland-server-core.h>
 
 struct wlr_virtual_keyboard_manager_v1 {
 	struct wl_global *global;
@@ -38724,9 +38435,6 @@ struct wlr_virtual_keyboard_v1 *wlr_input_device_get_virtual_keyboard(
 /* Generated by wayland-scanner 1.26.0 */
 
 
-#include <stdint.h>
-#include <stddef.h>
-#include "wayland-server.h"
 
 #ifdef  __cplusplus
 extern "C" {
@@ -38977,8 +38685,6 @@ struct zwp_virtual_keyboard_manager_v1_interface {
  */
 
 
-#include <wayland-server-core.h>
-#include <wayland-server-protocol.h>
 
 struct wlr_virtual_pointer_manager_v1 {
 	struct wl_global *global;
@@ -39021,9 +38727,6 @@ struct wlr_virtual_pointer_manager_v1* wlr_virtual_pointer_manager_v1_create(
 /* Generated by wayland-scanner 1.26.0 */
 
 
-#include <stdint.h>
-#include <stddef.h>
-#include "wayland-server.h"
 
 #ifdef  __cplusplus
 extern "C" {
@@ -39427,9 +39130,6 @@ void wlr_xdg_activation_token_v1_destroy(
 /* Generated by wayland-scanner 1.26.0 */
 
 
-#include <stdint.h>
-#include <stddef.h>
-#include "wayland-server.h"
 
 #ifdef  __cplusplus
 extern "C" {
@@ -39860,9 +39560,6 @@ uint32_t wlr_xdg_toplevel_decoration_v1_set_mode(
 /* Generated by wayland-scanner 1.26.0 */
 
 
-#include <stdint.h>
-#include <stddef.h>
-#include "wayland-server.h"
 
 #ifdef  __cplusplus
 extern "C" {
@@ -40216,7 +39913,6 @@ zxdg_toplevel_decoration_v1_send_configure(struct wl_resource *resource_, uint32
  */
 
 
-#include <wayland-server-core.h>
 
 struct wlr_xdg_dialog_v1 {
 	struct wl_resource *resource;
@@ -40267,9 +39963,6 @@ struct wlr_xdg_dialog_v1 *wlr_xdg_dialog_v1_try_from_wlr_xdg_toplevel(
 /* Generated by wayland-scanner 1.26.0 */
 
 
-#include <stdint.h>
-#include <stddef.h>
-#include "wayland-server.h"
 
 #ifdef  __cplusplus
 extern "C" {
@@ -40505,7 +40198,6 @@ struct xdg_dialog_v1_interface {
  */
 
 
-#include <wayland-server-core.h>
 
 #define WLR_XDG_FOREIGN_HANDLE_SIZE 37
 
@@ -40580,7 +40272,6 @@ void wlr_xdg_foreign_exported_finish(struct wlr_xdg_foreign_exported *surface);
  */
 
 
-#include <wayland-server-core.h>
 
 struct wlr_xdg_foreign_v1 {
 	struct {
@@ -40645,9 +40336,6 @@ struct wlr_xdg_foreign_v1 *wlr_xdg_foreign_v1_create(
 /* Generated by wayland-scanner 1.26.0 */
 
 
-#include <stdint.h>
-#include <stddef.h>
-#include "wayland-server.h"
 
 #ifdef  __cplusplus
 extern "C" {
@@ -41007,7 +40695,6 @@ zxdg_imported_v1_send_destroyed(struct wl_resource *resource_)
  */
 
 
-#include <wayland-server-core.h>
 
 struct wlr_xdg_foreign_v2 {
 	struct {
@@ -41072,9 +40759,6 @@ struct wlr_xdg_foreign_v2 *wlr_xdg_foreign_v2_create(
 /* Generated by wayland-scanner 1.26.0 */
 
 
-#include <stdint.h>
-#include <stddef.h>
-#include "wayland-server.h"
 
 #ifdef  __cplusplus
 extern "C" {
@@ -41479,7 +41163,6 @@ zxdg_imported_v2_send_destroyed(struct wl_resource *resource_)
  * future consistency of this API.
  */
 
-#include <wayland-server-core.h>
 
 struct wlr_xdg_output_v1 {
 	struct wlr_xdg_output_manager_v1 *manager;
@@ -41524,9 +41207,6 @@ struct wlr_xdg_output_manager_v1 *wlr_xdg_output_manager_v1_create(
 /* Generated by wayland-scanner 1.26.0 */
 
 
-#include <stdint.h>
-#include <stddef.h>
-#include "wayland-server.h"
 
 #ifdef  __cplusplus
 extern "C" {
@@ -41807,9 +41487,6 @@ zxdg_output_v1_send_description(struct wl_resource *resource_, const char *descr
 /* Generated by wayland-scanner 1.26.0 */
 
 
-#include <stdint.h>
-#include <stddef.h>
-#include "wayland-server.h"
 
 #ifdef  __cplusplus
 extern "C" {
@@ -44095,7 +43772,6 @@ xdg_popup_send_repositioned(struct wl_resource *resource_, uint32_t token)
 
 /* ===== header: include/types/wlr_xdg_shell.h ===== */
 
-#include <wayland-server-core.h>
 
 void create_xdg_surface(struct wlr_xdg_client *client, struct wlr_surface *wlr_surface,
 	uint32_t id);
@@ -44132,7 +43808,6 @@ void handle_xdg_toplevel_ack_configure(struct wlr_xdg_toplevel *toplevel,
 
 /* ===== header: include/util/utf8.h ===== */
 
-#include <stdbool.h>
 
 /**
  * Return true if and only if the string is a valid UTF-8 sequence.
@@ -44143,10 +43818,6 @@ bool is_utf8(const char *string);
 
 /* ===== header: include/util/rect_union.h ===== */
 
-#include <stdlib.h>
-#include <stdbool.h>
-#include <pixman.h>
-#include <wayland-util.h>
 
 /**
  * `struct rect_union` is a data structure to efficiently accumulate a number
@@ -48837,10 +48508,6 @@ const char *get_pnp_manufacturer(const char code[static 3]) {
  * DEALINGS IN THE SOFTWARE.
  */
 
-#include <stdbool.h>
-#include <stdlib.h>
-#include <stdint.h>
-#include "wayland-util.h"
 
 #ifndef __has_attribute
 # define __has_attribute(x) 0  /* Compatibility with non-clang compilers. */
@@ -48916,10 +48583,6 @@ WL_PRIVATE const struct wl_interface wp_alpha_modifier_surface_v1_interface = {
  * DEALINGS IN THE SOFTWARE.
  */
 
-#include <stdbool.h>
-#include <stdlib.h>
-#include <stdint.h>
-#include "wayland-util.h"
 
 #ifndef __has_attribute
 # define __has_attribute(x) 0  /* Compatibility with non-clang compilers. */
@@ -49152,10 +48815,6 @@ WL_PRIVATE const struct wl_interface wp_image_description_reference_v1_interface
  * DEALINGS IN THE SOFTWARE.
  */
 
-#include <stdbool.h>
-#include <stdlib.h>
-#include <stdint.h>
-#include "wayland-util.h"
 
 #ifndef __has_attribute
 # define __has_attribute(x) 0  /* Compatibility with non-clang compilers. */
@@ -49235,10 +48894,6 @@ WL_PRIVATE const struct wl_interface wp_color_representation_surface_v1_interfac
  * DEALINGS IN THE SOFTWARE.
  */
 
-#include <stdbool.h>
-#include <stdlib.h>
-#include <stdint.h>
-#include "wayland-util.h"
 
 #ifndef __has_attribute
 # define __has_attribute(x) 0  /* Compatibility with non-clang compilers. */
@@ -49317,10 +48972,6 @@ WL_PRIVATE const struct wl_interface wp_cursor_shape_device_v1_interface = {
  * DEALINGS IN THE SOFTWARE.
  */
 
-#include <stdbool.h>
-#include <stdlib.h>
-#include <stdint.h>
-#include "wayland-util.h"
 
 #ifndef __has_attribute
 # define __has_attribute(x) 0  /* Compatibility with non-clang compilers. */
@@ -49438,10 +49089,6 @@ WL_PRIVATE const struct wl_interface wp_drm_lease_v1_interface = {
  * THIS SOFTWARE.
  */
 
-#include <stdbool.h>
-#include <stdlib.h>
-#include <stdint.h>
-#include "wayland-util.h"
 
 #ifndef __has_attribute
 # define __has_attribute(x) 0  /* Compatibility with non-clang compilers. */
@@ -49540,10 +49187,6 @@ WL_PRIVATE const struct wl_interface wl_drm_interface = {
  * THIS SOFTWARE.
  */
 
-#include <stdbool.h>
-#include <stdlib.h>
-#include <stdint.h>
-#include "wayland-util.h"
 
 #ifndef __has_attribute
 # define __has_attribute(x) 0  /* Compatibility with non-clang compilers. */
@@ -49669,10 +49312,6 @@ WL_PRIVATE const struct wl_interface ext_data_control_offer_v1_interface = {
  * THIS SOFTWARE.
  */
 
-#include <stdbool.h>
-#include <stdlib.h>
-#include <stdint.h>
-#include "wayland-util.h"
 
 #ifndef __has_attribute
 # define __has_attribute(x) 0  /* Compatibility with non-clang compilers. */
@@ -49755,10 +49394,6 @@ WL_PRIVATE const struct wl_interface ext_foreign_toplevel_handle_v1_interface = 
  * DEALINGS IN THE SOFTWARE.
  */
 
-#include <stdbool.h>
-#include <stdlib.h>
-#include <stdint.h>
-#include "wayland-util.h"
 
 #ifndef __has_attribute
 # define __has_attribute(x) 0  /* Compatibility with non-clang compilers. */
@@ -49843,10 +49478,6 @@ WL_PRIVATE const struct wl_interface ext_foreign_toplevel_image_capture_source_m
  * DEALINGS IN THE SOFTWARE.
  */
 
-#include <stdbool.h>
-#include <stdlib.h>
-#include <stdint.h>
-#include "wayland-util.h"
 
 #ifndef __has_attribute
 # define __has_attribute(x) 0  /* Compatibility with non-clang compilers. */
@@ -49980,10 +49611,6 @@ WL_PRIVATE const struct wl_interface ext_image_copy_capture_cursor_session_v1_in
  * THE SOFTWARE.
  */
 
-#include <stdbool.h>
-#include <stdlib.h>
-#include <stdint.h>
-#include "wayland-util.h"
 
 #ifndef __has_attribute
 # define __has_attribute(x) 0  /* Compatibility with non-clang compilers. */
@@ -50086,10 +49713,6 @@ WL_PRIVATE const struct wl_interface ext_session_lock_surface_v1_interface = {
  * THIS SOFTWARE.
  */
 
-#include <stdbool.h>
-#include <stdlib.h>
-#include <stdint.h>
-#include "wayland-util.h"
 
 #ifndef __has_attribute
 # define __has_attribute(x) 0  /* Compatibility with non-clang compilers. */
@@ -50206,10 +49829,6 @@ WL_PRIVATE const struct wl_interface ext_workspace_handle_v1_interface = {
  * DEALINGS IN THE SOFTWARE.
  */
 
-#include <stdbool.h>
-#include <stdlib.h>
-#include <stdint.h>
-#include "wayland-util.h"
 
 #ifndef __has_attribute
 # define __has_attribute(x) 0  /* Compatibility with non-clang compilers. */
@@ -50290,10 +49909,6 @@ WL_PRIVATE const struct wl_interface wp_fractional_scale_v1_interface = {
  * DEALINGS IN THE SOFTWARE.
  */
 
-#include <stdbool.h>
-#include <stdlib.h>
-#include <stdint.h>
-#include "wayland-util.h"
 
 #ifndef __has_attribute
 # define __has_attribute(x) 0  /* Compatibility with non-clang compilers. */
@@ -50421,10 +50036,6 @@ WL_PRIVATE const struct wl_interface zwp_input_method_manager_v2_interface = {
  * DEALINGS IN THE SOFTWARE.
  */
 
-#include <stdbool.h>
-#include <stdlib.h>
-#include <stdint.h>
-#include "wayland-util.h"
 
 #ifndef __has_attribute
 # define __has_attribute(x) 0  /* Compatibility with non-clang compilers. */
@@ -50549,10 +50160,6 @@ WL_PRIVATE const struct wl_interface zwp_linux_dmabuf_feedback_v1_interface = {
  * DEALINGS IN THE SOFTWARE.
  */
 
-#include <stdbool.h>
-#include <stdlib.h>
-#include <stdint.h>
-#include "wayland-util.h"
 
 #ifndef __has_attribute
 # define __has_attribute(x) 0  /* Compatibility with non-clang compilers. */
@@ -50645,10 +50252,6 @@ WL_PRIVATE const struct wl_interface wp_linux_drm_syncobj_surface_v1_interface =
  * DEALINGS IN THE SOFTWARE.
  */
 
-#include <stdbool.h>
-#include <stdlib.h>
-#include <stdint.h>
-#include "wayland-util.h"
 
 #ifndef __has_attribute
 # define __has_attribute(x) 0  /* Compatibility with non-clang compilers. */
@@ -50759,10 +50362,6 @@ WL_PRIVATE const struct wl_interface zwp_confined_pointer_v1_interface = {
  * THIS SOFTWARE.
  */
 
-#include <stdbool.h>
-#include <stdlib.h>
-#include <stdint.h>
-#include "wayland-util.h"
 
 #ifndef __has_attribute
 # define __has_attribute(x) 0  /* Compatibility with non-clang compilers. */
@@ -50895,10 +50494,6 @@ WL_PRIVATE const struct wl_interface zwp_pointer_gesture_hold_v1_interface = {
  * DEALINGS IN THE SOFTWARE.
  */
 
-#include <stdbool.h>
-#include <stdlib.h>
-#include <stdint.h>
-#include "wayland-util.h"
 
 #ifndef __has_attribute
 # define __has_attribute(x) 0  /* Compatibility with non-clang compilers. */
@@ -50983,10 +50578,6 @@ WL_PRIVATE const struct wl_interface wp_presentation_feedback_interface = {
  * DEALINGS IN THE SOFTWARE.
  */
 
-#include <stdbool.h>
-#include <stdlib.h>
-#include <stdint.h>
-#include "wayland-util.h"
 
 #ifndef __has_attribute
 # define __has_attribute(x) 0  /* Compatibility with non-clang compilers. */
@@ -51104,10 +50695,6 @@ WL_PRIVATE const struct wl_interface zwp_primary_selection_source_v1_interface =
  * DEALINGS IN THE SOFTWARE.
  */
 
-#include <stdbool.h>
-#include <stdlib.h>
-#include <stdint.h>
-#include "wayland-util.h"
 
 #ifndef __has_attribute
 # define __has_attribute(x) 0  /* Compatibility with non-clang compilers. */
@@ -51187,10 +50774,6 @@ WL_PRIVATE const struct wl_interface zwp_relative_pointer_v1_interface = {
  * DEALINGS IN THE SOFTWARE.
  */
 
-#include <stdbool.h>
-#include <stdlib.h>
-#include <stdint.h>
-#include "wayland-util.h"
 
 #ifndef __has_attribute
 # define __has_attribute(x) 0  /* Compatibility with non-clang compilers. */
@@ -51259,10 +50842,6 @@ WL_PRIVATE const struct wl_interface wp_security_context_v1_interface = {
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include <stdbool.h>
-#include <stdlib.h>
-#include <stdint.h>
-#include "wayland-util.h"
 
 #ifndef __has_attribute
 # define __has_attribute(x) 0  /* Compatibility with non-clang compilers. */
@@ -51341,10 +50920,6 @@ WL_PRIVATE const struct wl_interface org_kde_kwin_server_decoration_interface = 
  * DEALINGS IN THE SOFTWARE.
  */
 
-#include <stdbool.h>
-#include <stdlib.h>
-#include <stdint.h>
-#include "wayland-util.h"
 
 #ifndef __has_attribute
 # define __has_attribute(x) 0  /* Compatibility with non-clang compilers. */
@@ -51409,10 +50984,6 @@ WL_PRIVATE const struct wl_interface wp_single_pixel_buffer_manager_v1_interface
  * SOFTWARE.
  */
 
-#include <stdbool.h>
-#include <stdlib.h>
-#include <stdint.h>
-#include "wayland-util.h"
 
 #ifndef __has_attribute
 # define __has_attribute(x) 0  /* Compatibility with non-clang compilers. */
@@ -51737,10 +51308,6 @@ WL_PRIVATE const struct wl_interface wp_tearing_control_v1_interface = {
  * THIS SOFTWARE.
  */
 
-#include <stdbool.h>
-#include <stdlib.h>
-#include <stdint.h>
-#include "wayland-util.h"
 
 #ifndef __has_attribute
 # define __has_attribute(x) 0  /* Compatibility with non-clang compilers. */
@@ -51839,10 +51406,6 @@ WL_PRIVATE const struct wl_interface zwp_text_input_manager_v3_interface = {
  * DEALINGS IN THE SOFTWARE.
  */
 
-#include <stdbool.h>
-#include <stdlib.h>
-#include <stdint.h>
-#include "wayland-util.h"
 
 #ifndef __has_attribute
 # define __has_attribute(x) 0  /* Compatibility with non-clang compilers. */
@@ -51921,10 +51484,6 @@ WL_PRIVATE const struct wl_interface wp_viewport_interface = {
  * DEALINGS IN THE SOFTWARE.
  */
 
-#include <stdbool.h>
-#include <stdlib.h>
-#include <stdint.h>
-#include "wayland-util.h"
 
 #ifndef __has_attribute
 # define __has_attribute(x) 0  /* Compatibility with non-clang compilers. */
@@ -52003,10 +51562,6 @@ WL_PRIVATE const struct wl_interface zwp_virtual_keyboard_manager_v1_interface =
  * THIS SOFTWARE.
  */
 
-#include <stdbool.h>
-#include <stdlib.h>
-#include <stdint.h>
-#include "wayland-util.h"
 
 #ifndef __has_attribute
 # define __has_attribute(x) 0  /* Compatibility with non-clang compilers. */
@@ -52127,10 +51682,6 @@ WL_PRIVATE const struct wl_interface zwlr_data_control_offer_v1_interface = {
  * DEALINGS IN THE SOFTWARE.
  */
 
-#include <stdbool.h>
-#include <stdlib.h>
-#include <stdint.h>
-#include "wayland-util.h"
 
 #ifndef __has_attribute
 # define __has_attribute(x) 0  /* Compatibility with non-clang compilers. */
@@ -52220,10 +51771,6 @@ WL_PRIVATE const struct wl_interface zwlr_export_dmabuf_frame_v1_interface = {
  * THIS SOFTWARE.
  */
 
-#include <stdbool.h>
-#include <stdlib.h>
-#include <stdint.h>
-#include "wayland-util.h"
 
 #ifndef __has_attribute
 # define __has_attribute(x) 0  /* Compatibility with non-clang compilers. */
@@ -52334,10 +51881,6 @@ WL_PRIVATE const struct wl_interface zwlr_foreign_toplevel_handle_v1_interface =
  * THIS SOFTWARE.
  */
 
-#include <stdbool.h>
-#include <stdlib.h>
-#include <stdint.h>
-#include "wayland-util.h"
 
 #ifndef __has_attribute
 # define __has_attribute(x) 0  /* Compatibility with non-clang compilers. */
@@ -52416,10 +51959,6 @@ WL_PRIVATE const struct wl_interface zwlr_gamma_control_v1_interface = {
  * THIS SOFTWARE.
  */
 
-#include <stdbool.h>
-#include <stdlib.h>
-#include <stdint.h>
-#include "wayland-util.h"
 
 #ifndef __has_attribute
 # define __has_attribute(x) 0  /* Compatibility with non-clang compilers. */
@@ -52515,10 +52054,6 @@ WL_PRIVATE const struct wl_interface zwlr_layer_surface_v1_interface = {
  * THIS SOFTWARE.
  */
 
-#include <stdbool.h>
-#include <stdlib.h>
-#include <stdint.h>
-#include "wayland-util.h"
 
 #ifndef __has_attribute
 # define __has_attribute(x) 0  /* Compatibility with non-clang compilers. */
@@ -52675,10 +52210,6 @@ WL_PRIVATE const struct wl_interface zwlr_output_configuration_head_v1_interface
  * DEALINGS IN THE SOFTWARE.
  */
 
-#include <stdbool.h>
-#include <stdlib.h>
-#include <stdint.h>
-#include "wayland-util.h"
 
 #ifndef __has_attribute
 # define __has_attribute(x) 0  /* Compatibility with non-clang compilers. */
@@ -52756,10 +52287,6 @@ WL_PRIVATE const struct wl_interface zwlr_output_power_v1_interface = {
  * DEALINGS IN THE SOFTWARE.
  */
 
-#include <stdbool.h>
-#include <stdlib.h>
-#include <stdint.h>
-#include "wayland-util.h"
 
 #ifndef __has_attribute
 # define __has_attribute(x) 0  /* Compatibility with non-clang compilers. */
@@ -52857,10 +52384,6 @@ WL_PRIVATE const struct wl_interface zwlr_screencopy_frame_v1_interface = {
  * DEALINGS IN THE SOFTWARE.
  */
 
-#include <stdbool.h>
-#include <stdlib.h>
-#include <stdint.h>
-#include "wayland-util.h"
 
 #ifndef __has_attribute
 # define __has_attribute(x) 0  /* Compatibility with non-clang compilers. */
@@ -52949,10 +52472,6 @@ WL_PRIVATE const struct wl_interface zwlr_virtual_pointer_manager_v1_interface =
  * DEALINGS IN THE SOFTWARE.
  */
 
-#include <stdbool.h>
-#include <stdlib.h>
-#include <stdint.h>
-#include "wayland-util.h"
 
 #ifndef __has_attribute
 # define __has_attribute(x) 0  /* Compatibility with non-clang compilers. */
@@ -53037,10 +52556,6 @@ WL_PRIVATE const struct wl_interface xdg_activation_token_v1_interface = {
  * DEALINGS IN THE SOFTWARE.
  */
 
-#include <stdbool.h>
-#include <stdlib.h>
-#include <stdint.h>
-#include "wayland-util.h"
 
 #ifndef __has_attribute
 # define __has_attribute(x) 0  /* Compatibility with non-clang compilers. */
@@ -53117,10 +52632,6 @@ WL_PRIVATE const struct wl_interface zxdg_toplevel_decoration_v1_interface = {
  * DEALINGS IN THE SOFTWARE.
  */
 
-#include <stdbool.h>
-#include <stdlib.h>
-#include <stdint.h>
-#include "wayland-util.h"
 
 #ifndef __has_attribute
 # define __has_attribute(x) 0  /* Compatibility with non-clang compilers. */
@@ -53192,10 +52703,6 @@ WL_PRIVATE const struct wl_interface xdg_dialog_v1_interface = {
  * DEALINGS IN THE SOFTWARE.
  */
 
-#include <stdbool.h>
-#include <stdlib.h>
-#include <stdint.h>
-#include "wayland-util.h"
 
 #ifndef __has_attribute
 # define __has_attribute(x) 0  /* Compatibility with non-clang compilers. */
@@ -53300,10 +52807,6 @@ WL_PRIVATE const struct wl_interface zxdg_imported_v1_interface = {
  * DEALINGS IN THE SOFTWARE.
  */
 
-#include <stdbool.h>
-#include <stdlib.h>
-#include <stdint.h>
-#include "wayland-util.h"
 
 #ifndef __has_attribute
 # define __has_attribute(x) 0  /* Compatibility with non-clang compilers. */
@@ -53408,10 +52911,6 @@ WL_PRIVATE const struct wl_interface zxdg_imported_v2_interface = {
  * DEALINGS IN THE SOFTWARE.
  */
 
-#include <stdbool.h>
-#include <stdlib.h>
-#include <stdint.h>
-#include "wayland-util.h"
 
 #ifndef __has_attribute
 # define __has_attribute(x) 0  /* Compatibility with non-clang compilers. */
@@ -53496,10 +52995,6 @@ WL_PRIVATE const struct wl_interface zxdg_output_v1_interface = {
  * DEALINGS IN THE SOFTWARE.
  */
 
-#include <stdbool.h>
-#include <stdlib.h>
-#include <stdint.h>
-#include "wayland-util.h"
 
 #ifndef __has_attribute
 # define __has_attribute(x) 0  /* Compatibility with non-clang compilers. */
@@ -53733,11 +53228,6 @@ WL_PRIVATE const struct wl_interface xwayland_surface_v1_interface = {
 #endif /* XWAYLAND */
 
 /* ===== source: backend/backend.c ===== */
-#include <assert.h>
-#include <stdlib.h>
-#include <string.h>
-#include <unistd.h>
-#include <wayland-server-core.h>
 
 
 #if WLR_HAS_SESSION
@@ -54215,12 +53705,6 @@ bool wlr_backend_commit(struct wlr_backend *backend,
 
 
 /* ===== source: backend/drm/atomic.c ===== */
-#include <assert.h>
-#include <drm_fourcc.h>
-#include <stdlib.h>
-#include <stdio.h>
-#include <unistd.h>
-#include <xf86drmMode.h>
 
 static char *WLR_backend_drm_atomic_c_atomic_commit_flags_str(uint32_t flags) {
 	const char *const l[] = {
@@ -54922,13 +54406,6 @@ const struct wlr_drm_interface atomic_iface = {
 
 
 /* ===== source: backend/drm/backend.c ===== */
-#include <assert.h>
-#include <drm_fourcc.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include <wayland-server-core.h>
-#include <xf86drm.h>
 
 struct wlr_drm_backend *get_drm_backend_from_backend(
 		struct wlr_backend *wlr_backend) {
@@ -55222,21 +54699,6 @@ error_fd:
 
 
 /* ===== source: backend/drm/drm.c ===== */
-#include <assert.h>
-#include <drm_fourcc.h>
-#include <drm_mode.h>
-#include <fcntl.h>
-#include <inttypes.h>
-#include <stdint.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include <strings.h>
-#include <time.h>
-#include <wayland-server-core.h>
-#include <wayland-util.h>
-#include <xf86drm.h>
-#include <xf86drmMode.h>
 
 #if HAVE_LIBLIFTOFF
 #include <libliftoff.h>
@@ -57472,10 +56934,6 @@ void drm_lease_destroy(struct wlr_drm_lease *lease) {
 
 
 /* ===== source: backend/drm/fb.c ===== */
-#include <drm_fourcc.h>
-#include <stdlib.h>
-#include <xf86drm.h>
-#include <xf86drmMode.h>
 
 void drm_fb_clear(struct wlr_drm_fb **fb_ptr) {
 	if (*fb_ptr == NULL) {
@@ -57731,10 +57189,6 @@ void drm_fb_copy(struct wlr_drm_fb **new, struct wlr_drm_fb *old) {
 
 
 /* ===== source: backend/drm/legacy.c ===== */
-#include <assert.h>
-#include <stdlib.h>
-#include <xf86drm.h>
-#include <xf86drmMode.h>
 
 static bool WLR_backend_drm_legacy_c_legacy_fb_props_match(struct wlr_drm_fb *fb1,
 		struct wlr_drm_fb *fb2) {
@@ -58013,12 +57467,6 @@ const struct wlr_drm_interface legacy_iface = {
 
 
 /* ===== source: backend/drm/libliftoff.c ===== */
-#include <fcntl.h>
-#include <libliftoff.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/stat.h>
-#include <unistd.h>
 
 
 static void WLR_backend_drm_libliftoff_c_log_handler(enum liftoff_log_priority priority, const char *fmt, va_list args) {
@@ -58510,7 +57958,6 @@ const struct wlr_drm_interface liftoff_iface = {
 
 
 /* ===== source: backend/drm/monitor.c ===== */
-#include <stdlib.h>
 
 static void WLR_backend_drm_monitor_c_drm_backend_monitor_destroy(struct wlr_drm_backend_monitor* monitor) {
 	wl_list_remove(&monitor->session_add_drm_card.link);
@@ -58600,14 +58047,6 @@ struct wlr_drm_backend_monitor *drm_backend_monitor_create(
 
 
 /* ===== source: backend/drm/properties.c ===== */
-#include <assert.h>
-#include <stdbool.h>
-#include <stddef.h>
-#include <stdint.h>
-#include <stdlib.h>
-#include <inttypes.h>
-#include <xf86drm.h>
-#include <xf86drmMode.h>
 
 /*
  * Creates a mapping between property names and an array index where to store
@@ -58821,8 +58260,6 @@ bool introspect_drm_prop_range(int fd, uint32_t prop_id,
 
 
 /* ===== source: backend/drm/renderer.c ===== */
-#include <assert.h>
-#include <drm_fourcc.h>
 
 bool init_drm_renderer(struct wlr_drm_backend *drm,
 		struct wlr_drm_renderer *renderer) {
@@ -59005,16 +58442,6 @@ bool drm_plane_pick_render_format(struct wlr_drm_plane *plane,
 
 
 /* ===== source: backend/drm/util.c ===== */
-#include <assert.h>
-#include <drm_fourcc.h>
-#include <drm_mode.h>
-#include <drm.h>
-#include <libdisplay-info/cvt.h>
-#include <libdisplay-info/edid.h>
-#include <libdisplay-info/info.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
 
 int32_t calculate_refresh_rate(const drmModeModeInfo *mode) {
 	int32_t refresh = (mode->clock * 1000000LL / mode->htotal +
@@ -59300,8 +58727,6 @@ void generate_cvt_mode(drmModeModeInfo *mode, int hdisplay, int vdisplay,
 
 
 /* ===== source: backend/headless/backend.c ===== */
-#include <assert.h>
-#include <stdlib.h>
 
 struct wlr_headless_backend *headless_backend_from_backend(
 		struct wlr_backend *wlr_backend) {
@@ -59386,9 +58811,6 @@ bool wlr_backend_is_headless(const struct wlr_backend *backend) {
 
 
 /* ===== source: backend/headless/output.c ===== */
-#include <assert.h>
-#include <stdlib.h>
-#include <stdio.h>
 
 static const uint32_t WLR_backend_headless_output_c_SUPPORTED_OUTPUT_STATE =
 	WLR_OUTPUT_STATE_BACKEND_OPTIONAL |
@@ -59544,10 +58966,7 @@ struct wlr_output *wlr_headless_add_output(struct wlr_backend *wlr_backend,
 
 
 /* ===== source: backend/libinput/backend.c ===== */
-#include <assert.h>
 /* #include <libinput.h> removed: using inlined libinput.c */
-#include <stdlib.h>
-#include <stdio.h>
 
 static struct wlr_libinput_backend *WLR_backend_libinput_backend_c_get_libinput_backend_from_backend(
 		struct wlr_backend *wlr_backend) {
@@ -59789,7 +59208,6 @@ const char *get_libinput_device_name(struct libinput_device *device) {
 /* ===== source: backend/libinput/events.c ===== */
 
 /* #include <libinput.h> removed: using inlined libinput.c */
-#include <stdlib.h>
 
 void destroy_libinput_input_device(struct wlr_libinput_input_device *dev) {
 	if (dev->keyboard.impl) {
@@ -59985,9 +59403,7 @@ void handle_libinput_event(struct wlr_libinput_backend *backend,
 
 
 /* ===== source: backend/libinput/keyboard.c ===== */
-#include <assert.h>
 /* #include <libinput.h> removed: using inlined libinput.c */
-#include <stdlib.h>
 
 struct wlr_libinput_input_device *device_from_keyboard(
 		struct wlr_keyboard *kb) {
@@ -60045,7 +59461,6 @@ void handle_keyboard_key(struct libinput_event *event,
 
 
 /* ===== source: backend/libinput/pointer.c ===== */
-#include <assert.h>
 /* #include <libinput.h> removed: using inlined libinput.c */
 
 const struct wlr_pointer_impl libinput_pointer_impl = {
@@ -60279,7 +59694,6 @@ void handle_pointer_hold_end(struct libinput_event *event,
 
 
 /* ===== source: backend/libinput/switch.c ===== */
-#include <assert.h>
 /* #include <libinput.h> removed: using inlined libinput.c */
 
 const struct wlr_switch_impl libinput_switch_impl = {
@@ -60354,7 +59768,6 @@ void handle_switch_toggle(struct libinput_event *event,
 
 
 /* ===== source: backend/libinput/touch.c ===== */
-#include <assert.h>
 /* #include <libinput.h> removed: using inlined libinput.c */
 
 const struct wlr_touch_impl libinput_touch_impl = {
@@ -60438,10 +59851,6 @@ void handle_touch_frame(struct libinput_event *event,
 
 
 /* ===== source: backend/multi/backend.c ===== */
-#include <assert.h>
-#include <stdbool.h>
-#include <stdlib.h>
-#include <time.h>
 
 struct subbackend_state {
 	struct wlr_backend *backend;
@@ -60717,21 +60126,7 @@ void wlr_multi_for_each_backend(struct wlr_backend *_backend,
 
 
 /* ===== source: backend/session/session.c ===== */
-#include <assert.h>
-#include <libudev.h>
-#include <stdarg.h>
-#include <stddef.h>
-#include <stdlib.h>
-#include <stdio.h>
-#include <string.h>
-#include <sys/stat.h>
-#include <sys/types.h>
-#include <unistd.h>
-#include <wayland-server-core.h>
-#include <xf86drm.h>
-#include <xf86drmMode.h>
 
-#include <libseat.h>
 
 #define WAIT_GPU_TIMEOUT 10000 // ms
 
@@ -61298,18 +60693,7 @@ ssize_t wlr_session_find_gpus(struct wlr_session *session,
 
 
 /* ===== source: backend/wayland/backend.c ===== */
-#include <assert.h>
-#include <fcntl.h>
-#include <limits.h>
-#include <stdint.h>
-#include <stdlib.h>
-#include <sys/mman.h>
-#include <sys/types.h>
-#include <unistd.h>
 
-#include <drm_fourcc.h>
-#include <wayland-server-core.h>
-#include <xf86drm.h>
 
 
 struct wlr_wl_linux_dmabuf_feedback_v1 {
@@ -62011,17 +61395,7 @@ error_wl:
 
 
 /* ===== source: backend/wayland/output.c ===== */
-#include <assert.h>
-#include <stdint.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include <sys/mman.h>
-#include <sys/types.h>
-#include <unistd.h>
 
-#include <drm_fourcc.h>
-#include <wayland-client-protocol.h>
 
 
 static const uint32_t WLR_backend_wayland_output_c_SUPPORTED_OUTPUT_STATE =
@@ -63251,9 +62625,6 @@ void wlr_wl_output_set_app_id(struct wlr_output *output, const char *app_id) {
 
 
 /* ===== source: backend/wayland/pointer.c ===== */
-#include <assert.h>
-#include <stdlib.h>
-#include <wayland-client-protocol.h>
 
 
 static struct wlr_wl_pointer *WLR_backend_wayland_pointer_c_output_get_pointer(struct wlr_wl_output *output,
@@ -63803,14 +63174,7 @@ void finish_seat_pointer(struct wlr_wl_seat *seat) {
 
 
 /* ===== source: backend/wayland/seat.c ===== */
-#include <assert.h>
-#include <stdint.h>
-#include <stdlib.h>
-#include <string.h>
-#include <time.h>
-#include <unistd.h>
 
-#include <wayland-client-protocol.h>
 
 
 static void WLR_backend_wayland_seat_c_keyboard_handle_keymap(void *data, struct wl_keyboard *wl_keyboard,
@@ -64159,12 +63523,6 @@ static const struct wl_seat_listener WLR_backend_wayland_seat_c_seat_listener = 
 
 
 /* ===== source: render/allocator/allocator.c ===== */
-#include <assert.h>
-#include <fcntl.h>
-#include <stdlib.h>
-#include <unistd.h>
-#include <xf86drm.h>
-#include <xf86drmMode.h>
 
 #if WLR_HAS_GBM_ALLOCATOR
 #endif
@@ -64354,15 +63712,6 @@ struct wlr_buffer *wlr_allocator_create_buffer(struct wlr_allocator *alloc,
 
 /* ===== source: render/allocator/drm_dumb.c ===== */
 
-#include <assert.h>
-#include <drm_fourcc.h>
-#include <fcntl.h>
-#include <stdlib.h>
-#include <string.h>
-#include <sys/mman.h>
-#include <unistd.h>
-#include <xf86drm.h>
-#include <xf86drmMode.h>
 
 
 static const struct wlr_buffer_impl WLR_render_allocator_drm_dumb_c_buffer_impl;
@@ -64579,12 +63928,6 @@ struct wlr_allocator *wlr_drm_dumb_allocator_create(int drm_fd) {
 
 
 /* ===== source: render/allocator/gbm.c ===== */
-#include <assert.h>
-#include <drm_fourcc.h>
-#include <fcntl.h>
-#include <stdlib.h>
-#include <unistd.h>
-#include <xf86drm.h>
 
 
 static const struct wlr_buffer_impl WLR_render_allocator_gbm_c_buffer_impl;
@@ -64804,11 +64147,6 @@ static const struct wlr_allocator_interface WLR_render_allocator_gbm_c_allocator
 
 
 /* ===== source: render/allocator/shm.c ===== */
-#include <assert.h>
-#include <drm_fourcc.h>
-#include <stdlib.h>
-#include <sys/mman.h>
-#include <unistd.h>
 
 
 static const struct wlr_buffer_impl WLR_render_allocator_shm_c_buffer_impl;
@@ -64922,13 +64260,6 @@ struct wlr_allocator *wlr_shm_allocator_create(void) {
 
 /* ===== source: render/allocator/udmabuf.c ===== */
 
-#include <drm_fourcc.h>
-#include <fcntl.h>
-#include <linux/udmabuf.h>
-#include <stdlib.h>
-#include <sys/ioctl.h>
-#include <sys/mman.h>
-#include <unistd.h>
 
 
 static bool WLR_render_allocator_udmabuf_c_buffer_get_shm(struct wlr_buffer *wlr_buffer, struct wlr_shm_attributes *shm) {
@@ -65078,9 +64409,6 @@ struct wlr_allocator *wlr_udmabuf_allocator_create(void) {
 
 
 /* ===== source: render/color.c ===== */
-#include <assert.h>
-#include <stdlib.h>
-#include <string.h>
 
 // See H.273 ColourPrimaries
 
@@ -65521,8 +64849,6 @@ void wlr_color_transfer_function_get_default_luminance(enum wlr_color_transfer_f
 
 
 /* ===== source: render/dmabuf.c ===== */
-#include <fcntl.h>
-#include <unistd.h>
 
 void wlr_dmabuf_attributes_finish(struct wlr_dmabuf_attributes *attribs) {
 	for (int i = 0; i < attribs->n_planes; ++i) {
@@ -65558,11 +64884,6 @@ error:
 
 
 /* ===== source: render/dmabuf_linux.c ===== */
-#include <linux/dma-buf.h>
-#include <linux/version.h>
-#include <stdlib.h>
-#include <sys/utsname.h>
-#include <xf86drm.h>
 
 
 bool dmabuf_check_sync_file_import_export(void) {
@@ -65636,12 +64957,6 @@ int dmabuf_export_sync_file(int dmabuf_fd, uint32_t flags) {
 
 
 /* ===== source: render/drm_format_set.c ===== */
-#include <assert.h>
-#include <drm_fourcc.h>
-#include <stdbool.h>
-#include <stdint.h>
-#include <stdlib.h>
-#include <string.h>
 
 void wlr_drm_format_finish(struct wlr_drm_format *format) {
 	if (!format) {
@@ -65937,11 +65252,6 @@ bool wlr_drm_format_set_union(struct wlr_drm_format_set *dst,
 
 
 /* ===== source: render/drm_syncobj.c ===== */
-#include <assert.h>
-#include <xf86drm.h>
-#include <stdlib.h>
-#include <unistd.h>
-#include <wayland-server-core.h>
 
 
 #if HAVE_EVENTFD
@@ -66173,12 +65483,6 @@ void wlr_drm_syncobj_timeline_waiter_finish(struct wlr_drm_syncobj_timeline_wait
 
 
 /* ===== source: render/drm_syncobj_merger.c ===== */
-#include <assert.h>
-#include <stdint.h>
-#include <stdlib.h>
-#include <unistd.h>
-#include <wayland-util.h>
-#include <xf86drm.h>
 
 
 #if HAVE_LINUX_SYNC_FILE
@@ -66319,14 +65623,6 @@ struct poll_waiter {
 
 
 /* ===== source: render/egl.c ===== */
-#include <assert.h>
-#include <drm_fourcc.h>
-#include <fcntl.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <unistd.h>
-#include <gbm.h>
-#include <xf86drm.h>
 
 static enum wlr_log_importance WLR_render_egl_c_egl_log_importance_to_wlr(EGLint type) {
 	switch (type) {
@@ -67424,11 +66720,6 @@ bool wlr_egl_wait_sync(struct wlr_egl *egl, EGLSyncKHR sync) {
 
 
 /* ===== source: render/gles2/pass.c ===== */
-#include <stdlib.h>
-#include <assert.h>
-#include <pixman.h>
-#include <time.h>
-#include <unistd.h>
 
 #define MAX_QUADS 86 // 4kb
 
@@ -67775,9 +67066,6 @@ struct wlr_gles2_render_pass *begin_gles2_buffer_pass(struct wlr_gles2_buffer *b
 
 
 /* ===== source: render/gles2/pixel_format.c ===== */
-#include <drm_fourcc.h>
-#include <GLES2/gl2.h>
-#include <GLES2/gl2ext.h>
 
 /*
  * The DRM formats are little endian while the GL formats are big endian,
@@ -67949,18 +67237,6 @@ void get_gles2_shm_formats(const struct wlr_gles2_renderer *renderer,
 
 
 /* ===== source: render/gles2/renderer.c ===== */
-#include <assert.h>
-#include <drm_fourcc.h>
-#include <GLES2/gl2.h>
-#include <GLES2/gl2ext.h>
-#include <stdint.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <time.h>
-#include <unistd.h>
-#include <wayland-server-protocol.h>
-#include <wayland-util.h>
-#include <xf86drm.h>
 
 
 static const struct wlr_renderer_impl WLR_render_gles2_renderer_c_renderer_impl;
@@ -68628,15 +67904,6 @@ error:
 
 
 /* ===== source: render/gles2/texture.c ===== */
-#include <assert.h>
-#include <drm_fourcc.h>
-#include <GLES2/gl2.h>
-#include <GLES2/gl2ext.h>
-#include <stdint.h>
-#include <stdlib.h>
-#include <unistd.h>
-#include <wayland-server-protocol.h>
-#include <wayland-util.h>
 
 static const struct wlr_texture_impl WLR_render_gles2_texture_c_texture_impl;
 
@@ -69083,8 +68350,6 @@ struct wlr_texture *gles2_texture_from_buffer(struct wlr_renderer *wlr_renderer,
 
 
 /* ===== source: render/pass.c ===== */
-#include <assert.h>
-#include <string.h>
 
 void wlr_render_pass_init(struct wlr_render_pass *render_pass,
 		const struct wlr_render_pass_impl *impl) {
@@ -69161,8 +68426,6 @@ void wlr_render_rect_options_get_box(const struct wlr_render_rect_options *optio
 
 
 /* ===== source: render/pixel_format.c ===== */
-#include <assert.h>
-#include <drm_fourcc.h>
 
 const struct wlr_pixel_format_info *drm_get_pixel_format_info(uint32_t fmt) {
 	for (size_t i = 0; i < pixel_format_info_len; ++i) {
@@ -69241,7 +68504,6 @@ bool pixel_format_has_alpha(uint32_t fmt) {
 /* ===== source: render/pixel_format_table.c ===== */
 // Generated by gen_pixel_formats.sh - DO NOT EDIT
 
-#include <drm_fourcc.h>
 
 const struct wlr_pixel_format_info pixel_format_info[] = {
 	{
@@ -69922,8 +69184,6 @@ bool pixel_format_is_ycbcr(uint32_t format) {
 
 
 /* ===== source: render/pixman/pass.c ===== */
-#include <assert.h>
-#include <stdlib.h>
 
 static const struct wlr_render_pass_impl WLR_render_pixman_pass_c_render_pass_impl;
 
@@ -70178,7 +69438,6 @@ struct wlr_pixman_render_pass *begin_pixman_render_pass(
 
 
 /* ===== source: render/pixman/pixel_format.c ===== */
-#include <drm_fourcc.h>
 
 
 static const struct wlr_pixman_pixel_format WLR_render_pixman_pixel_format_c_formats[] = {
@@ -70314,11 +69573,6 @@ const uint32_t *get_pixman_drm_formats(size_t *len) {
 
 
 /* ===== source: render/pixman/renderer.c ===== */
-#include <assert.h>
-#include <drm_fourcc.h>
-#include <pixman.h>
-#include <stdlib.h>
-#include <wayland-util.h>
 
 
 static const struct wlr_renderer_impl WLR_render_pixman_renderer_c_renderer_impl;
@@ -70662,8 +69916,6 @@ struct wlr_renderer *wlr_pixman_renderer_create(void) {
 
 
 /* ===== source: render/swapchain.c ===== */
-#include <assert.h>
-#include <stdlib.h>
 
 static void WLR_render_swapchain_c_swapchain_handle_allocator_destroy(struct wl_listener *listener,
 		void *data) {
@@ -70771,12 +70023,6 @@ struct wlr_buffer *wlr_swapchain_acquire(struct wlr_swapchain *swapchain) {
 
 
 /* ===== source: render/wlr_renderer.c ===== */
-#include <assert.h>
-#include <fcntl.h>
-#include <stdbool.h>
-#include <stdlib.h>
-#include <unistd.h>
-#include <xf86drm.h>
 
 
 #if WLR_HAS_GLES2_RENDERER
@@ -71079,11 +70325,6 @@ void wlr_render_timer_destroy(struct wlr_render_timer *timer) {
 
 
 /* ===== source: render/wlr_texture.c ===== */
-#include <assert.h>
-#include <drm_fourcc.h>
-#include <stdbool.h>
-#include <stdlib.h>
-#include <string.h>
 
 void wlr_texture_init(struct wlr_texture *texture, struct wlr_renderer *renderer,
 		const struct wlr_texture_impl *impl, uint32_t width, uint32_t height) {
@@ -71175,9 +70416,6 @@ bool wlr_texture_update_from_buffer(struct wlr_texture *texture,
 
 
 /* ===== source: types/buffer/buffer.c ===== */
-#include <assert.h>
-#include <drm_fourcc.h>
-#include <string.h>
 
 void wlr_buffer_init(struct wlr_buffer *buffer,
 		const struct wlr_buffer_impl *impl, int width, int height) {
@@ -71321,8 +70559,6 @@ uint32_t buffer_get_drm_format(struct wlr_buffer *buffer) {
 
 
 /* ===== source: types/buffer/client.c ===== */
-#include <assert.h>
-#include <stdlib.h>
 
 static const struct wlr_buffer_impl WLR_types_buffer_client_c_client_buffer_impl;
 
@@ -71467,8 +70703,6 @@ bool wlr_client_buffer_apply_damage(struct wlr_client_buffer *client_buffer,
 
 
 /* ===== source: types/buffer/dmabuf.c ===== */
-#include <assert.h>
-#include <stdlib.h>
 
 static const struct wlr_buffer_impl WLR_types_buffer_dmabuf_c_dmabuf_buffer_impl;
 
@@ -71507,9 +70741,6 @@ static const struct wlr_buffer_impl WLR_types_buffer_dmabuf_c_dmabuf_buffer_impl
 
 
 /* ===== source: types/buffer/readonly_data.c ===== */
-#include <assert.h>
-#include <stdlib.h>
-#include <string.h>
 
 static const struct wlr_buffer_impl WLR_types_buffer_readonly_data_c_readonly_data_buffer_impl;
 
@@ -71595,9 +70826,6 @@ bool readonly_data_buffer_drop(struct wlr_readonly_data_buffer *buffer) {
 
 
 /* ===== source: types/buffer/resource.c ===== */
-#include <assert.h>
-#include <string.h>
-#include <wayland-server-protocol.h>
 
 /* struct wlr_buffer_resource_interface */
 static struct wl_array WLR_types_buffer_resource_c_buffer_resource_interfaces = {0};
@@ -71656,12 +70884,6 @@ struct wlr_buffer *wlr_buffer_try_from_resource(struct wl_resource *resource) {
 
 
 /* ===== source: types/data_device/wlr_data_device.c ===== */
-#include <assert.h>
-#include <stdlib.h>
-#include <string.h>
-#include <strings.h>
-#include <unistd.h>
-#include <wayland-server-core.h>
 
 #define DATA_DEVICE_MANAGER_VERSION 3
 
@@ -71973,11 +71195,6 @@ struct wlr_data_device_manager *wlr_data_device_manager_create(
 
 
 /* ===== source: types/data_device/wlr_data_offer.c ===== */
-#include <assert.h>
-#include <stdlib.h>
-#include <strings.h>
-#include <unistd.h>
-#include <wayland-server-core.h>
 
 static const struct wl_data_offer_interface WLR_types_data_device_wlr_data_offer_c_data_offer_impl;
 
@@ -72254,12 +71471,6 @@ struct wlr_data_offer *data_offer_create(struct wl_resource *device_resource,
 
 
 /* ===== source: types/data_device/wlr_data_source.c ===== */
-#include <assert.h>
-#include <stdlib.h>
-#include <string.h>
-#include <strings.h>
-#include <unistd.h>
-#include <wayland-server-core.h>
 
 void wlr_data_source_init(struct wlr_data_source *source,
 		const struct wlr_data_source_impl *impl) {
@@ -72527,12 +71738,6 @@ struct wlr_client_data_source *client_data_source_create(
 
 
 /* ===== source: types/data_device/wlr_drag.c ===== */
-#include <assert.h>
-#include <stdlib.h>
-#include <string.h>
-#include <strings.h>
-#include <unistd.h>
-#include <wayland-server-core.h>
 
 static void WLR_types_data_device_wlr_drag_c_drag_handle_seat_client_destroy(struct wl_listener *listener,
 		void *data) {
@@ -73074,10 +72279,6 @@ void wlr_seat_start_pointer_drag(struct wlr_seat *seat, struct wlr_drag *drag,
 
 
 /* ===== source: types/ext_image_capture_source_v1/base.c ===== */
-#include <assert.h>
-#include <drm_fourcc.h>
-#include <stdlib.h>
-#include <sys/stat.h>
 
 static void WLR_types_ext_image_capture_source_v1_base_c_source_handle_destroy(struct wl_client *client,
 		struct wl_resource *source_resource) {
@@ -73240,8 +72441,6 @@ void wlr_ext_image_capture_source_v1_cursor_finish(struct wlr_ext_image_capture_
 
 
 /* ===== source: types/ext_image_capture_source_v1/foreign_toplevel.c ===== */
-#include <assert.h>
-#include <stdlib.h>
 
 #define FOREIGN_TOPLEVEL_IMAGE_SOURCE_MANAGER_V1_VERSION 1
 
@@ -73346,8 +72545,6 @@ wlr_ext_foreign_toplevel_image_capture_source_manager_v1_create(struct wl_displa
 
 
 /* ===== source: types/ext_image_capture_source_v1/output.c ===== */
-#include <assert.h>
-#include <stdlib.h>
 
 #define OUTPUT_IMAGE_SOURCE_MANAGER_V1_VERSION 1
 
@@ -73740,8 +72937,6 @@ static void WLR_types_ext_image_capture_source_v1_output_c_output_cursor_source_
 
 
 /* ===== source: types/ext_image_capture_source_v1/scene.c ===== */
-#include <stdio.h>
-#include <stdlib.h>
 
 
 struct scene_node_source {
@@ -74031,9 +73226,6 @@ struct wlr_ext_image_capture_source_v1 *wlr_ext_image_capture_source_v1_create_w
 
 
 /* ===== source: types/output/cursor.c ===== */
-#include <assert.h>
-#include <drm_fourcc.h>
-#include <stdlib.h>
 
 static bool WLR_types_output_cursor_c_output_set_hardware_cursor(struct wlr_output *output,
 		struct wlr_buffer *buffer, int hotspot_x, int hotspot_y) {
@@ -74559,9 +73751,6 @@ bool output_cursor_refresh_color_transform(struct wlr_output_cursor *output_curs
 
 
 /* ===== source: types/output/output.c ===== */
-#include <assert.h>
-#include <drm_fourcc.h>
-#include <stdlib.h>
 
 #define OUTPUT_VERSION 4
 
@@ -75586,10 +74775,6 @@ bool wlr_output_is_direct_scanout_allowed(struct wlr_output *output) {
 
 
 /* ===== source: types/output/render.c ===== */
-#include <assert.h>
-#include <drm_fourcc.h>
-#include <stdlib.h>
-#include <xf86drm.h>
 
 bool wlr_output_init_render(struct wlr_output *output,
 		struct wlr_allocator *allocator, struct wlr_renderer *renderer) {
@@ -75776,8 +74961,6 @@ bool output_pick_format(struct wlr_output *output,
 
 
 /* ===== source: types/output/state.c ===== */
-#include <stdlib.h>
-#include <string.h>
 
 void wlr_output_state_init(struct wlr_output_state *state) {
 	*state = (struct wlr_output_state){0};
@@ -75969,10 +75152,6 @@ err:
 
 
 /* ===== source: types/output/swapchain.c ===== */
-#include <assert.h>
-#include <drm_fourcc.h>
-#include <stdlib.h>
-#include <xf86drm.h>
 
 
 static struct wlr_swapchain *WLR_types_output_swapchain_c_create_swapchain(struct wlr_output *output,
@@ -76085,7 +75264,6 @@ bool wlr_output_configure_primary_swapchain(struct wlr_output *output,
 
 
 /* ===== source: types/scene/drag_icon.c ===== */
-#include <stdlib.h>
 
 struct wlr_scene_drag_icon {
 	struct wlr_scene_tree *tree;
@@ -76156,7 +75334,6 @@ struct wlr_scene_tree *wlr_scene_drag_icon_create(
 
 
 /* ===== source: types/scene/layer_shell_v1.c ===== */
-#include <stdlib.h>
 
 static void WLR_types_scene_layer_shell_v1_c_scene_layer_surface_handle_tree_destroy(
 		struct wl_listener *listener, void *data) {
@@ -76309,8 +75486,6 @@ struct wlr_scene_layer_surface_v1 *wlr_scene_layer_surface_v1_create(
 
 
 /* ===== source: types/scene/output_layout.c ===== */
-#include <assert.h>
-#include <stdlib.h>
 
 struct wlr_scene_output_layout {
 	struct wlr_output_layout *layout;
@@ -76451,8 +75626,6 @@ struct wlr_scene_output_layout *wlr_scene_attach_output_layout(struct wlr_scene 
 
 
 /* ===== source: types/scene/subsurface_tree.c ===== */
-#include <assert.h>
-#include <stdlib.h>
 
 /**
  * A tree for a surface and all of its child sub-surfaces.
@@ -76763,9 +75936,6 @@ struct wlr_scene_tree *wlr_scene_subsurface_tree_create(
 
 
 /* ===== source: types/scene/surface.c ===== */
-#include <assert.h>
-#include <math.h>
-#include <stdlib.h>
 
 
 #if WLR_HAS_XWAYLAND
@@ -77243,11 +76413,6 @@ void scene_surface_set_clip(struct wlr_scene_surface *surface, struct wlr_box *c
 
 
 /* ===== source: types/scene/wlr_scene.c ===== */
-#include <assert.h>
-#include <math.h>
-#include <stdbool.h>
-#include <stdlib.h>
-#include <string.h>
 
 
 #if WLR_HAS_XWAYLAND
@@ -79911,7 +79076,6 @@ void wlr_scene_output_send_frame_done(struct wlr_scene_output *scene_output,
 
 
 /* ===== source: types/scene/xdg_shell.c ===== */
-#include <stdlib.h>
 
 struct wlr_scene_xdg_surface {
 	struct wlr_scene_tree *tree;
@@ -80009,11 +79173,6 @@ struct wlr_scene_tree *wlr_scene_xdg_surface_create(
 
 
 /* ===== source: types/seat/wlr_seat.c ===== */
-#include <assert.h>
-#include <stdlib.h>
-#include <string.h>
-#include <time.h>
-#include <wayland-server-core.h>
 
 #define SEAT_VERSION 9
 
@@ -80518,12 +79677,6 @@ bool wlr_seat_client_validate_event_serial(struct wlr_seat_client *client, uint3
 
 
 /* ===== source: types/seat/wlr_seat_keyboard.c ===== */
-#include <assert.h>
-#include <fcntl.h>
-#include <stdlib.h>
-#include <time.h>
-#include <unistd.h>
-#include <wayland-server-core.h>
 
 static void WLR_types_seat_wlr_seat_keyboard_c_default_keyboard_enter(struct wlr_seat_keyboard_grab *grab,
 		struct wlr_surface *surface, const uint32_t keycodes[], size_t num_keycodes,
@@ -80992,11 +80145,6 @@ void seat_client_destroy_keyboard(struct wl_resource *resource) {
 
 
 /* ===== source: types/seat/wlr_seat_pointer.c ===== */
-#include <assert.h>
-#include <stdlib.h>
-#include <string.h>
-#include <time.h>
-#include <wayland-server-core.h>
 
 static void WLR_types_seat_wlr_seat_pointer_c_default_pointer_enter(struct wlr_seat_pointer_grab *grab,
 		struct wlr_surface *surface, double sx, double sy) {
@@ -81608,11 +80756,6 @@ bool wlr_seat_validate_pointer_grab_serial(struct wlr_seat *seat,
 
 
 /* ===== source: types/seat/wlr_seat_touch.c ===== */
-#include <assert.h>
-#include <stdlib.h>
-#include <string.h>
-#include <time.h>
-#include <wayland-server-core.h>
 
 static uint32_t WLR_types_seat_wlr_seat_touch_c_default_touch_down(struct wlr_seat_touch_grab *grab,
 		uint32_t time, struct wlr_touch_point *point) {
@@ -81879,8 +81022,6 @@ void seat_client_destroy_touch(struct wl_resource *resource) {
 
 
 /* ===== source: types/wlr_alpha_modifier_v1.c ===== */
-#include <assert.h>
-#include <stdlib.h>
 
 #define ALPHA_MODIFIER_VERSION 1
 
@@ -82066,9 +81207,6 @@ const struct wlr_alpha_modifier_surface_v1_state *wlr_alpha_modifier_v1_get_surf
 
 
 /* ===== source: types/wlr_color_management_v1.c ===== */
-#include <assert.h>
-#include <stdlib.h>
-#include <string.h>
 
 
 #define COLOR_MANAGEMENT_V1_VERSION 2
@@ -83235,9 +82373,6 @@ wlr_color_manager_v1_primaries_list_from_renderer(struct wlr_renderer *renderer,
 
 
 /* ===== source: types/wlr_color_representation_v1.c ===== */
-#include <assert.h>
-#include <drm_fourcc.h>
-#include <stdlib.h>
 
 
 #define WP_COLOR_REPRESENTATION_VERSION 1
@@ -83703,10 +82838,6 @@ const struct wlr_color_representation_v1_surface_state *wlr_color_representation
 
 
 /* ===== source: types/wlr_compositor.c ===== */
-#include <assert.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <wayland-server-core.h>
 
 #define COMPOSITOR_VERSION 6
 #define CALLBACK_VERSION 1
@@ -85143,12 +84274,6 @@ void *wlr_surface_synced_get_state(struct wlr_surface_synced *synced,
 
 
 /* ===== source: types/wlr_cursor.c ===== */
-#include <assert.h>
-#include <drm_fourcc.h>
-#include <limits.h>
-#include <math.h>
-#include <stdlib.h>
-#include <wayland-server-core.h>
 
 struct wlr_cursor_device {
 	struct wlr_cursor *cursor;
@@ -86152,10 +85277,6 @@ void wlr_cursor_map_input_to_region(struct wlr_cursor *cur,
 
 
 /* ===== source: types/wlr_cursor_shape_v1.c ===== */
-#include <assert.h>
-#include <stdlib.h>
-#include <wayland-server-core.h>
-#include <wayland-util.h>
 
 
 #define CURSOR_SHAPE_MANAGER_V1_VERSION 2
@@ -86352,10 +85473,6 @@ struct wlr_cursor_shape_manager_v1 *wlr_cursor_shape_manager_v1_create(
 
 
 /* ===== source: types/wlr_damage_ring.c ===== */
-#include <limits.h>
-#include <stdlib.h>
-#include <string.h>
-#include <pixman.h>
 
 #define WLR_DAMAGE_RING_MAX_RECTS 20
 
@@ -86476,10 +85593,6 @@ void wlr_damage_ring_rotate_buffer(struct wlr_damage_ring *ring,
 
 
 /* ===== source: types/wlr_data_control_v1.c ===== */
-#include <assert.h>
-#include <stdlib.h>
-#include <string.h>
-#include <unistd.h>
 
 #define DATA_CONTROL_MANAGER_VERSION 2
 
@@ -87175,11 +86288,6 @@ struct wlr_data_control_manager_v1 *wlr_data_control_manager_v1_create(
 
 
 /* ===== source: types/wlr_drm.c ===== */
-#include <assert.h>
-#include <drm_fourcc.h>
-#include <stdlib.h>
-#include <unistd.h>
-#include <xf86drm.h>
 
 #define WLR_DRM_VERSION 2
 
@@ -87442,10 +86550,6 @@ error:
 
 
 /* ===== source: types/wlr_drm_lease_v1.c ===== */
-#include <assert.h>
-#include <stdlib.h>
-#include <stdio.h>
-#include <unistd.h>
 
 #define DRM_LEASE_DEVICE_V1_VERSION 1
 
@@ -88125,9 +87229,6 @@ struct wlr_drm_lease_v1_manager *wlr_drm_lease_v1_manager_create(
 
 
 /* ===== source: types/wlr_export_dmabuf_v1.c ===== */
-#include <assert.h>
-#include <stdlib.h>
-#include <unistd.h>
 
 #define EXPORT_DMABUF_MANAGER_VERSION 1
 
@@ -88348,10 +87449,6 @@ struct wlr_export_dmabuf_manager_v1 *wlr_export_dmabuf_manager_v1_create(
 
 
 /* ===== source: types/wlr_ext_data_control_v1.c ===== */
-#include <assert.h>
-#include <stdlib.h>
-#include <string.h>
-#include <unistd.h>
 
 #define EXT_DATA_CONTROL_MANAGER_VERSION 1
 
@@ -89049,9 +88146,6 @@ struct wlr_ext_data_control_manager_v1 *wlr_ext_data_control_manager_v1_create(
 
 
 /* ===== source: types/wlr_ext_foreign_toplevel_list_v1.c ===== */
-#include <assert.h>
-#include <string.h>
-#include <stdlib.h>
 
 
 #define FOREIGN_TOPLEVEL_LIST_V1_VERSION 1
@@ -89347,9 +88441,6 @@ struct wlr_ext_foreign_toplevel_list_v1 *wlr_ext_foreign_toplevel_list_v1_create
 
 
 /* ===== source: types/wlr_ext_image_copy_capture_v1.c ===== */
-#include <assert.h>
-#include <pixman.h>
-#include <stdlib.h>
 
 #define IMAGE_COPY_CAPTURE_MANAGER_V1_VERSION 1
 
@@ -90044,9 +89135,6 @@ struct wlr_ext_image_copy_capture_manager_v1 *wlr_ext_image_copy_capture_manager
 
 
 /* ===== source: types/wlr_ext_workspace_v1.c ===== */
-#include <assert.h>
-#include <string.h>
-#include <stdlib.h>
 
 #define EXT_WORKSPACE_V1_VERSION 1
 
@@ -90953,9 +90041,6 @@ void wlr_ext_workspace_handle_v1_set_active(
 
 
 /* ===== source: types/wlr_fixes.c ===== */
-#include <assert.h>
-#include <wayland-server-protocol.h>
-#include <stdlib.h>
 
 
 #define FIXES_VERSION 1
@@ -91020,9 +90105,6 @@ struct wlr_fixes *wlr_fixes_create(struct wl_display *display, uint32_t version)
 
 
 /* ===== source: types/wlr_foreign_toplevel_management_v1.c ===== */
-#include <assert.h>
-#include <string.h>
-#include <stdlib.h>
 
 #define FOREIGN_TOPLEVEL_MANAGEMENT_V1_VERSION 5
 
@@ -91739,8 +90821,6 @@ struct wlr_foreign_toplevel_manager_v1 *wlr_foreign_toplevel_manager_v1_create(
 
 
 /* ===== source: types/wlr_fractional_scale_v1.c ===== */
-#include <assert.h>
-#include <stdlib.h>
 
 
 #define FRACTIONAL_SCALE_VERSION 1
@@ -91942,11 +91022,6 @@ struct wlr_fractional_scale_manager_v1 *wlr_fractional_scale_manager_v1_create(
 
 
 /* ===== source: types/wlr_gamma_control_v1.c ===== */
-#include <assert.h>
-#include <fcntl.h>
-#include <stdlib.h>
-#include <unistd.h>
-#include <wayland-server-core.h>
 
 #define GAMMA_CONTROL_MANAGER_V1_VERSION 1
 
@@ -92227,9 +91302,6 @@ void wlr_gamma_control_v1_send_failed_and_destroy(struct wlr_gamma_control_v1 *g
 
 
 /* ===== source: types/wlr_input_device.c ===== */
-#include <assert.h>
-#include <stdlib.h>
-#include <string.h>
 
 void wlr_input_device_init(struct wlr_input_device *dev,
 		enum wlr_input_device_type type, const char *name) {
@@ -92255,14 +91327,6 @@ void wlr_input_device_finish(struct wlr_input_device *wlr_device) {
 
 
 /* ===== source: types/wlr_input_method_v2.c ===== */
-#include <assert.h>
-#include <fcntl.h>
-#include <stdlib.h>
-#include <string.h>
-#include <sys/mman.h>
-#include <unistd.h>
-#include <wayland-util.h>
-#include <xkbcommon/xkbcommon.h>
 
 // Note: zwp_input_popup_surface_v2 and zwp_input_method_keyboard_grab_v2 objects
 // become inert when the corresponding zwp_input_method_v2 is destroyed
@@ -92896,13 +91960,6 @@ struct wlr_input_method_manager_v2 *wlr_input_method_manager_v2_create(
 
 
 /* ===== source: types/wlr_keyboard.c ===== */
-#include <assert.h>
-#include <linux/input-event-codes.h>
-#include <stdlib.h>
-#include <string.h>
-#include <sys/mman.h>
-#include <unistd.h>
-#include <wayland-server-core.h>
 
 struct wlr_keyboard *wlr_keyboard_from_input_device(
 		struct wlr_input_device *input_device) {
@@ -93216,13 +92273,6 @@ bool wlr_keyboard_keymaps_match(struct xkb_keymap *km1,
 
 
 /* ===== source: types/wlr_keyboard_group.c ===== */
-#include <assert.h>
-#include <stdlib.h>
-#include <stdio.h>
-#include <time.h>
-#include <wayland-server-core.h>
-#include <wayland-server-protocol.h>
-#include <xkbcommon/xkbcommon.h>
 
 struct keyboard_group_device {
 	struct wlr_keyboard *keyboard;
@@ -93534,10 +92584,6 @@ void wlr_keyboard_group_destroy(struct wlr_keyboard_group *group) {
 
 
 /* ===== source: types/wlr_layer_shell_v1.c ===== */
-#include <assert.h>
-#include <stdlib.h>
-#include <string.h>
-#include <wayland-server-core.h>
 
 // Note: zwlr_layer_surface_v1 becomes inert on wlr_layer_surface_v1_destroy()
 
@@ -94149,13 +93195,6 @@ enum wlr_edges wlr_layer_surface_v1_get_exclusive_edge(struct wlr_layer_surface_
 
 
 /* ===== source: types/wlr_linux_dmabuf_v1.c ===== */
-#include <assert.h>
-#include <drm_fourcc.h>
-#include <fcntl.h>
-#include <stdlib.h>
-#include <sys/mman.h>
-#include <unistd.h>
-#include <xf86drm.h>
 
 #if WLR_HAS_DRM_BACKEND
 #endif
@@ -95318,13 +94357,6 @@ error:
 
 
 /* ===== source: types/wlr_linux_drm_syncobj_v1.c ===== */
-#include <assert.h>
-#include <fcntl.h>
-#include <stdlib.h>
-#include <string.h>
-#include <unistd.h>
-#include <wayland-server-core.h>
-#include <xf86drm.h>
 
 #define LINUX_DRM_SYNCOBJ_V1_VERSION 1
 
@@ -95860,8 +94892,6 @@ bool wlr_linux_drm_syncobj_v1_state_add_release_point(
 
 
 /* ===== source: types/wlr_output_layer.c ===== */
-#include <assert.h>
-#include <stdlib.h>
 
 struct wlr_output_layer *wlr_output_layer_create(struct wlr_output *output) {
 	struct wlr_output_layer *layer = calloc(1, sizeof(*layer));
@@ -95892,10 +94922,6 @@ void wlr_output_layer_destroy(struct wlr_output_layer *layer) {
 
 
 /* ===== source: types/wlr_output_layout.c ===== */
-#include <assert.h>
-#include <float.h>
-#include <limits.h>
-#include <stdlib.h>
 
 static const struct wlr_addon_interface WLR_types_wlr_output_layout_c_addon_impl;
 
@@ -96368,10 +95394,6 @@ struct wlr_output *wlr_output_layout_farthest_output(
 
 
 /* ===== source: types/wlr_output_management_v1.c ===== */
-#include <assert.h>
-#include <inttypes.h>
-#include <stdio.h>
-#include <stdlib.h>
 
 #define OUTPUT_MANAGER_VERSION 4
 
@@ -97432,11 +96454,6 @@ void wlr_output_head_v1_state_apply(
 
 
 /* ===== source: types/wlr_output_power_management_v1.c ===== */
-#include <assert.h>
-#include <fcntl.h>
-#include <stdlib.h>
-#include <unistd.h>
-#include <wayland-server-core.h>
 
 #define OUTPUT_POWER_MANAGER_V1_VERSION 1
 
@@ -97658,10 +96675,6 @@ struct wlr_output_power_manager_v1 *wlr_output_power_manager_v1_create(
 
 
 /* ===== source: types/wlr_pointer.c ===== */
-#include <assert.h>
-#include <stdlib.h>
-#include <string.h>
-#include <wayland-server-core.h>
 
 
 struct wlr_pointer *wlr_pointer_from_input_device(
@@ -97738,12 +96751,6 @@ void wlr_pointer_notify_button(struct wlr_pointer *pointer,
 
 
 /* ===== source: types/wlr_pointer_constraints_v1.c ===== */
-#include <assert.h>
-#include <limits.h>
-#include <pixman.h>
-#include <stdbool.h>
-#include <stdlib.h>
-#include <wayland-server-core.h>
 
 
 static const struct zwp_locked_pointer_v1_interface WLR_types_wlr_pointer_constraints_v1_c_locked_pointer_impl;
@@ -98148,9 +97155,6 @@ void wlr_pointer_constraint_v1_send_deactivated(
 
 
 /* ===== source: types/wlr_pointer_gestures_v1.c ===== */
-#include <assert.h>
-#include <stdlib.h>
-#include <wayland-server-core.h>
 
 #define POINTER_GESTURES_VERSION 3
 
@@ -98579,9 +97583,6 @@ struct wlr_pointer_gestures_v1 *wlr_pointer_gestures_v1_create(
 
 
 /* ===== source: types/wlr_presentation_time.c ===== */
-#include <assert.h>
-#include <stdlib.h>
-#include <string.h>
 
 #define PRESENTATION_VERSION 2
 
@@ -98916,8 +97917,6 @@ void wlr_presentation_surface_scanned_out_on_output(struct wlr_surface *surface,
 
 
 /* ===== source: types/wlr_primary_selection.c ===== */
-#include <assert.h>
-#include <stdlib.h>
 
 void wlr_primary_selection_source_init(
 		struct wlr_primary_selection_source *source,
@@ -99022,11 +98021,6 @@ void wlr_seat_set_primary_selection(struct wlr_seat *seat,
 
 
 /* ===== source: types/wlr_primary_selection_v1.c ===== */
-#include <assert.h>
-#include <inttypes.h>
-#include <stdlib.h>
-#include <string.h>
-#include <unistd.h>
 
 #define DEVICE_MANAGER_VERSION 1
 
@@ -99516,11 +98510,6 @@ struct wlr_primary_selection_v1_device_manager *
 
 
 /* ===== source: types/wlr_region.c ===== */
-#include <assert.h>
-#include <pixman.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <wayland-server-protocol.h>
 
 static const struct wl_region_interface WLR_types_wlr_region_c_region_impl;
 
@@ -99592,11 +98581,6 @@ struct wl_resource *region_create(struct wl_client *client,
 
 
 /* ===== source: types/wlr_relative_pointer_v1.c ===== */
-#include <assert.h>
-#include <inttypes.h>
-#include <stdlib.h>
-#include <wayland-server-core.h>
-#include <wayland-util.h>
 
 #define RELATIVE_POINTER_MANAGER_VERSION 1
 
@@ -99800,9 +98784,6 @@ void wlr_relative_pointer_manager_v1_send_relative_motion(
 
 
 /* ===== source: types/wlr_screencopy_v1.c ===== */
-#include <assert.h>
-#include <stdlib.h>
-#include <drm_fourcc.h>
 
 #define SCREENCOPY_MANAGER_VERSION 3
 
@@ -100519,12 +99500,6 @@ struct wlr_screencopy_manager_v1 *wlr_screencopy_manager_v1_create(
 
 
 /* ===== source: types/wlr_security_context_v1.c ===== */
-#include <assert.h>
-#include <stdlib.h>
-#include <string.h>
-#include <sys/socket.h>
-#include <sys/stat.h>
-#include <unistd.h>
 
 #define SECURITY_CONTEXT_MANAGER_V1_VERSION 1
 
@@ -100975,8 +99950,6 @@ const struct wlr_security_context_v1_state *wlr_security_context_manager_v1_look
 
 
 /* ===== source: types/wlr_server_decoration.c ===== */
-#include <assert.h>
-#include <stdlib.h>
 
 static const struct org_kde_kwin_server_decoration_interface
 	WLR_types_wlr_server_decoration_c_server_decoration_impl;
@@ -101178,9 +100151,6 @@ struct wlr_server_decoration_manager *wlr_server_decoration_manager_create(
 
 
 /* ===== source: types/wlr_session_lock_v1.c ===== */
-#include <assert.h>
-#include <stdlib.h>
-#include <wayland-server-core.h>
 
 // Note: ext_session_lock_surface_v1 objects become inert
 // when the corresponding ext_session_lock_v1 is destroyed
@@ -101658,14 +100628,6 @@ struct wlr_session_lock_manager_v1 *wlr_session_lock_manager_v1_create(struct wl
 
 
 /* ===== source: types/wlr_shm.c ===== */
-#include <assert.h>
-#include <drm_fourcc.h>
-#include <signal.h>
-#include <stdatomic.h>
-#include <stdlib.h>
-#include <sys/mman.h>
-#include <unistd.h>
-#include <wayland-server-protocol.h>
 
 #ifdef __STDC_NO_ATOMICS__
 #error "C11 atomics are required"
@@ -102238,9 +101200,6 @@ static bool WLR_types_wlr_shm_c_shm_has_format(struct wlr_shm *shm, uint32_t shm
 
 
 /* ===== source: types/wlr_single_pixel_buffer_v1.c ===== */
-#include <assert.h>
-#include <drm_fourcc.h>
-#include <stdlib.h>
 
 #define SINGLE_PIXEL_MANAGER_VERSION 1
 
@@ -102421,9 +101380,6 @@ struct wlr_single_pixel_buffer_v1 *wlr_single_pixel_buffer_v1_try_from_buffer(
 
 
 /* ===== source: types/wlr_subcompositor.c ===== */
-#include <assert.h>
-#include <stdlib.h>
-#include <wayland-server-core.h>
 
 // Note: wl_subsurface becomes inert on parent surface destroy
 
@@ -102859,10 +101815,6 @@ struct wlr_subcompositor *wlr_subcompositor_create(struct wl_display *display) {
 
 
 /* ===== source: types/wlr_switch.c ===== */
-#include <assert.h>
-#include <stdlib.h>
-#include <string.h>
-#include <wayland-server-core.h>
 
 
 struct wlr_switch *wlr_switch_from_input_device(
@@ -103106,9 +102058,6 @@ struct wlr_tearing_control_manager_v1 *wlr_tearing_control_manager_v1_create(
 #endif /* FULLSCREEN_TEARING */
 
 /* ===== source: types/wlr_text_input_v3.c ===== */
-#include <assert.h>
-#include <stdlib.h>
-#include <stddef.h>
 
 static void WLR_types_wlr_text_input_v3_c_text_input_clear_focused_surface(struct wlr_text_input_v3 *text_input) {
 	wl_list_remove(&text_input->surface_destroy.link);
@@ -103455,10 +102404,6 @@ struct wlr_text_input_manager_v3 *wlr_text_input_manager_v3_create(
 
 
 /* ===== source: types/wlr_touch.c ===== */
-#include <assert.h>
-#include <stdlib.h>
-#include <string.h>
-#include <wayland-server-core.h>
 
 
 struct wlr_touch *wlr_touch_from_input_device(
@@ -103495,8 +102440,6 @@ void wlr_touch_finish(struct wlr_touch *touch) {
 
 
 /* ===== source: types/wlr_viewporter.c ===== */
-#include <assert.h>
-#include <stdlib.h>
 
 #define VIEWPORTER_VERSION 1
 
@@ -103752,11 +102695,6 @@ struct wlr_viewporter *wlr_viewporter_create(struct wl_display *display) {
 
 
 /* ===== source: types/wlr_virtual_keyboard_v1.c ===== */
-#include <assert.h>
-#include <stdlib.h>
-#include <unistd.h>
-#include <sys/mman.h>
-#include <xkbcommon/xkbcommon.h>
 
 static const struct wlr_keyboard_impl WLR_types_wlr_virtual_keyboard_v1_c_keyboard_impl = {
 	.name = "virtual-keyboard",
@@ -104022,8 +102960,6 @@ struct wlr_virtual_keyboard_manager_v1*
 
 
 /* ===== source: types/wlr_virtual_pointer_v1.c ===== */
-#include <assert.h>
-#include <stdlib.h>
 
 static const struct wlr_pointer_impl WLR_types_wlr_virtual_pointer_v1_c_pointer_impl = {
 	.name = "virtual-pointer",
@@ -104370,9 +103306,6 @@ struct wlr_virtual_pointer_manager_v1* wlr_virtual_pointer_manager_v1_create(
 
 
 /* ===== source: types/wlr_xdg_activation_v1.c ===== */
-#include <assert.h>
-#include <stdlib.h>
-#include <string.h>
 
 #define XDG_ACTIVATION_V1_VERSION 1
 
@@ -104757,9 +103690,6 @@ struct wlr_xdg_activation_v1 *wlr_xdg_activation_v1_create(
 
 
 /* ===== source: types/wlr_xdg_decoration_v1.c ===== */
-#include <assert.h>
-#include <stdbool.h>
-#include <stdlib.h>
 
 #define DECORATION_MANAGER_VERSION 2
 
@@ -105054,8 +103984,6 @@ struct wlr_xdg_decoration_manager_v1 *
 
 
 /* ===== source: types/wlr_xdg_dialog_v1.c ===== */
-#include <assert.h>
-#include <stdlib.h>
 
 
 // NOTE: xdg_dialog_v1 becomes inert when the corresponding xdg_toplevel is destroyed
@@ -105254,9 +104182,6 @@ struct wlr_xdg_wm_dialog_v1 *wlr_xdg_wm_dialog_v1_create(struct wl_display *disp
 
 
 /* ===== source: types/wlr_xdg_foreign_registry.c ===== */
-#include <assert.h>
-#include <stdlib.h>
-#include <string.h>
 
 bool wlr_xdg_foreign_exported_init(
 		struct wlr_xdg_foreign_exported *exported,
@@ -105335,9 +104260,6 @@ struct wlr_xdg_foreign_registry *wlr_xdg_foreign_registry_create(
 
 
 /* ===== source: types/wlr_xdg_foreign_v1.c ===== */
-#include <assert.h>
-#include <string.h>
-#include <stdlib.h>
 
 #define FOREIGN_V1_VERSION 1
 
@@ -105746,9 +104668,6 @@ struct wlr_xdg_foreign_v1 *wlr_xdg_foreign_v1_create(
 
 
 /* ===== source: types/wlr_xdg_foreign_v2.c ===== */
-#include <assert.h>
-#include <string.h>
-#include <stdlib.h>
 
 #define FOREIGN_V2_VERSION 1
 
@@ -106159,9 +105078,6 @@ struct wlr_xdg_foreign_v2 *wlr_xdg_foreign_v2_create(
 
 
 /* ===== source: types/wlr_xdg_output_v1.c ===== */
-#include <assert.h>
-#include <stdlib.h>
-#include <stdio.h>
 
 #undef OUTPUT_MANAGER_VERSION
 #define OUTPUT_MANAGER_VERSION 3
@@ -106453,9 +105369,6 @@ struct wlr_xdg_output_manager_v1 *wlr_xdg_output_manager_v1_create(
 
 
 /* ===== source: types/xdg_shell/wlr_xdg_popup.c ===== */
-#include <assert.h>
-#include <stdlib.h>
-#include <string.h>
 
 void handle_xdg_popup_ack_configure(
 		struct wlr_xdg_popup *popup,
@@ -106983,8 +105896,6 @@ void wlr_xdg_popup_unconstrain_from_box(struct wlr_xdg_popup *popup,
 
 
 /* ===== source: types/xdg_shell/wlr_xdg_positioner.c ===== */
-#include <assert.h>
-#include <stdlib.h>
 
 static const struct xdg_positioner_interface WLR_types_xdg_shell_wlr_xdg_positioner_c_xdg_positioner_implementation;
 
@@ -107502,8 +106413,6 @@ void wlr_xdg_positioner_rules_unconstrain_box(
 
 
 /* ===== source: types/xdg_shell/wlr_xdg_shell.c ===== */
-#include <assert.h>
-#include <stdlib.h>
 
 #define WM_BASE_VERSION 7
 
@@ -107679,9 +106588,6 @@ struct wlr_xdg_shell *wlr_xdg_shell_create(struct wl_display *display,
 
 
 /* ===== source: types/xdg_shell/wlr_xdg_surface.c ===== */
-#include <assert.h>
-#include <stdlib.h>
-#include <string.h>
 
 static void WLR_types_xdg_shell_wlr_xdg_surface_c_xdg_surface_configure_destroy(
 		struct wlr_xdg_surface_configure *configure) {
@@ -108238,9 +107144,6 @@ struct xdg_surface_iterator_data {
 
 
 /* ===== source: types/xdg_shell/wlr_xdg_toplevel.c ===== */
-#include <assert.h>
-#include <stdlib.h>
-#include <string.h>
 
 void handle_xdg_toplevel_ack_configure(
 		struct wlr_xdg_toplevel *toplevel,
@@ -108882,10 +107785,6 @@ uint32_t wlr_xdg_toplevel_set_wm_capabilities(struct wlr_xdg_toplevel *toplevel,
 
 
 /* ===== source: util/addon.c ===== */
-#include <assert.h>
-#include <stdlib.h>
-#include <string.h>
-#include <wayland-server-core.h>
 
 void wlr_addon_set_init(struct wlr_addon_set *set) {
 	*set = (struct wlr_addon_set){0};
@@ -108938,8 +107837,6 @@ struct wlr_addon *wlr_addon_find(struct wlr_addon_set *set, const void *owner,
 
 
 /* ===== source: util/array.c ===== */
-#include <assert.h>
-#include <string.h>
 
 void array_remove_at(struct wl_array *arr, size_t offset, size_t size) {
 	assert(arr->size >= offset + size);
@@ -108980,9 +107877,6 @@ bool array_realloc(struct wl_array *arr, size_t size) {
 
 
 /* ===== source: util/box.c ===== */
-#include <math.h>
-#include <stdbool.h>
-#include <stdlib.h>
 
 static int WLR_util_box_c_max(int a, int b) {
 	return a > b ? a : b;
@@ -109264,8 +108158,6 @@ bool wlr_fbox_equal(const struct wlr_fbox *a, const struct wlr_fbox *b) {
 
 
 /* ===== source: util/env.c ===== */
-#include <stdlib.h>
-#include <string.h>
 
 bool env_parse_bool(const char *option) {
 	const char *env = getenv(option);
@@ -109303,7 +108195,6 @@ size_t env_parse_switch(const char *option, const char **switches) {
 
 
 /* ===== source: util/fd.c ===== */
-#include <fcntl.h>
 
 
 bool set_cloexec(int fd, bool cloexec) {
@@ -109326,7 +108217,6 @@ bool set_cloexec(int fd, bool cloexec) {
 
 
 /* ===== source: util/global.c ===== */
-#include <stdlib.h>
 
 struct destroy_global_data {
 	struct wl_global *global;
@@ -109385,14 +108275,6 @@ void wlr_global_destroy_safe(struct wl_global *global) {
 
 
 /* ===== source: util/log.c ===== */
-#include <errno.h>
-#include <stdarg.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include <time.h>
-#include <unistd.h>
-#include <wayland-server-core.h>
 
 static bool WLR_util_log_c_colored = true;
 static enum wlr_log_importance WLR_util_log_c_log_importance = WLR_ERROR;
@@ -109493,9 +108375,6 @@ enum wlr_log_importance wlr_log_get_verbosity(void) {
 
 
 /* ===== source: util/matrix.c ===== */
-#include <assert.h>
-#include <string.h>
-#include <wayland-server-protocol.h>
 
 void wlr_matrix_identity(float mat[static 9]) {
 	static const float identity[9] = {
@@ -109659,9 +108538,6 @@ void matrix_invert(float out[static 9], float m[static 9]) {
 
 
 /* ===== source: util/mem.c ===== */
-#include <stdbool.h>
-#include <stdlib.h>
-#include <string.h>
 
 
 bool memdup(void *out, const void *src, size_t size) {
@@ -109677,7 +108553,6 @@ bool memdup(void *out, const void *src, size_t size) {
 
 
 /* ===== source: util/rect_union.c ===== */
-#include <limits.h>
 
 static void WLR_util_rect_union_c_box_union(pixman_box32_t *dst, const pixman_box32_t *box) {
 	dst->x1 = dst->x1 < box->x1 ? dst->x1 : box->x1;
@@ -109777,10 +108652,6 @@ bounding_box:
 
 
 /* ===== source: util/region.c ===== */
-#include <assert.h>
-#include <math.h>
-#include <limits.h>
-#include <stdlib.h>
 
 void wlr_region_scale(pixman_region32_t *dst, const pixman_region32_t *src,
 		float scale) {
@@ -110014,13 +108885,6 @@ ssize_t set_remove(uint32_t values[], size_t *len, size_t cap, uint32_t target) 
 
 
 /* ===== source: util/shm.c ===== */
-#include <errno.h>
-#include <fcntl.h>
-#include <string.h>
-#include <sys/mman.h>
-#include <sys/stat.h>
-#include <time.h>
-#include <unistd.h>
 
 #define RANDNAME_PATTERN "/wlroots-XXXXXX"
 
@@ -110112,8 +108976,6 @@ bool allocate_shm_file_pair(size_t size, int *rw_fd_ptr, int *ro_fd_ptr) {
 
 
 /* ===== source: util/time.c ===== */
-#include <stdint.h>
-#include <time.h>
 
 
 int64_t timespec_to_msec(const struct timespec *a) {
@@ -110148,14 +109010,6 @@ void timespec_sub(struct timespec *r, const struct timespec *a,
 
 /* ===== source: util/token.c ===== */
 
-#include <fcntl.h>
-#include <inttypes.h>
-#include <stdint.h>
-#include <stdio.h>
-#include <string.h>
-#include <sys/types.h>
-#include <sys/stat.h>
-#include <unistd.h>
 
 bool generate_token(char out[static TOKEN_SIZE]) {
 	static FILE *urandom = NULL;
@@ -110221,7 +109075,6 @@ void wlr_output_transform_coords(enum wl_output_transform tr, int *x, int *y) {
 
 
 /* ===== source: util/utf8.c ===== */
-#include <stdint.h>
 
 static bool WLR_util_utf8_c_in_range(char x, uint8_t low, uint8_t high) {
 	uint8_t v = (uint8_t)x;
