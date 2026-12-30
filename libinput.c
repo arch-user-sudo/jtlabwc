@@ -17932,138 +17932,6 @@ print_pointer_button_event(struct libinput_event *ev,
 			     libinput_event_pointer_get_seat_button_count(p));
 }
 
-static char *
-print_tablet_axes(struct libinput_event_tablet_tool *t)
-{
-	struct libinput_tablet_tool *tool = libinput_event_tablet_tool_get_tool(t);
-	double x, y;
-	_autofree_ char *tilt = NULL;
-	_autofree_ char *distance = NULL;
-	_autofree_ char *rot = NULL;
-	_autofree_ char *whl = NULL;
-	_autofree_ char *sld = NULL;
-	_autofree_ char *size = NULL;
-
-#define changed_sym(ev, ax) \
-	(libinput_event_tablet_tool_##ax##_has_changed(ev) ? "*" : " ")
-
-	if (libinput_tablet_tool_has_tilt(tool)) {
-		x = libinput_event_tablet_tool_get_tilt_x(t);
-		y = libinput_event_tablet_tool_get_tilt_y(t);
-		tilt = strdup_printf("\ttilt: %.2f%s/%.2f%s",
-				     x,
-				     changed_sym(t, tilt_x),
-				     y,
-				     changed_sym(t, tilt_y));
-	}
-
-	if (libinput_tablet_tool_has_distance(tool) ||
-	    libinput_tablet_tool_has_pressure(tool)) {
-		double dist = libinput_event_tablet_tool_get_distance(t);
-		double pressure = libinput_event_tablet_tool_get_pressure(t);
-		if (dist)
-			distance = strdup_printf("\tdistance: %.2f%s",
-						 dist,
-						 changed_sym(t, distance));
-		else
-			distance = strdup_printf("\tpressure: %.2f%s",
-						 pressure,
-						 changed_sym(t, pressure));
-	}
-
-	if (libinput_tablet_tool_has_rotation(tool)) {
-		double rotation = libinput_event_tablet_tool_get_rotation(t);
-		rot = strdup_printf("\trotation: %6.2f%s",
-				    rotation,
-				    changed_sym(t, rotation));
-	}
-
-	if (libinput_tablet_tool_has_slider(tool)) {
-		double slider = libinput_event_tablet_tool_get_slider_position(t);
-		sld = strdup_printf("\tslider: %.2f%s", slider, changed_sym(t, slider));
-	}
-
-	if (libinput_tablet_tool_has_wheel(tool)) {
-		double wheel = libinput_event_tablet_tool_get_wheel_delta(t);
-		double delta = libinput_event_tablet_tool_get_wheel_delta_discrete(t);
-		whl = strdup_printf("\twheel: %.2f%s (%d)",
-				    wheel,
-				    changed_sym(t, wheel),
-				    (int)delta);
-	}
-
-	if (libinput_tablet_tool_has_size(tool)) {
-		double major = libinput_event_tablet_tool_get_size_major(t);
-		double minor = libinput_event_tablet_tool_get_size_minor(t);
-		size = strdup_printf("\tsize: %.2f%s/%.2f%s",
-				     major,
-				     changed_sym(t, size_major),
-				     minor,
-				     changed_sym(t, size_minor));
-	}
-
-	x = libinput_event_tablet_tool_get_x(t);
-	y = libinput_event_tablet_tool_get_y(t);
-	return strdup_printf("\t%.2f%s/%.2f%s%s%s%s%s%s%s",
-			     x,
-			     changed_sym(t, x),
-			     y,
-			     changed_sym(t, y),
-			     tilt ? tilt : "",
-			     distance ? distance : "",
-			     rot ? rot : "",
-			     whl ? whl : "",
-			     sld ? sld : "",
-			     size ? size : "");
-}
-
-static char *
-print_tablet_tip_event(struct libinput_event *ev,
-		       const struct libinput_print_options *opts)
-{
-	struct libinput_event_tablet_tool *t = libinput_event_get_tablet_tool_event(ev);
-	enum libinput_tablet_tool_tip_state state;
-	char time[16];
-
-	print_event_time(time,
-			 opts->start_time,
-			 libinput_event_tablet_tool_get_time(t));
-
-	_autofree_ char *axes = print_tablet_axes(t);
-
-	state = libinput_event_tablet_tool_get_tip_state(t);
-	return strdup_printf("%s\t%s %s",
-			     time,
-			     axes,
-			     state == LIBINPUT_TABLET_TOOL_TIP_DOWN ? "down" : "up");
-}
-
-static char *
-print_tablet_button_event(struct libinput_event *ev,
-			  const struct libinput_print_options *opts)
-{
-	struct libinput_event_tablet_tool *p = libinput_event_get_tablet_tool_event(ev);
-	enum libinput_button_state state;
-	const char *buttonname;
-	int button;
-	char time[16];
-
-	print_event_time(time,
-			 opts->start_time,
-			 libinput_event_tablet_tool_get_time(p));
-
-	button = libinput_event_tablet_tool_get_button(p);
-	buttonname = libevdev_event_code_get_name(EV_KEY, button);
-
-	state = libinput_event_tablet_tool_get_button_state(p);
-	return strdup_printf("%s\ts%3d (%s) %s, seat count: %u",
-			     time,
-			     button,
-			     buttonname ? buttonname : "???",
-			     state == LIBINPUT_BUTTON_STATE_PRESSED ? "pressed"
-								    : "released",
-			     libinput_event_tablet_tool_get_seat_button_count(p));
-}
 
 static char *
 print_legacy_pointer_axis_event(struct libinput_event *ev,
@@ -18121,6 +17989,7 @@ print_legacy_pointer_axis_event(struct libinput_event *ev,
 			     source);
 }
 
+
 static char *
 print_pointer_axis_event(struct libinput_event *ev,
 			 const struct libinput_print_options *opts)
@@ -18177,86 +18046,6 @@ print_pointer_axis_event(struct libinput_event *ev,
 			     source);
 }
 
-static char *
-print_tablet_axis_event(struct libinput_event *ev,
-			const struct libinput_print_options *opts)
-{
-	struct libinput_event_tablet_tool *t = libinput_event_get_tablet_tool_event(ev);
-	char time[16];
-
-	print_event_time(time,
-			 opts->start_time,
-			 libinput_event_tablet_tool_get_time(t));
-	_autofree_ char *axes = print_tablet_axes(t);
-
-	return strdup_printf("%s\t%s", time, axes);
-}
-
-static char *
-print_proximity_event(struct libinput_event *ev,
-		      const struct libinput_print_options *opts)
-{
-	struct libinput_event_tablet_tool *t = libinput_event_get_tablet_tool_event(ev);
-	struct libinput_tablet_tool *tool = libinput_event_tablet_tool_get_tool(t);
-	enum libinput_tablet_tool_proximity_state state;
-	const char *tool_str, *state_str;
-	char time[16];
-	_autofree_ char *axes = NULL;
-	_autofree_ char *proxin = NULL;
-
-	const char *tool_name = libinput_tablet_tool_get_name(tool);
-	if (!tool_name)
-		tool_name = "<unnamed>";
-
-	tool_str = "tablet-tool";
-
-	state = libinput_event_tablet_tool_get_proximity_state(t);
-
-	print_event_time(time,
-			 opts->start_time,
-			 libinput_event_tablet_tool_get_time(t));
-
-	if (state == LIBINPUT_TABLET_TOOL_PROXIMITY_STATE_IN) {
-		axes = print_tablet_axes(t);
-		state_str = "proximity-in";
-	} else if (state == LIBINPUT_TABLET_TOOL_PROXIMITY_STATE_OUT) {
-		axes = print_tablet_axes(t);
-		state_str = "proximity-out";
-	} else {
-		abort();
-	}
-
-	if (state == LIBINPUT_TABLET_TOOL_PROXIMITY_STATE_IN) {
-		proxin = strdup_printf(
-			"\taxes:%s%s%s%s%s%s\tbtn:%s%s%s%s%s%s%s%s%s%s",
-			libinput_tablet_tool_has_distance(tool) ? "d" : "",
-			libinput_tablet_tool_has_pressure(tool) ? "p" : "",
-			libinput_tablet_tool_has_tilt(tool) ? "t" : "",
-			libinput_tablet_tool_has_rotation(tool) ? "r" : "",
-			libinput_tablet_tool_has_slider(tool) ? "s" : "",
-			libinput_tablet_tool_has_wheel(tool) ? "w" : "",
-			libinput_tablet_tool_has_size(tool) ? "S" : "",
-			libinput_tablet_tool_has_button(tool, BTN_TOUCH) ? "T" : "",
-			libinput_tablet_tool_has_button(tool, BTN_STYLUS) ? "S" : "",
-			libinput_tablet_tool_has_button(tool, BTN_STYLUS2) ? "S2" : "",
-			libinput_tablet_tool_has_button(tool, BTN_LEFT) ? "L" : "",
-			libinput_tablet_tool_has_button(tool, BTN_MIDDLE) ? "M" : "",
-			libinput_tablet_tool_has_button(tool, BTN_RIGHT) ? "R" : "",
-			libinput_tablet_tool_has_button(tool, BTN_SIDE) ? "Sd" : "",
-			libinput_tablet_tool_has_button(tool, BTN_EXTRA) ? "Ex" : "",
-			libinput_tablet_tool_has_button(tool, BTN_0) ? "0" : "");
-	}
-
-	return strdup_printf("%s\t%s\t%-8s ('%s', %#" PRIx64 ", id %#" PRIx64 ") %s%s",
-			     time,
-			     axes ? axes : "",
-			     tool_str,
-			     tool_name,
-			     libinput_tablet_tool_get_serial(tool),
-			     libinput_tablet_tool_get_tool_id(tool),
-			     state_str,
-			     proxin ? proxin : "");
-}
 
 static char *
 print_touch_event(struct libinput_event *ev, const struct libinput_print_options *opts)
@@ -18289,6 +18078,7 @@ print_touch_event(struct libinput_event *ev, const struct libinput_print_options
 	return strdup_printf("%s\t%s%s", time, slot ? slot : "", pos ? pos : "");
 }
 
+
 static char *
 print_gesture_event_without_coords(struct libinput_event *ev,
 				   const struct libinput_print_options *opts)
@@ -18312,6 +18102,7 @@ print_gesture_event_without_coords(struct libinput_event *ev,
 			     finger_count,
 			     cancelled ? " cancelled" : "");
 }
+
 
 static char *
 print_gesture_event_with_coords(struct libinput_event *ev,
@@ -18344,139 +18135,6 @@ print_gesture_event_with_coords(struct libinput_event *ev,
 			     pinch ? pinch : "");
 }
 
-static char *
-print_tablet_pad_button_event(struct libinput_event *ev,
-			      const struct libinput_print_options *opts)
-{
-	struct libinput_event_tablet_pad *p = libinput_event_get_tablet_pad_event(ev);
-	struct libinput_tablet_pad_mode_group *group;
-	enum libinput_button_state state;
-	unsigned int button, mode;
-	char time[16];
-	const char *toggle = NULL;
-
-	print_event_time(time, opts->start_time, libinput_event_tablet_pad_get_time(p));
-
-	button = libinput_event_tablet_pad_get_button_number(p),
-	state = libinput_event_tablet_pad_get_button_state(p);
-	mode = libinput_event_tablet_pad_get_mode(p);
-
-	group = libinput_event_tablet_pad_get_mode_group(p);
-	if (libinput_tablet_pad_mode_group_button_is_toggle(group, button))
-		toggle = " <mode toggle>";
-
-	return strdup_printf("%3d %s (mode %d)%s",
-			     button,
-			     state == LIBINPUT_BUTTON_STATE_PRESSED ? "pressed"
-								    : "released",
-			     mode,
-			     toggle ? toggle : "");
-}
-
-static char *
-print_tablet_pad_ring_event(struct libinput_event *ev,
-			    const struct libinput_print_options *opts)
-{
-	struct libinput_event_tablet_pad *p = libinput_event_get_tablet_pad_event(ev);
-	const char *source = NULL;
-	unsigned int mode;
-	char time[16];
-
-	print_event_time(time, opts->start_time, libinput_event_tablet_pad_get_time(p));
-
-	switch (libinput_event_tablet_pad_get_ring_source(p)) {
-	case 2:
-		source = "finger";
-		break;
-	case 1:
-		source = "unknown";
-		break;
-	}
-
-	mode = libinput_event_tablet_pad_get_mode(p);
-	return strdup_printf("%s\tring %d position %.2f (source %s) (mode %d)",
-			     time,
-			     libinput_event_tablet_pad_get_ring_number(p),
-			     libinput_event_tablet_pad_get_ring_position(p),
-			     source,
-			     mode);
-}
-
-static char *
-print_tablet_pad_strip_event(struct libinput_event *ev,
-			     const struct libinput_print_options *opts)
-{
-	struct libinput_event_tablet_pad *p = libinput_event_get_tablet_pad_event(ev);
-	const char *source = NULL;
-	unsigned int mode;
-	char time[16];
-
-	print_event_time(time, opts->start_time, libinput_event_tablet_pad_get_time(p));
-
-	switch (libinput_event_tablet_pad_get_strip_source(p)) {
-	case 2:
-		source = "finger";
-		break;
-	case 1:
-		source = "unknown";
-		break;
-	}
-
-	mode = libinput_event_tablet_pad_get_mode(p);
-	return strdup_printf("%s\tstrip %d position %.2f (source %s) (mode %d)",
-			     time,
-			     libinput_event_tablet_pad_get_strip_number(p),
-			     libinput_event_tablet_pad_get_strip_position(p),
-			     source,
-			     mode);
-}
-
-static char *
-print_tablet_pad_key_event(struct libinput_event *ev,
-			   const struct libinput_print_options *opts)
-{
-	struct libinput_event_tablet_pad *p = libinput_event_get_tablet_pad_event(ev);
-	enum libinput_key_state state;
-	uint32_t key;
-	const char *keyname;
-	char time[16];
-
-	print_event_time(time, opts->start_time, libinput_event_tablet_pad_get_time(p));
-
-	key = libinput_event_tablet_pad_get_key(p);
-	if (!opts->show_keycodes && (key >= KEY_ESC && key < KEY_ZENKAKUHANKAKU)) {
-		keyname = "***";
-		key = -1;
-	} else {
-		keyname = libevdev_event_code_get_name(EV_KEY, key);
-		keyname = keyname ? keyname : "???";
-	}
-	state = libinput_event_tablet_pad_get_key_state(p);
-	return strdup_printf("%s\t%s (%d) %s",
-			     time,
-			     keyname,
-			     key,
-			     state == LIBINPUT_KEY_STATE_PRESSED ? "pressed"
-								 : "released");
-}
-
-static char *
-print_tablet_pad_dial_event(struct libinput_event *ev,
-			    const struct libinput_print_options *opts)
-{
-	struct libinput_event_tablet_pad *p = libinput_event_get_tablet_pad_event(ev);
-	unsigned int mode;
-	char time[16];
-
-	print_event_time(time, opts->start_time, libinput_event_tablet_pad_get_time(p));
-
-	mode = libinput_event_tablet_pad_get_mode(p);
-	return strdup_printf("%s\tdial %d delta %.2f (mode %d)",
-			     time,
-			     libinput_event_tablet_pad_get_dial_number(p),
-			     libinput_event_tablet_pad_get_dial_delta_v120(p),
-			     mode);
-}
 
 static char *
 print_switch_event(struct libinput_event *ev, const struct libinput_print_options *opts)
@@ -18594,32 +18252,16 @@ libinput_event_to_str(struct libinput_event *ev,
 		event_str = print_gesture_event_without_coords(ev, &opts);
 		break;
 	case LIBINPUT_EVENT_TABLET_TOOL_AXIS:
-		event_str = print_tablet_axis_event(ev, &opts);
-		break;
 	case LIBINPUT_EVENT_TABLET_TOOL_PROXIMITY:
-		event_str = print_proximity_event(ev, &opts);
-		break;
 	case LIBINPUT_EVENT_TABLET_TOOL_TIP:
-		event_str = print_tablet_tip_event(ev, &opts);
-		break;
 	case LIBINPUT_EVENT_TABLET_TOOL_BUTTON:
-		event_str = print_tablet_button_event(ev, &opts);
-		break;
 	case LIBINPUT_EVENT_TABLET_PAD_BUTTON:
-		event_str = print_tablet_pad_button_event(ev, &opts);
-		break;
 	case LIBINPUT_EVENT_TABLET_PAD_RING:
-		event_str = print_tablet_pad_ring_event(ev, &opts);
-		break;
 	case LIBINPUT_EVENT_TABLET_PAD_STRIP:
-		event_str = print_tablet_pad_strip_event(ev, &opts);
-		break;
 	case LIBINPUT_EVENT_TABLET_PAD_KEY:
-		event_str = print_tablet_pad_key_event(ev, &opts);
-		break;
 	case LIBINPUT_EVENT_TABLET_PAD_DIAL:
-		event_str = print_tablet_pad_dial_event(ev, &opts);
 		break;
+
 	case LIBINPUT_EVENT_SWITCH_TOGGLE:
 		event_str = print_switch_event(ev, &opts);
 		break;
