@@ -113,6 +113,8 @@
 
 
 
+
+
 /* ===== header: include/wlr/util/addon.h ===== */
 /*
  * This an unstable interface of wlroots. No guarantees are made regarding the
@@ -4454,7 +4456,6 @@ const char *get_libinput_device_name(struct libinput_device *device);
 extern const struct wlr_keyboard_impl libinput_keyboard_impl;
 extern const struct wlr_pointer_impl libinput_pointer_impl;
 extern const struct wlr_switch_impl libinput_switch_impl;
-extern const struct wlr_touch_impl libinput_touch_impl;
 
 void init_device_keyboard(struct wlr_libinput_input_device *dev);
 struct wlr_libinput_input_device *device_from_keyboard(struct wlr_keyboard *kb);
@@ -4493,20 +4494,6 @@ struct wlr_libinput_input_device *device_from_switch(
 	struct wlr_switch *switch_device);
 void handle_switch_toggle(struct libinput_event *event,
 	struct wlr_switch *switch_device);
-
-void init_device_touch(struct wlr_libinput_input_device *dev);
-struct wlr_libinput_input_device *device_from_touch(
-	struct wlr_touch *touch);
-void handle_touch_down(struct libinput_event *event,
-	struct wlr_touch *touch);
-void handle_touch_up(struct libinput_event *event,
-	struct wlr_touch *touch);
-void handle_touch_motion(struct libinput_event *event,
-	struct wlr_touch *touch);
-void handle_touch_cancel(struct libinput_event *event,
-	struct wlr_touch *touch);
-void handle_touch_frame(struct libinput_event *event,
-	struct wlr_touch *touch);
 
 
 
@@ -44777,7 +44764,6 @@ struct wlr_x11_output *get_x11_output_from_window_id(
 
 extern const struct wlr_keyboard_impl x11_keyboard_impl;
 extern const struct wlr_pointer_impl x11_pointer_impl;
-extern const struct wlr_touch_impl x11_touch_impl;
 
 void handle_x11_xinput_event(struct wlr_x11_backend *x11,
 		xcb_ge_generic_event_t *event);
@@ -59177,12 +59163,7 @@ struct libinput_device *wlr_libinput_get_device_handle(
 	case WLR_INPUT_DEVICE_SWITCH:
 		dev = device_from_switch(wlr_switch_from_input_device(wlr_dev));
 		break;
-	case WLR_INPUT_DEVICE_TOUCH:
-		dev = device_from_touch(wlr_touch_from_input_device(wlr_dev));
-		break;
-	case WLR_INPUT_DEVICE_TABLET:
-	case WLR_INPUT_DEVICE_TABLET_PAD:
-		// tablet support stripped from this build
+	default:
 		break;
 	}
 
@@ -59219,9 +59200,6 @@ void destroy_libinput_input_device(struct wlr_libinput_input_device *dev) {
 	if (dev->switch_device.impl) {
 		wlr_switch_finish(&dev->switch_device);
 	}
-	if (dev->touch.impl) {
-		wlr_touch_finish(&dev->touch);
-	}
 
 	libinput_device_unref(dev->handle);
 	wl_list_remove(&dev->link);
@@ -59236,9 +59214,6 @@ bool wlr_input_device_is_libinput(struct wlr_input_device *wlr_dev) {
 	case WLR_INPUT_DEVICE_POINTER:
 		return wlr_pointer_from_input_device(wlr_dev)->impl ==
 			&libinput_pointer_impl;
-	case WLR_INPUT_DEVICE_TOUCH:
-		return wlr_touch_from_input_device(wlr_dev)->impl ==
-			&libinput_touch_impl;
 	case WLR_INPUT_DEVICE_SWITCH:
 		return wlr_switch_from_input_device(wlr_dev)->impl ==
 			&libinput_switch_impl;
@@ -59289,12 +59264,7 @@ static void WLR_backend_libinput_events_c_handle_device_added(struct wlr_libinpu
 			&dev->switch_device.base);
 	}
 
-	if (libinput_device_has_capability(
-			libinput_dev, LIBINPUT_DEVICE_CAP_TOUCH)) {
-		init_device_touch(dev);
-		wl_signal_emit_mutable(&backend->backend.events.new_input,
-			&dev->touch.base);
-	}
+	/* Touchscreen and tablet input devices are intentionally ignored. */
 }
 
 static void WLR_backend_libinput_events_c_handle_device_removed(struct wlr_libinput_backend *backend,
@@ -59354,19 +59324,11 @@ void handle_libinput_event(struct wlr_libinput_backend *backend,
 			WL_POINTER_AXIS_SOURCE_CONTINUOUS);
 		break;
 	case LIBINPUT_EVENT_TOUCH_DOWN:
-		handle_touch_down(event, &dev->touch);
-		break;
 	case LIBINPUT_EVENT_TOUCH_UP:
-		handle_touch_up(event, &dev->touch);
-		break;
 	case LIBINPUT_EVENT_TOUCH_MOTION:
-		handle_touch_motion(event, &dev->touch);
-		break;
 	case LIBINPUT_EVENT_TOUCH_CANCEL:
-		handle_touch_cancel(event, &dev->touch);
-		break;
 	case LIBINPUT_EVENT_TOUCH_FRAME:
-		handle_touch_frame(event, &dev->touch);
+		/* Touchscreen support intentionally disabled. */
 		break;
 	case LIBINPUT_EVENT_SWITCH_TOGGLE:
 		handle_switch_toggle(event, &dev->switch_device);
@@ -59764,89 +59726,6 @@ void handle_switch_toggle(struct libinput_event *event,
 		return;
 	}
 	wl_signal_emit_mutable(&wlr_switch->events.toggle, &wlr_event);
-}
-
-
-/* ===== source: backend/libinput/touch.c ===== */
-/* #include <libinput.h> removed: using inlined libinput.c */
-
-const struct wlr_touch_impl libinput_touch_impl = {
-	.name = "libinput-touch",
-};
-
-void init_device_touch(struct wlr_libinput_input_device *dev) {
-	const char *name = get_libinput_device_name(dev->handle);
-	struct wlr_touch *wlr_touch = &dev->touch;
-	wlr_touch_init(wlr_touch, &libinput_touch_impl, name);
-
-	libinput_device_get_size(dev->handle, &wlr_touch->width_mm,
-		&wlr_touch->height_mm);
-}
-
-struct wlr_libinput_input_device *device_from_touch(
-		struct wlr_touch *wlr_touch) {
-	assert(wlr_touch->impl == &libinput_touch_impl);
-
-	struct wlr_libinput_input_device *dev =
-		wl_container_of(wlr_touch, dev, touch);
-	return dev;
-}
-
-void handle_touch_down(struct libinput_event *event,
-		struct wlr_touch *touch) {
-	struct libinput_event_touch *tevent =
-		libinput_event_get_touch_event(event);
-	struct wlr_touch_down_event wlr_event = { 0 };
-	wlr_event.touch = touch;
-	wlr_event.time_msec =
-		usec_to_msec(libinput_event_touch_get_time_usec(tevent));
-	wlr_event.touch_id = libinput_event_touch_get_seat_slot(tevent);
-	wlr_event.x = libinput_event_touch_get_x_transformed(tevent, 1);
-	wlr_event.y = libinput_event_touch_get_y_transformed(tevent, 1);
-	wl_signal_emit_mutable(&touch->events.down, &wlr_event);
-}
-
-void handle_touch_up(struct libinput_event *event,
-		struct wlr_touch *touch) {
-	struct libinput_event_touch *tevent =
-		libinput_event_get_touch_event(event);
-	struct wlr_touch_up_event wlr_event = {
-		.touch = touch,
-		.time_msec = usec_to_msec(libinput_event_touch_get_time_usec(tevent)),
-		.touch_id = libinput_event_touch_get_seat_slot(tevent),
-	};
-	wl_signal_emit_mutable(&touch->events.up, &wlr_event);
-}
-
-void handle_touch_motion(struct libinput_event *event,
-		struct wlr_touch *touch) {
-	struct libinput_event_touch *tevent =
-		libinput_event_get_touch_event(event);
-	struct wlr_touch_motion_event wlr_event = {
-		.touch = touch,
-		.time_msec = usec_to_msec(libinput_event_touch_get_time_usec(tevent)),
-		.touch_id = libinput_event_touch_get_seat_slot(tevent),
-		.x = libinput_event_touch_get_x_transformed(tevent, 1),
-		.y = libinput_event_touch_get_y_transformed(tevent, 1),
-	};
-	wl_signal_emit_mutable(&touch->events.motion, &wlr_event);
-}
-
-void handle_touch_cancel(struct libinput_event *event,
-		struct wlr_touch *touch) {
-	struct libinput_event_touch *tevent =
-		libinput_event_get_touch_event(event);
-	struct wlr_touch_cancel_event wlr_event = {
-		.touch = touch,
-		.time_msec = usec_to_msec(libinput_event_touch_get_time_usec(tevent)),
-		.touch_id = libinput_event_touch_get_seat_slot(tevent),
-	};
-	wl_signal_emit_mutable(&touch->events.cancel, &wlr_event);
-}
-
-void handle_touch_frame(struct libinput_event *event,
-		struct wlr_touch *touch) {
-	wl_signal_emit_mutable(&touch->events.frame, NULL);
 }
 
 
@@ -63391,17 +63270,12 @@ static const struct wl_touch_listener WLR_backend_wayland_seat_c_touch_listener 
 	.orientation = WLR_backend_wayland_seat_c_touch_handle_orientation,
 };
 
-static const struct wlr_touch_impl WLR_backend_wayland_seat_c_touch_impl = {
-	.name = "wl-touch",
-};
-
 void init_seat_touch(struct wlr_wl_seat *seat) {
 	assert(seat->wl_touch);
 
 	char name[128] = {0};
 	snprintf(name, sizeof(name), "wayland-touch-%s", seat->name);
 
-	wlr_touch_init(&seat->wlr_touch, &WLR_backend_wayland_seat_c_touch_impl, name);
 
 	struct wlr_wl_output *output;
 	wl_list_for_each(output, &seat->backend->outputs, link) {
@@ -115917,43 +115791,6 @@ static void WLR_backend_x11_input_device_c_send_pointer_position_event(struct wl
 	wl_signal_emit_mutable(&output->pointer.events.frame, NULL);
 }
 
-static void WLR_backend_x11_input_device_c_send_touch_down_event(struct wlr_x11_output *output,
-		int16_t x, int16_t y, int32_t touch_id, xcb_timestamp_t time) {
-	struct wlr_touch_down_event ev = {
-		.touch = &output->touch,
-		.time_msec = time,
-		.x = (double)x / output->wlr_output.width,
-		.y = (double)y / output->wlr_output.height,
-		.touch_id = touch_id,
-	};
-	wl_signal_emit_mutable(&output->touch.events.down, &ev);
-	wl_signal_emit_mutable(&output->touch.events.frame, NULL);
-}
-
-static void WLR_backend_x11_input_device_c_send_touch_motion_event(struct wlr_x11_output *output,
-		int16_t x, int16_t y, int32_t touch_id, xcb_timestamp_t time) {
-	struct wlr_touch_motion_event ev = {
-		.touch = &output->touch,
-		.time_msec = time,
-		.x = (double)x / output->wlr_output.width,
-		.y = (double)y / output->wlr_output.height,
-		.touch_id = touch_id,
-	};
-	wl_signal_emit_mutable(&output->touch.events.motion, &ev);
-	wl_signal_emit_mutable(&output->touch.events.frame, NULL);
-}
-
-static void WLR_backend_x11_input_device_c_send_touch_up_event(struct wlr_x11_output *output,
-		int32_t touch_id, xcb_timestamp_t time) {
-	struct wlr_touch_up_event ev = {
-		.touch = &output->touch,
-		.time_msec = time,
-		.touch_id = touch_id,
-	};
-	wl_signal_emit_mutable(&output->touch.events.up, &ev);
-	wl_signal_emit_mutable(&output->touch.events.frame, NULL);
-}
-
 static struct wlr_x11_touchpoint *WLR_backend_x11_input_device_c_get_touchpoint_from_x11_touch_id(
 		struct wlr_x11_output *output, uint32_t id) {
 	struct wlr_x11_touchpoint *touchpoint;
@@ -116092,8 +115929,6 @@ void handle_x11_xinput_event(struct wlr_x11_backend *x11,
 		wl_list_init(&touchpoint->link);
 		wl_list_insert(&output->touchpoints, &touchpoint->link);
 
-		WLR_backend_x11_input_device_c_send_touch_down_event(output, ev->event_x >> 16,
-			ev->event_y >> 16, touchpoint->wayland_id, ev->time);
 		x11->time = ev->time;
 		break;
 	}
@@ -116110,7 +115945,6 @@ void handle_x11_xinput_event(struct wlr_x11_backend *x11,
 			return;
 		}
 
-		WLR_backend_x11_input_device_c_send_touch_up_event(output, touchpoint->wayland_id, ev->time);
 		x11->time = ev->time;
 
 		wl_list_remove(&touchpoint->link);
@@ -116130,8 +115964,6 @@ void handle_x11_xinput_event(struct wlr_x11_backend *x11,
 			return;
 		}
 
-		WLR_backend_x11_input_device_c_send_touch_motion_event(output, ev->event_x >> 16,
-			ev->event_y >> 16, touchpoint->wayland_id, ev->time);
 		x11->time = ev->time;
 		break;
 	}
@@ -116144,10 +115976,6 @@ const struct wlr_keyboard_impl x11_keyboard_impl = {
 
 const struct wlr_pointer_impl x11_pointer_impl = {
 	.name = "x11-pointer",
-};
-
-const struct wlr_touch_impl x11_touch_impl = {
-	.name = "x11-touch",
 };
 
 void update_x11_pointer_position(struct wlr_x11_output *output,
@@ -116841,7 +116669,6 @@ struct wlr_output *wlr_x11_output_create(struct wlr_backend *backend) {
 	wlr_pointer_init(&output->pointer, &x11_pointer_impl, "x11-pointer");
 	output->pointer.output_name = strdup(wlr_output->name);
 
-	wlr_touch_init(&output->touch, &x11_touch_impl, "x11-touch");
 	output->touch.output_name = strdup(wlr_output->name);
 	wl_list_init(&output->touchpoints);
 
