@@ -11290,9 +11290,12 @@ theme_finish(struct theme *theme)
 	LABWC_src_theme_c_zdrop(&theme->window.titlebar_fill);
 }
 #undef zero_array
+
 #define JTLABWC_CONTROL_SOCKET "jtlabwc-ctl.sock"
 #define JTLABWC_CONTROL_BACKLOG 8
 #define JTLABWC_CONTROL_LINE_MAX 512
+#define JTLABWC_CONTROL_MAX_CLIENTS 3
+
 struct jtlabwc_control_color {
 	bool set;
 	bool has_alpha;
@@ -14319,6 +14322,7 @@ jtlabwc_control_handle_client(int fd, uint32_t mask, void *data)
 	}
 	return 0;
 }
+
 static int
 jtlabwc_control_handle_accept(int fd, uint32_t mask, void *data)
 {
@@ -14334,6 +14338,27 @@ jtlabwc_control_handle_accept(int fd, uint32_t mask, void *data)
 			}
 			break;
 		}
+
+		/* --- control client limit: begin --- */
+		/* Keep at most JTLABWC_CONTROL_MAX_CLIENTS connections.
+		 * If full, close the oldest client (list tail) to make room. */
+		size_t client_count = 0;
+		struct jtlabwc_control_client *c;
+		wl_list_for_each(c, &jtlabwc_control_clients, link) {
+			client_count++;
+		}
+		while (client_count >= JTLABWC_CONTROL_MAX_CLIENTS &&
+				!wl_list_empty(&jtlabwc_control_clients)) {
+			/* Oldest connection = tail of the client list. */
+			struct jtlabwc_control_client *oldest =
+				wl_container_of(jtlabwc_control_clients.prev,
+					oldest, link);
+			jtlabwc_control_client_destroy(oldest);
+			client_count--;
+		}
+		/* --- control client limit: end --- */
+
+
 		struct jtlabwc_control_client *client = znew(*client);
 		client->fd = client_fd;
 		client->source = wl_event_loop_add_fd(server.wl_event_loop,
@@ -14348,6 +14373,7 @@ jtlabwc_control_handle_accept(int fd, uint32_t mask, void *data)
 	}
 	return 0;
 }
+
 static bool
 jtlabwc_control_open_socket(void)
 {
