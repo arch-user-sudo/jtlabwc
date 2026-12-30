@@ -20,7 +20,7 @@ ifneq ($(VULKAN),)
 PKGS += vulkan
 endif
 
-CFLAGS += $(XWAYLAND) $(FULLSCREEN_TEARING) $(FRACTIONAL_SCALE) $(COLOR_MANAGEMENT) $(X11_BACKEND) $(VULKAN) $(shell $(PKG_CONFIG) --cflags $(PKGS)) -I.
+CFLAGS += $(XWAYLAND) $(FULLSCREEN_TEARING) $(FRACTIONAL_SCALE) $(COLOR_MANAGEMENT) $(X11_BACKEND) $(VULKAN) $(EXTERNAL_LIBINPUT_PLUGINS) $(LIBINPUT_LUA_PLUGINS) $(shell $(PKG_CONFIG) --cflags $(PKGS)) -I.
 # Paired with -ffunction-sections/-fdata-sections in config.mk: drop unreachable
 # functions and data from the final link.
 LDFLAGS += $(shell $(PKG_CONFIG) --libs $(PKGS)) -lm -Wl,--gc-sections

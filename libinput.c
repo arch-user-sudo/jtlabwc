@@ -1,5 +1,5 @@
 /* libinput amalgamation (inlined into jtlabwc tree)
- * Generated from libinput 1.33.1 source.
+ * Based on libinput 1.33.1 source (stripped/amalgamated for this tree).
  * Original code is SPDX-License-Identifier: MIT (see upstream libinput).
  *
  * Local changes:
@@ -42,7 +42,9 @@
 #endif
 
 #define strdup_printf libinput_strdup_printf
+#ifdef LIBINPUT_ENABLE_LUA_PLUGINS
 static inline void libinput_lua_plugin_new_from_path(void *li, const char *path){(void)li;(void)path;}
+#endif
 
 
 #ifndef _GNU_SOURCE
@@ -80,11 +82,6 @@ static inline void libinput_lua_plugin_new_from_path(void *li, const char *path)
 #include <sys/epoll.h>
 
 
-/* generated libinput-version.h */
-#define LIBINPUT_VERSION_MAJOR 1
-#define LIBINPUT_VERSION_MINOR 33
-#define LIBINPUT_VERSION_MICRO 1
-#define LIBINPUT_VERSION "1.33.1"
 
 /* minimal libinput-config.h stub */
 #define HAVE_VERSIONSORT 1
@@ -92,8 +89,10 @@ static inline void libinput_lua_plugin_new_from_path(void *li, const char *path)
 #define HAVE_LUA 0
 #define HAVE_UDEV 1
 #define MESON_BUILD 1
+#ifdef LIBINPUT_ENABLE_EXTERNAL_PLUGINS
 #define LIBINPUT_PLUGIN_ETCDIR "/etc/libinput/plugins"
 #define LIBINPUT_PLUGIN_LIBDIR "/usr/lib/libinput/plugins"
+#endif
 #define LIBINPUT_QUIRKS_DIR "/usr/share/libinput"
 #define LIBINPUT_QUIRKS_OVERRIDE_DIR "/etc/libinput"
 #define LIBINPUT_QUIRKS_OVERRIDE_FILE "/etc/libinput/local-overrides.quirks"
@@ -50363,6 +50362,7 @@ libinput_plugin_notify_device_removed(struct libinput_plugin *plugin,
 		plugin->interface->device_removed(plugin, device);
 }
 
+#ifdef LIBINPUT_ENABLE_EXTERNAL_PLUGINS
 static void
 plugin_system_append_path(struct libinput_plugin_system *plugin_system,
 			  const char *path)
@@ -50373,10 +50373,16 @@ plugin_system_append_path(struct libinput_plugin_system *plugin_system,
 	plugin_system->directories =
 		strv_append_strdup(plugin_system->directories, path);
 }
+#endif
 
 LIBINPUT_EXPORT void
 libinput_plugin_system_append_path(struct libinput *libinput, const char *path)
 {
+#ifndef LIBINPUT_ENABLE_EXTERNAL_PLUGINS
+	(void)libinput;
+	(void)path;
+	return;
+#else
 	if (libinput->plugin_system.loaded) {
 		log_bug_client(libinput, "plugin system already initialized\n");
 		return;
@@ -50385,11 +50391,16 @@ libinput_plugin_system_append_path(struct libinput *libinput, const char *path)
 	libinput->plugin_system.autoload = false;
 
 	plugin_system_append_path(&libinput->plugin_system, path);
+#endif
 }
 
 LIBINPUT_EXPORT void
 libinput_plugin_system_append_default_paths(struct libinput *libinput)
 {
+#ifndef LIBINPUT_ENABLE_EXTERNAL_PLUGINS
+	(void)libinput;
+	return;
+#else
 	if (libinput->plugin_system.loaded) {
 		log_bug_client(libinput, "plugin system already initialized\n");
 		return;
@@ -50399,6 +50410,7 @@ libinput_plugin_system_append_default_paths(struct libinput *libinput)
 
 	plugin_system_append_path(&libinput->plugin_system, LIBINPUT_PLUGIN_ETCDIR);
 	plugin_system_append_path(&libinput->plugin_system, LIBINPUT_PLUGIN_LIBDIR);
+#endif
 }
 
 void
@@ -50420,7 +50432,7 @@ libinput_plugin_system_load_plugins(struct libinput *libinput,
 		return 0;
 	}
 
-#ifdef HAVE_LUA
+#if defined(LIBINPUT_ENABLE_LUA_PLUGINS) && defined(HAVE_LUA)
 	_autostrvfree_ char **directories = steal(&libinput->plugin_system.directories);
 	size_t nfiles = 0;
 	_autostrvfree_ char **plugin_files =

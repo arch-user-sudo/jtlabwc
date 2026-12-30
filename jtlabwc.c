@@ -1,46 +1,15 @@
 
 #include "wlroots.c"
-#include <stdbool.h>
-#include <sys/types.h>
-#include <wayland-util.h>
-#include <limits.h>
-#include <wayland-server-core.h>
-#include <stdlib.h>
-#include <xkbcommon/xkbcommon.h>
-#include <stdint.h>
 #include <cairo.h>
 #include <pango/pango-font.h>
-#include <wayland-server-protocol.h>
 #include <wayland-server.h>
-#include <assert.h>
-#include <string.h>
-#include <stddef.h>
-#include <signal.h>
-#include <strings.h>
-#include <unistd.h>
-#include <drm_fourcc.h>
-#include <fcntl.h>
 #include <glib.h>
-#include <stdio.h>
-#include <sys/wait.h>
-#include <ctype.h>
-#include <stdarg.h>
 #include <sys/resource.h>
 #include <locale.h>
-#include <fnmatch.h>
 #include <pango/pangocairo.h>
-#include <pixman.h>
-#include <time.h>
 #include <getopt.h>
-#include <float.h>
-#include <math.h>
-#include <errno.h>
-#include <sys/socket.h>
-#include <sys/stat.h>
 #include <sys/un.h>
 #include <poll.h>
-#include <linux/input-event-codes.h>
-#include <dirent.h>
 
 static void jtlabwc_control_init(void);
 static void jtlabwc_control_finish(void);

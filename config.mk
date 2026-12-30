@@ -5,7 +5,7 @@ CFLAGS = -O2 -march=native -mtune=native -pipe \
          -g0 -s
 
 # Uncomment to build XWayland support
-#XWAYLAND = -DXWAYLAND
+XWAYLAND = -DXWAYLAND
 
 # Uncomment to enable fullscreen tearing support.  This creates the
 # wp_tearing_control_manager_v1 protocol and allows tearing for fullscreen
@@ -29,10 +29,17 @@ COLOR_MANAGEMENT = -DCOLOR_MANAGEMENT
 # ---------------------------------------------------------------------------
 
 # Uncomment to build the X11 backend into wlroots
-X11_BACKEND = -DX11_BACKEND
+#X11_BACKEND = -DX11_BACKEND
 
 # Uncomment to build the Vulkan renderer into wlroots
 VULKAN = -DVULKAN
+
+# Uncomment to enable external libinput plugin loading paths/API.
+# (Internal libinput input processing is unaffected.)
+#EXTERNAL_LIBINPUT_PLUGINS = -DLIBINPUT_ENABLE_EXTERNAL_PLUGINS
+
+# Uncomment to enable libinput Lua plugin support.
+#LIBINPUT_LUA_PLUGINS = -DLIBINPUT_ENABLE_LUA_PLUGINS
 
 CC = cc
 # Strict warnings applied to the compositor code (wlroots.c suppresses them)
