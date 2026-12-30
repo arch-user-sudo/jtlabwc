@@ -2,8 +2,6 @@
  * Generated from libinput 1.33.1 source.
  * Original code is SPDX-License-Identifier: MIT (see upstream libinput).
  */
-#ifndef LIBINPUT_AMALGAM_H
-#define LIBINPUT_AMALGAM_H
 
 #if defined(__GNUC__)
 #pragma GCC diagnostic push
@@ -58241,4 +58239,3 @@ __attribute__((weak)) void libinput_tablet_plugin_eraser_button(struct libinput 
 #if defined(__GNUC__)
 #pragma GCC diagnostic pop
 #endif
-#endif /* LIBINPUT_AMALGAM_H */
