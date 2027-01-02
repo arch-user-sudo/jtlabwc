@@ -461,7 +461,6 @@ struct seat {
 	struct wlr_keyboard_group *keyboard_group;
 	enum lab_cursors server_cursor;
 	enum jt_cursor_shape jt_cursor_shape;
-	bool jt_client_cursor;
 	bool cursor_visible;
 	struct wlr_cursor *cursor;
 	struct accumulated_scroll {
@@ -506,7 +505,6 @@ struct seat {
 	struct wl_listener swipe_end;
 	struct wl_listener hold_begin;
 	struct wl_listener hold_end;
-	struct wl_listener request_set_cursor;
 	struct wl_listener request_set_shape;
 	struct wl_listener request_set_selection;
 	struct wl_listener request_set_primary_selection;
@@ -4360,7 +4358,6 @@ void dnd_finish(struct seat *seat)
 #define handle_frame LABWC_src_input_cursor_c_handle_frame
 #define handle_motion LABWC_src_input_cursor_c_handle_motion
 #define handle_motion_absolute LABWC_src_input_cursor_c_handle_motion_absolute
-#define handle_request_set_cursor LABWC_src_input_cursor_c_handle_request_set_cursor
 #define handle_request_set_primary_selection LABWC_src_input_cursor_c_handle_request_set_primary_selection
 #define handle_request_set_selection LABWC_src_input_cursor_c_handle_request_set_selection
 #define handle_request_set_shape LABWC_src_input_cursor_c_handle_request_set_shape
@@ -5056,6 +5053,28 @@ jt_cursor_ensure(enum jt_cursor_shape shape)
 	return jt_cursors[shape].buffer != NULL;
 }
 static void
+jt_cursor_xwayland_apply(void)
+{
+#if HAVE_XWAYLAND
+	if (!server.xwayland || !jt_cursors_built) {
+		return;
+	}
+	enum jt_cursor_shape shape = server.seat.jt_cursor_shape;
+	if (shape < 0 || shape >= JT_CURSOR_COUNT
+			|| !jt_cursor_ensure(shape)) {
+		shape = JT_CURSOR_ARROW;
+		if (!jt_cursor_ensure(shape)) {
+			return;
+		}
+	}
+	wlr_xwayland_set_cursor(server.xwayland,
+		&jt_cursors[shape].buffer->base,
+		jt_cursors[shape].hotspot_x,
+		jt_cursors[shape].hotspot_y);
+#endif
+}
+
+static void
 jt_cursor_apply(struct seat *seat)
 {
 	if (!seat || !seat->cursor || !jt_cursors_built) {
@@ -5072,20 +5091,7 @@ jt_cursor_apply(struct seat *seat)
 	wlr_cursor_set_buffer(seat->cursor,
 		&jt_cursors[shape].buffer->base,
 		jt_cursors[shape].hotspot_x, jt_cursors[shape].hotspot_y, 1.0f);
-}
-static void
-jt_cursor_xwayland_apply(void)
-{
-#if HAVE_XWAYLAND
-	if (!server.xwayland || !jt_cursors_built ||
-			!jt_cursor_ensure(JT_CURSOR_ARROW)) {
-		return;
-	}
-	wlr_xwayland_set_cursor(server.xwayland,
-		&jt_cursors[JT_CURSOR_ARROW].buffer->base,
-		jt_cursors[JT_CURSOR_ARROW].hotspot_x,
-		jt_cursors[JT_CURSOR_ARROW].hotspot_y);
-#endif
+	jt_cursor_xwayland_apply();
 }
 static void
 jtlabwc_cursor_refresh(void)
@@ -5095,11 +5101,11 @@ jtlabwc_cursor_refresh(void)
 	}
 	/* The cursor art does not follow the accent, so the cached images
 	 * stay valid; just make sure the seat and XWayland show them. */
-	if (server.seat.cursor && server.seat.cursor_visible &&
-			!server.seat.jt_client_cursor) {
+	if (server.seat.cursor && server.seat.cursor_visible) {
 		jt_cursor_apply(&server.seat);
+	} else {
+		jt_cursor_xwayland_apply();
 	}
-	jt_cursor_xwayland_apply();
 }
 static enum jt_cursor_shape
 jt_cursor_from_lab(enum lab_cursors cursor)
@@ -5125,57 +5131,80 @@ jt_cursor_from_lab(enum lab_cursors cursor)
 static enum jt_cursor_shape
 jt_cursor_from_wp_shape(enum wp_cursor_shape_device_v1_shape shape)
 {
-	/* Indexed by wp_cursor_shape_device_v1_shape; unlisted shapes fall
-	 * back to the arrow.  Values are part of the protocol, so they are
-	 * stable. */
-	static const enum jt_cursor_shape shapes[] = {
-		[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_CONTEXT_MENU] =
-			JT_CURSOR_CONTEXT_MENU,
-		[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_HELP] = JT_CURSOR_HELP,
-		[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_POINTER] = JT_CURSOR_POINTER,
-		[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_PROGRESS] = JT_CURSOR_PROGRESS,
-		[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_WAIT] = JT_CURSOR_WAIT,
-		[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_CELL] = JT_CURSOR_CELL,
-		[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_CROSSHAIR] =
-			JT_CURSOR_CROSSHAIR,
-		[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_TEXT] = JT_CURSOR_TEXT,
-		[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_VERTICAL_TEXT] =
-			JT_CURSOR_VERTICAL_TEXT,
-		[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_ALIAS] = JT_CURSOR_ALIAS,
-		[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_COPY] = JT_CURSOR_COPY,
-		[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_MOVE] = JT_CURSOR_MOVE,
-		[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_NO_DROP] = JT_CURSOR_NO_DROP,
-		[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_NOT_ALLOWED] =
-			JT_CURSOR_NOT_ALLOWED,
-		[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_GRAB] = JT_CURSOR_GRAB,
-		[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_GRABBING] = JT_CURSOR_GRABBING,
-		[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_E_RESIZE] = JT_CURSOR_E,
-		[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_N_RESIZE] = JT_CURSOR_N,
-		[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_NE_RESIZE] = JT_CURSOR_NE,
-		[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_NW_RESIZE] = JT_CURSOR_NW,
-		[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_S_RESIZE] = JT_CURSOR_S,
-		[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_SE_RESIZE] = JT_CURSOR_SE,
-		[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_SW_RESIZE] = JT_CURSOR_SW,
-		[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_W_RESIZE] = JT_CURSOR_W,
-		[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_EW_RESIZE] = JT_CURSOR_EW,
-		[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_COL_RESIZE] = JT_CURSOR_EW,
-		[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_NS_RESIZE] = JT_CURSOR_NS,
-		[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_ROW_RESIZE] = JT_CURSOR_NS,
-		[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_NESW_RESIZE] = JT_CURSOR_NESW,
-		[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_NWSE_RESIZE] = JT_CURSOR_NWSE,
-		[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_ALL_SCROLL] =
-			JT_CURSOR_ALL_SCROLL,
-		[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_ALL_RESIZE] =
-			JT_CURSOR_ALL_SCROLL,
-		[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_ZOOM_IN] = JT_CURSOR_ZOOM_IN,
-		[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_ZOOM_OUT] = JT_CURSOR_ZOOM_OUT,
-		[WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_DND_ASK] = JT_CURSOR_HELP,
-	};
-	if ((unsigned)shape >= ARRAY_SIZE(shapes)) {
+	switch (shape) {
+	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_DEFAULT:
+		return JT_CURSOR_ARROW;
+	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_CONTEXT_MENU:
+		return JT_CURSOR_ARROW;
+	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_HELP:
+		return JT_CURSOR_ARROW;
+	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_POINTER:
+		return JT_CURSOR_POINTER;
+	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_PROGRESS:
+		return JT_CURSOR_WAIT;
+	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_WAIT:
+		return JT_CURSOR_WAIT;
+	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_CELL:
+		return JT_CURSOR_CROSSHAIR;
+	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_CROSSHAIR:
+		return JT_CURSOR_CROSSHAIR;
+	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_TEXT:
+		return JT_CURSOR_TEXT;
+	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_VERTICAL_TEXT:
+		return JT_CURSOR_TEXT;
+	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_ALIAS:
+		return JT_CURSOR_ARROW;
+	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_COPY:
+		return JT_CURSOR_ARROW;
+	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_MOVE:
+		return JT_CURSOR_GRABBING;
+	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_NO_DROP:
+		return JT_CURSOR_ARROW;
+	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_NOT_ALLOWED:
+		return JT_CURSOR_ARROW;
+	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_GRAB:
+		return JT_CURSOR_GRAB;
+	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_GRABBING:
+		return JT_CURSOR_GRABBING;
+	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_E_RESIZE:
+		return JT_CURSOR_E;
+	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_N_RESIZE:
+		return JT_CURSOR_N;
+	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_NE_RESIZE:
+		return JT_CURSOR_NE;
+	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_NW_RESIZE:
+		return JT_CURSOR_NW;
+	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_S_RESIZE:
+		return JT_CURSOR_S;
+	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_SE_RESIZE:
+		return JT_CURSOR_SE;
+	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_SW_RESIZE:
+		return JT_CURSOR_SW;
+	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_W_RESIZE:
+		return JT_CURSOR_W;
+	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_EW_RESIZE:
+		return JT_CURSOR_EW;
+	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_NS_RESIZE:
+		return JT_CURSOR_NS;
+	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_NESW_RESIZE:
+		return JT_CURSOR_NESW;
+	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_NWSE_RESIZE:
+		return JT_CURSOR_NWSE;
+	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_COL_RESIZE:
+		return JT_CURSOR_EW;
+	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_ROW_RESIZE:
+		return JT_CURSOR_NS;
+	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_ALL_SCROLL:
+		return JT_CURSOR_GRABBING;
+	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_ZOOM_IN:
+	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_ZOOM_OUT:
+	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_DND_ASK:
+	case WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_ALL_RESIZE:
 		return JT_CURSOR_ARROW;
 	}
-	return shapes[shape];
+	return JT_CURSOR_ARROW;
 }
+
 enum lab_cursors
 cursor_get_from_edge(enum lab_edge resize_edges)
 {
@@ -5231,47 +5260,21 @@ LABWC_src_input_cursor_c_get_toplevel(struct wlr_surface *surface)
 	return NULL;
 }
 static void
-LABWC_src_input_cursor_c_handle_request_set_cursor(struct wl_listener *listener, void *data)
-{
-	struct seat *seat = wl_container_of(listener, seat, request_set_cursor);
-	if (server.input_mode != LAB_INPUT_STATE_PASSTHROUGH) {
-		return;
-	}
-	if (!seat->cursor_visible) {
-		return;
-	}
-	struct wlr_seat_pointer_request_set_cursor_event *event = data;
-	struct wlr_seat_client *focused_client =
-		seat->wlr_seat->pointer_state.focused_client;
-	if (focused_client == event->seat_client) {
-		/* Apps may send their own cursor again (a wl_pointer
-		 * surface, or the matching built-in shape for
-		 * wp_cursor_shape_v1 clients).  jt_client_cursor stops
-		 * accent rebuilds from stomping on it. */
-		seat->jt_client_cursor = true;
-		wlr_cursor_set_surface(seat->cursor, event->surface,
-			event->hotspot_x, event->hotspot_y);
-	}
-}
-static void
 LABWC_src_input_cursor_c_handle_request_set_shape(struct wl_listener *listener, void *data)
 {
 	struct wlr_cursor_shape_manager_v1_request_set_shape_event *event = data;
 	struct seat *seat = wl_container_of(listener, seat, request_set_shape);
-	struct wlr_seat_client *focused_client = seat->wlr_seat->pointer_state.focused_client;
-	if (server.input_mode != LAB_INPUT_STATE_PASSTHROUGH) {
+	struct wlr_seat_client *focused_client =
+		seat->wlr_seat->pointer_state.focused_client;
+	if (server.input_mode != LAB_INPUT_STATE_PASSTHROUGH
+			|| !seat->cursor_visible
+			|| event->seat_client != focused_client) {
 		return;
 	}
-	if (!seat->cursor_visible) {
-		return;
-	}
-	if (event->seat_client != focused_client) {
-		return;
-	}
-	seat->jt_client_cursor = false;
 	seat->jt_cursor_shape = jt_cursor_from_wp_shape(event->shape);
 	jt_cursor_apply(seat);
 }
+
 static void
 LABWC_src_input_cursor_c_handle_request_set_selection(struct wl_listener *listener, void *data)
 {
@@ -5369,11 +5372,10 @@ void
 cursor_set(struct seat *seat, enum lab_cursors cursor)
 {
 	assert(cursor > LAB_CURSOR_CLIENT && cursor < LAB_CURSOR_COUNT);
-	if (seat->server_cursor == cursor && !seat->jt_client_cursor) {
+	if (seat->server_cursor == cursor) {
 		return;
 	}
 	seat->server_cursor = cursor;
-	seat->jt_client_cursor = false;
 	seat->jt_cursor_shape = jt_cursor_from_lab(cursor);
 	if (seat->cursor_visible) {
 		jt_cursor_apply(seat);
@@ -5393,18 +5395,6 @@ cursor_update_image(struct seat *seat)
 {
 	if (!seat->cursor_visible) {
 		wlr_cursor_unset_image(seat->cursor);
-		return;
-	}
-	if (seat->jt_client_cursor) {
-		/* The client surface was cleared by hiding the cursor;
-		 * fall back to our arrow and let the client re-request
-		 * its cursor by re-entering. */
-		seat->jt_client_cursor = false;
-		seat->server_cursor = LAB_CURSOR_DEFAULT;
-		seat->jt_cursor_shape = JT_CURSOR_ARROW;
-		jt_cursor_apply(seat);
-		wlr_seat_pointer_clear_focus(seat->wlr_seat);
-		cursor_update_focus();
 		return;
 	}
 	jt_cursor_apply(seat);
@@ -5509,22 +5499,14 @@ LABWC_src_input_cursor_c_cursor_update_common(const struct cursor_context *ctx,
 	}
 	if (ctx->surface) {
 		if (wlr_seat->pointer_state.focused_surface != ctx->surface) {
-			/* New surface: forget the previous surface's
-			 * requested shape and show our arrow.  Clients
-			 * that send their own cursor re-request it
-			 * (by surface or by shape) right after entering
-			 * and override this; clients that send none
-			 * (e.g. JTLab) keep our arrow instead of the
-			 * previous client's cursor. */
-			seat->jt_client_cursor = false;
 			seat->jt_cursor_shape = JT_CURSOR_ARROW;
 			if (seat->cursor_visible) {
 				jt_cursor_apply(seat);
 			}
+			wlr_seat_pointer_notify_enter(wlr_seat, ctx->surface,
+				ctx->sx, ctx->sy);
 		}
-		wlr_seat_pointer_notify_enter(wlr_seat, ctx->surface,
-			ctx->sx, ctx->sy);
-		seat->server_cursor = LAB_CURSOR_CLIENT;
+		seat->server_cursor = LAB_CURSOR_DEFAULT;
 	} else {
 		wlr_seat_pointer_notify_clear_focus(wlr_seat);
 		if (!seat->drag.active) {
@@ -6076,7 +6058,6 @@ cursor_init(struct seat *seat)
 {
 	jt_cursor_build_all();
 	seat->jt_cursor_shape = JT_CURSOR_ARROW;
-	seat->jt_client_cursor = false;
 	cursor_set(seat, LAB_CURSOR_DEFAULT);
 	dnd_init(seat);
 	CONNECT_SIGNAL(seat->cursor, &seat->on_cursor, motion);
@@ -6085,14 +6066,13 @@ cursor_init(struct seat *seat)
 	CONNECT_SIGNAL(seat->cursor, &seat->on_cursor, axis);
 	CONNECT_SIGNAL(seat->cursor, &seat->on_cursor, frame);
 	gestures_init(seat);
-	CONNECT_SIGNAL(seat->wlr_seat, seat, request_set_cursor);
+	wl_list_init(&seat->request_set_shape.link);
 	struct wlr_cursor_shape_manager_v1 *cursor_shape_manager =
 		wlr_cursor_shape_manager_v1_create(server.wl_display,
 			LAB_CURSOR_SHAPE_V1_VERSION);
-	if (!cursor_shape_manager) {
-		exit(EXIT_FAILURE);
+	if (cursor_shape_manager) {
+		CONNECT_SIGNAL(cursor_shape_manager, seat, request_set_shape);
 	}
-	CONNECT_SIGNAL(cursor_shape_manager, seat, request_set_shape);
 	CONNECT_SIGNAL(seat->wlr_seat, seat, request_set_selection);
 	CONNECT_SIGNAL(seat->wlr_seat, seat, request_set_primary_selection);
 }
@@ -6104,7 +6084,6 @@ void cursor_finish(struct seat *seat)
 	wl_list_remove(&seat->on_cursor.axis.link);
 	wl_list_remove(&seat->on_cursor.frame.link);
 	gestures_finish(seat);
-	wl_list_remove(&seat->request_set_cursor.link);
 	wl_list_remove(&seat->request_set_shape.link);
 	wl_list_remove(&seat->request_set_selection.link);
 	wl_list_remove(&seat->request_set_primary_selection.link);
@@ -6117,11 +6096,10 @@ void cursor_finish(struct seat *seat)
 #undef handle_frame
 #undef handle_motion
 #undef handle_motion_absolute
-#undef handle_request_set_cursor
-#undef handle_request_set_primary_selection
-#undef handle_request_set_selection
 #undef handle_request_set_shape
 #undef LAB_CURSOR_SHAPE_V1_VERSION
+#undef handle_request_set_primary_selection
+#undef handle_request_set_selection
 #define handle_hold_begin LABWC_src_input_gestures_c_handle_hold_begin
 #define handle_hold_end LABWC_src_input_gestures_c_handle_hold_end
 #define handle_pinch_begin LABWC_src_input_gestures_c_handle_pinch_begin

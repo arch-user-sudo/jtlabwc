@@ -2,17 +2,9 @@
  * Based on libinput 1.33.1 source (stripped/amalgamated for this tree).
  * Original code is SPDX-License-Identifier: MIT (see upstream libinput).
  *
- * Local changes:
- * - Wacom/tablet plugin support has been stripped from this amalgamation.
- *   Missing tablet plugin entry points are currently stubbed as weak no-op
- *   symbols near the end of this file so the build/link still succeeds.
- *
- * Cleanup goals (to make the strip cleaner):
- * - Remove or guard the remaining tablet/Wacom plugin call sites instead of
- *   relying on weak stub symbols.
- * - Drop tablet-plugin-only code paths/data that are now unreachable.
- * - Trim related includes/declarations left behind by the stripped plugin.
- * - Confirm non-Wacom pointer/keyboard/touchpad/libinput behavior is unchanged.
+
+ * - Tablet/Wacom plugin support was stripped from this amalgamation.
+ * - Lua plugin loading is not available in this amalgamation.
  */
 
 #if defined(__GNUC__)
@@ -42,9 +34,6 @@
 #endif
 
 #define strdup_printf libinput_strdup_printf
-#ifdef LIBINPUT_ENABLE_LUA_PLUGINS
-static inline void libinput_lua_plugin_new_from_path(void *li, const char *path){(void)li;(void)path;}
-#endif
 
 
 #ifndef _GNU_SOURCE
@@ -50431,18 +50420,6 @@ libinput_plugin_system_load_plugins(struct libinput *libinput,
 		log_bug_client(libinput, "%s() called twice\n", __func__);
 		return 0;
 	}
-
-#if defined(LIBINPUT_ENABLE_LUA_PLUGINS) && defined(HAVE_LUA)
-	_autostrvfree_ char **directories = steal(&libinput->plugin_system.directories);
-	size_t nfiles = 0;
-	_autostrvfree_ char **plugin_files =
-		list_files((const char **)directories, ".lua", &nfiles);
-	for (size_t i = 0; i < nfiles; i++) {
-		char *path = plugin_files[i];
-		log_debug(libinput, "Loading plugin from %s\n", path);
-		libinput_lua_plugin_new_from_path(libinput, path);
-	}
-#endif
 
 	libinput_plugin_system_load_internal_plugins(libinput,
 						     &libinput->plugin_system);
